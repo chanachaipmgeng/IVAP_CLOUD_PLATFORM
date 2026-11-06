@@ -34,6 +34,9 @@ export interface SystemFeatures {
   rbac_auth: boolean;
   data_integration: boolean;
   integration_s3_media: boolean;
+  pwa: boolean;
+  web_push: boolean;
+  vapid_public_key: string | null;
   access_token_expire_minutes: number;
   refresh_token_enabled: boolean;
   default_session_idle_timeout_minutes: number;
@@ -58,6 +61,9 @@ const DEFAULT_FEATURES: SystemFeatures = {
   rbac_auth: true,
   data_integration: true,
   integration_s3_media: false,
+  pwa: false,
+  web_push: false,
+  vapid_public_key: null,
   access_token_expire_minutes: 30,
   refresh_token_enabled: true,
   default_session_idle_timeout_minutes: 15,
@@ -79,6 +85,8 @@ export class SystemFeaturesService {
   readonly clientBboxOverlay = computed(() => this._features().client_bbox_overlay);
   readonly ssoLogin = computed(() => this._features().sso_login);
   readonly dataIntegration = computed(() => this._features().data_integration);
+  readonly pwa = computed(() => this._features().pwa);
+  readonly webPush = computed(() => this._features().web_push);
 
   /** Trigger a refresh; safe to call multiple times. */
   refresh(): Observable<SystemFeatures> {

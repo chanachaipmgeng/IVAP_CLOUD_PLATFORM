@@ -41,7 +41,7 @@
         "assets": [
           {
             "glob": "**/*",
-            "input": "public"
+            "input": "apps/frontend/public"
           },
           {
             "glob": "**/*",
@@ -68,6 +68,7 @@
               "with": "apps/frontend/src/environments/environment.prod.ts"
             }
           ],
+          "serviceWorker": "apps/frontend/ngsw-config.json",
           "budgets": [
             {
               "type": "initial",

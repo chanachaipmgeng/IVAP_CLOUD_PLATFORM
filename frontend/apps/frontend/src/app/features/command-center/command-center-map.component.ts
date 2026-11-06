@@ -1,10 +1,13 @@
-import { Component, inject } from '@angular/core';
+import { BreakpointObserver } from '@angular/cdk/layout';
+import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslateModule } from '@ngx-translate/core';
+import { map } from 'rxjs/operators';
 
 import { APP_M3_DIALOG_DEFAULTS } from '@app/core/dialog/app-dialog-defaults';
 import { CameraResponse, LocationResponse, PipelineResponse } from '@app/core/models';
@@ -15,6 +18,8 @@ import { WallSlotPlayerComponent } from '@app/shared/components/wall-slot-player
 import { CgMapComponent } from './components/cg-map/cg-map.component';
 import { CgCameraCard, CgLiveAlert } from './models/command-center.models';
 import { CommandCenterStore } from './stores/command-center.store';
+
+const COMPACT_MQ = '(max-width: 767.98px)';
 
 @Component({
   selector: 'app-command-center-map',
@@ -36,6 +41,39 @@ export class CommandCenterMapComponent {
   readonly store = inject(CommandCenterStore);
   private readonly dialog = inject(MatDialog);
   private readonly router = inject(Router);
+  private readonly breakpoints = inject(BreakpointObserver);
+  private readonly destroyRef = inject(DestroyRef);
+
+  /** Alerts-first / read-only shell on phone + small tablet. */
+  readonly compactMode = toSignal(
+    this.breakpoints.observe(COMPACT_MQ).pipe(map((s) => s.matches)),
+    { initialValue: typeof window !== 'undefined' && window.matchMedia(COMPACT_MQ).matches },
+  );
+
+  /** Map canvas hidden by default in compact mode until user expands. */
+  readonly showMapCanvas = signal(false);
+
+  constructor() {
+    this.breakpoints
+      .observe(COMPACT_MQ)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((state) => {
+        if (!state.matches) {
+          this.showMapCanvas.set(true);
+        } else if (!this.showMapCanvas()) {
+          this.store.cancelPlacing();
+        }
+      });
+  }
+
+  toggleMapCanvas(): void {
+    this.showMapCanvas.update((v) => !v);
+  }
+
+  startPlacingIfEditable(cameraId: string): void {
+    if (this.compactMode()) return;
+    this.store.startPlacing(cameraId);
+  }
 
   readonly severityFilters: { id: 'all' | 'critical' | 'warning' | 'info'; labelKey: string }[] = [
     { id: 'all', labelKey: 'COMMAND_CENTER.FILTER_ALL' },

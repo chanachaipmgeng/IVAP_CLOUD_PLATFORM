@@ -1,4 +1,5 @@
 import { CommonModule } from '@angular/common';
+import { BreakpointObserver } from '@angular/cdk/layout';
 import {
   AfterViewInit,
   Component,
@@ -12,7 +13,7 @@ import {
   model,
   signal,
 } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
@@ -24,6 +25,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { ToastrService } from 'ngx-toastr';
+import { map } from 'rxjs/operators';
 import { Subscription, take, timer } from 'rxjs';
 import { CameraResponse } from '@app/core/models';
 import { APP_M3_DIALOG_DEFAULTS } from '@app/core/dialog/app-dialog-defaults';
@@ -68,11 +70,22 @@ export class PipelineRoiEditorComponent implements AfterViewInit {
   private readonly dialog = inject(MatDialog);
   private readonly toastr = inject(ToastrService);
   private readonly translate = inject(TranslateService);
+  private readonly breakpoints = inject(BreakpointObserver);
 
   readonly advancedGroup = input.required<FormGroup>();
   readonly cameraId = input<string | null>(null);
   readonly cameras = input.required<CameraResponse[]>();
   readonly initialExpanded = input(false);
+
+  /** Touch screens struggle with precise ROI edits — preview only ≤767px. */
+  readonly mobileReadOnly = toSignal(
+    this.breakpoints.observe('(max-width: 767.98px)').pipe(map((s) => s.matches)),
+    {
+      initialValue:
+        typeof window !== 'undefined' &&
+        window.matchMedia('(max-width: 767.98px)').matches,
+    },
+  );
 
   readonly polygonPoints = model<{ x: number; y: number }[]>([]);
 
@@ -339,6 +352,7 @@ export class PipelineRoiEditorComponent implements AfterViewInit {
   }
 
   onRoiCanvasPointerDown(ev: PointerEvent): void {
+    if (this.mobileReadOnly()) return;
     if (!this.advancedGroup().controls['roi_enabled'].value) return;
     const kind = this.advancedGroup().controls['roi_kind'].value;
     const norm = this.normFromCanvasEvent(ev);
@@ -600,6 +614,7 @@ export class PipelineRoiEditorComponent implements AfterViewInit {
   }
 
   onRoiCanvasClick(ev: MouseEvent): void {
+    if (this.mobileReadOnly()) return;
     if (this.roiSuppressNextClick) {
       this.roiSuppressNextClick = false;
       return;

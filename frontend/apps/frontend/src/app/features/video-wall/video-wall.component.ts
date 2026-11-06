@@ -1,4 +1,5 @@
 import { DatePipe, SlicePipe } from '@angular/common';
+import { BreakpointObserver } from '@angular/cdk/layout';
 import { ScrollingModule } from '@angular/cdk/scrolling';
 import {
   Component,
@@ -8,7 +9,7 @@ import {
   OnInit,
   signal,
 } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
 import { MatButtonModule } from '@angular/material/button';
@@ -17,6 +18,7 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { ToastrService } from 'ngx-toastr';
+import { map } from 'rxjs/operators';
 import { DetectionAlertService } from '@app/core/services/detection-alert.service';
 import { PipelineResponse } from '@app/core/models';
 import { PipelineService } from '@app/core/services/pipeline.service';
@@ -34,6 +36,8 @@ import {
   IVAP_VIDEO_WALL_EVENT_FILTER,
   IVAP_VIDEO_WALL_LAYOUT,
 } from '@app/shared/components/view-toggle/view-toggle.presets';
+
+const WALL_COMPACT_MQ = '(max-width: 767.98px)';
 
 const MAX_EVENTS = 50;
 const WALL_STATE_KEY = 'ivap_video_wall_state';
@@ -93,6 +97,16 @@ export class VideoWallComponent implements OnInit {
   private tokenService = inject(TokenService);
   private detectionAlert = inject(DetectionAlertService);
   private userPreferences = inject(UserPreferencesService);
+  private breakpoints = inject(BreakpointObserver);
+
+  /** Alerts-first / single-slot wall on phone. */
+  readonly mobileAlertsFirst = toSignal(
+    this.breakpoints.observe(WALL_COMPACT_MQ).pipe(map((s) => s.matches)),
+    {
+      initialValue:
+        typeof window !== 'undefined' && window.matchMedia(WALL_COMPACT_MQ).matches,
+    },
+  );
 
   pipelines = signal<PipelineResponse[]>([]);
   layoutMode = signal<WallLayoutMode>('2x2');
@@ -170,7 +184,11 @@ export class VideoWallComponent implements OnInit {
     } catch {
       /* */
     }
-    return { layout: '2x2', slots: ['', '', '', ''] };
+    const mobile =
+      typeof window !== 'undefined' && window.matchMedia(WALL_COMPACT_MQ).matches;
+    return mobile
+      ? { layout: '1x1', slots: [''] }
+      : { layout: '2x2', slots: ['', '', '', ''] };
   }
 
   onLayoutModeChange(value: string): void {
@@ -209,12 +227,22 @@ export class VideoWallComponent implements OnInit {
     this.layoutMode.set(st.layout);
     this.slotIds.set(st.slots);
 
+    this.breakpoints
+      .observe(WALL_COMPACT_MQ)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((state) => {
+        if (state.matches && this.layoutMode() !== '1x1') {
+          this.setLayoutMode('1x1');
+        }
+      });
+
     this.userPreferences.get().subscribe({
       next: (prefs) => {
         const remote = prefs['video_wall'] as { layout?: string; slots?: unknown } | undefined;
         if (remote) {
-          const layout: WallLayoutMode =
+          let layout: WallLayoutMode =
             remote.layout === '1x1' || remote.layout === '3x3' ? remote.layout : '2x2';
+          if (this.mobileAlertsFirst()) layout = '1x1';
           const need = this._slotCountForLayout(layout);
           let slots = Array.isArray(remote.slots)
             ? (remote.slots as unknown[]).map((x) => String(x ?? ''))

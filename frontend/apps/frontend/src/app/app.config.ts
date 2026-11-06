@@ -8,6 +8,7 @@ import {
 import { provideRouter, withInMemoryScrolling } from '@angular/router';
 import { provideHttpClient, withFetch, withInterceptors } from '@angular/common/http';
 import { provideAnimations } from '@angular/platform-browser/animations';
+import { provideServiceWorker } from '@angular/service-worker';
 import { provideToastr } from 'ngx-toastr';
 import { provideEchartsCore } from 'ngx-echarts';
 import {
@@ -75,5 +76,10 @@ export const appConfig: ApplicationConfig = {
       ),
     }),
     importProvidersFrom(MarkdownModule.forRoot({ loader: HttpClient })),
+    // Registration is gated at runtime by ENABLE_PWA via PwaService.bootstrap().
+    provideServiceWorker('ngsw-worker.js', {
+      enabled: false,
+      registrationStrategy: 'registerWhenStable:30000',
+    }),
   ],
 };

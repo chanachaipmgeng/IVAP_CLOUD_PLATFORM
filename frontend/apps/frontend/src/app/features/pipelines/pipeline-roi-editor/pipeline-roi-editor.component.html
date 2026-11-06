@@ -16,10 +16,20 @@
     <p class="text-xs leading-relaxed m-0 mb-3" style="color: var(--text-muted);">
       {{ 'PIPELINES.DIALOG.ROI_HELP' | translate }}
     </p>
+    @if (mobileReadOnly()) {
+      <div
+        class="mb-3 rounded-lg px-3 py-2 text-xs flex gap-2 items-start"
+        style="background: color-mix(in srgb, var(--accent-orange) 10%, transparent); border: 1px solid color-mix(in srgb, var(--accent-orange) 28%, transparent); color: var(--text-secondary);"
+        role="status"
+      >
+        <mat-icon class="!text-base !w-4 !h-4 shrink-0" style="color: var(--accent-orange);">phone_android</mat-icon>
+        <span>{{ 'PIPELINES.DIALOG.ROI_MOBILE_READONLY' | translate }}</span>
+      </div>
+    }
     <div class="flex flex-wrap items-center gap-3 mb-3">
-      <mat-slide-toggle formControlName="roi_enabled">{{ 'PIPELINES.DIALOG.ROI_ENABLE' | translate }}</mat-slide-toggle>
+      <mat-slide-toggle formControlName="roi_enabled" [disabled]="mobileReadOnly()">{{ 'PIPELINES.DIALOG.ROI_ENABLE' | translate }}</mat-slide-toggle>
       @if (advancedGroup().get('roi_enabled')?.value) {
-        <mat-button-toggle-group formControlName="roi_kind" class="ivap-toggle-group !rounded-lg shrink-0">
+        <mat-button-toggle-group formControlName="roi_kind" class="ivap-toggle-group !rounded-lg shrink-0" [disabled]="mobileReadOnly()">
           <mat-button-toggle value="rect">{{ 'PIPELINES.DIALOG.ROI_SHAPE_RECT' | translate }}</mat-button-toggle>
           <mat-button-toggle value="polygon">{{ 'PIPELINES.DIALOG.ROI_SHAPE_POLYGON' | translate }}</mat-button-toggle>
         </mat-button-toggle-group>
@@ -48,8 +58,9 @@
           <canvas
             #roiCanvas
             class="absolute inset-0 block w-full h-full touch-none"
-            [class.cursor-crosshair]="advancedGroup().get('roi_kind')?.value === 'polygon'"
-            [class.cursor-cell]="advancedGroup().get('roi_kind')?.value === 'rect'"
+            [class.cursor-crosshair]="!mobileReadOnly() && advancedGroup().get('roi_kind')?.value === 'polygon'"
+            [class.cursor-cell]="!mobileReadOnly() && advancedGroup().get('roi_kind')?.value === 'rect'"
+            [class.pointer-events-none]="mobileReadOnly()"
             (pointerdown)="onRoiCanvasPointerDown($event)"
             (pointermove)="onRoiCanvasPointerMove($event)"
             (pointerup)="onRoiCanvasPointerUp($event)"

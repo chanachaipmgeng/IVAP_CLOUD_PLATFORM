@@ -119,6 +119,15 @@ class SystemFeaturesResponse(BaseModel):
     rbac_auth: bool = True
     """Authorization reads ``user_role_assignments`` (strict; no legacy fallback)."""
 
+    pwa: bool = False
+    """Installable PWA + Angular service worker registration (``ENABLE_PWA``)."""
+
+    web_push: bool = False
+    """Web Push permission UI / subscribe stub (``ENABLE_WEB_PUSH``; needs VAPID)."""
+
+    vapid_public_key: str | None = None
+    """Browser-side VAPID applicationServerKey (``VAPID_PUBLIC_KEY``). Never the private key."""
+
     access_token_expire_minutes: int = 30
     """JWT access token lifetime (minutes) — mirrors ``ACCESS_TOKEN_EXPIRE_MINUTES``."""
 
@@ -179,6 +188,9 @@ def build_system_features() -> SystemFeaturesResponse:
         training=_env_truthy("ENABLE_TRAINING", "1"),
         sms_gateway=_env_truthy("ENABLE_SMS_GATEWAY", "0"),
         rbac_auth=_env_truthy("ENABLE_RBAC_AUTH", "1"),
+        pwa=_env_truthy("ENABLE_PWA", "0"),
+        web_push=_env_truthy("ENABLE_WEB_PUSH", "0"),
+        vapid_public_key=(os.getenv("VAPID_PUBLIC_KEY") or "").strip() or None,
         access_token_expire_minutes=max(1, cfg.ACCESS_TOKEN_EXPIRE_MINUTES),
         refresh_token_enabled=_env_truthy("ENABLE_REFRESH_TOKEN", "1"),
         default_session_idle_timeout_minutes=max(

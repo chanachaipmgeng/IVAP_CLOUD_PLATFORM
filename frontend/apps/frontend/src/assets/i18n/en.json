@@ -1628,7 +1628,8 @@
       "DAY_THU": "Thursday",
       "DAY_FRI": "Friday",
       "DAY_SAT": "Saturday",
-      "DAY_SUN": "Sunday"
+      "DAY_SUN": "Sunday",
+      "ROI_MOBILE_READONLY": "ROI editing is read-only on small screens — open this dialog on a desktop or tablet to draw regions."
     },
     "PRESET_CREATED": "Pipeline created from preset \"{{name}}\"",
     "PRESET_CREATE_FAIL": "Failed to create pipeline from preset",
@@ -2520,7 +2521,14 @@
     "MFA_POLICY_HINT": "Users in the selected roles must enroll an authenticator app. They can sign in, but nothing else works until setup is finished.",
     "MFA_POLICY_PLATFORM_LOCKED": "(required platform-wide)",
     "MFA_POLICY_SAVE": "Save MFA policy",
-    "MFA_POLICY_SAVED": "MFA policy saved"
+    "MFA_POLICY_SAVED": "MFA policy saved",
+    "WEB_PUSH_TITLE": "Browser push (critical events)",
+    "WEB_PUSH_DESC": "Allow this device to receive critical event push notifications when the PWA is installed. Requires HTTPS and a VAPID public key on the server.",
+    "WEB_PUSH_ENABLE": "Enable push",
+    "WEB_PUSH_SUBSCRIBED": "Push enabled",
+    "WEB_PUSH_ENABLED": "Browser push permission granted",
+    "WEB_PUSH_FAILED": "Could not enable browser push",
+    "WEB_PUSH_VAPID_MISSING": "VAPID_PUBLIC_KEY is not configured on the server"
   },
   "INTEGRATION": {
     "TITLE": "Outbound data integrations",
@@ -2970,7 +2978,8 @@
   },
   "OFFLINE": {
     "BANNER_MSG": "You are currently offline. Some features may be unavailable.",
-    "BANNER_RESTORED": "Connection restored."
+    "BANNER_RESTORED": "Connection restored.",
+    "SHELL_HINT": "Cached shell available for login and dashboard when offline (PWA)."
   },
   "UNSAVED": {
     "TITLE": "Unsaved changes",
@@ -3132,6 +3141,14 @@
     "OPEN_LIVE": "Open live stream",
     "NO_GEO": "No cameras with coordinates yet — place them on the map",
     "NO_ALERTS": "No alerts in the last 24 hours",
-    "LOADING": "Loading command center…"
+    "LOADING": "Loading command center…",
+    "MOBILE_ALERTS_FIRST": "Alerts-first view on this device",
+    "MOBILE_READONLY_HINT": "Map placement and live wall thumbs are read-only here. Expand the map only when you need context.",
+    "MOBILE_SHOW_MAP": "Show map",
+    "MOBILE_HIDE_MAP": "Hide map"
+  },
+  "PWA": {
+    "INSTALL_HINT": "Install IVAP for offline login and faster open",
+    "UPDATE_READY": "A new version is ready — refresh to update"
   }
 }

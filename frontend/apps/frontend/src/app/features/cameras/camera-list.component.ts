@@ -162,9 +162,7 @@ export class CameraListComponent implements OnInit {
     return `Camera ${this.totalCameras()}/${maxCameras}`;
   });
 
-  viewMode = signal<'table' | 'grid'>(
-    (localStorage.getItem('camera_view_mode') as 'table' | 'grid') || 'table',
-  );
+  viewMode = signal<'table' | 'grid'>(CameraListComponent.resolveInitialViewMode());
   readonly tableId = 'cameras';
   readonly tableColumns: DataTableColumn[] = [
     { id: 'name', labelKey: 'COMMON.NAME', required: true },
@@ -346,6 +344,15 @@ export class CameraListComponent implements OnInit {
           this.loadCameras();
         }
       });
+  }
+
+  private static resolveInitialViewMode(): 'table' | 'grid' {
+    const saved = localStorage.getItem('camera_view_mode');
+    if (saved === 'table' || saved === 'grid') return saved;
+    if (typeof window !== 'undefined' && window.matchMedia('(max-width: 639px)').matches) {
+      return 'grid';
+    }
+    return 'table';
   }
 
   onViewModeChange(value: string): void {

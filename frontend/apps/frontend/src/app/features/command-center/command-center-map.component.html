@@ -1,6 +1,18 @@
 @if (store.loading()) {
   <div class="cg-loading">{{ 'COMMAND_CENTER.LOADING' | translate }}</div>
 } @else {
+  @if (compactMode()) {
+    <div class="cg-mobile-banner" role="status">
+      <span class="material-icons" aria-hidden="true">phone_android</span>
+      <div>
+        <div>{{ 'COMMAND_CENTER.MOBILE_ALERTS_FIRST' | translate }}</div>
+        <div class="opacity-80">{{ 'COMMAND_CENTER.MOBILE_READONLY_HINT' | translate }}</div>
+      </div>
+      <button type="button" mat-stroked-button (click)="toggleMapCanvas()">
+        {{ (showMapCanvas() ? 'COMMAND_CENTER.MOBILE_HIDE_MAP' : 'COMMAND_CENTER.MOBILE_SHOW_MAP') | translate }}
+      </button>
+    </div>
+  }
   <main class="cg-main">
     <aside class="cg-sidebar cg-sidebar--left">
       <section class="cg-panel">
@@ -74,8 +86,8 @@
                   <button type="button" mat-stroked-button (click)="store.cancelPlacing()">
                     {{ 'COMMAND_CENTER.PLACE_CANCEL' | translate }}
                   </button>
-                } @else {
-                  <button type="button" mat-stroked-button (click)="store.startPlacing(cam.id)">
+                } @else if (!compactMode()) {
+                  <button type="button" mat-stroked-button (click)="startPlacingIfEditable(cam.id)">
                     {{ 'COMMAND_CENTER.PLACE_MODE' | translate }}
                   </button>
                 }
@@ -137,7 +149,12 @@
       </section>
     </aside>
 
-    <div class="cg-map-wrapper">
+    <div
+      class="cg-map-wrapper"
+      [class.is-collapsed]="compactMode() && !showMapCanvas()"
+      [class.is-expanded]="!compactMode() || showMapCanvas()"
+    >
+      @if (!compactMode() || showMapCanvas()) {
       @if (store.planLocations().length) {
         <div class="cg-map-view-toggle" role="tablist">
           <button
@@ -217,10 +234,12 @@
           (flyToConsumed)="store.clearFlyTo()"
         />
       }
+      }
     </div>
 
     <aside class="cg-sidebar cg-sidebar--right">
-      <section class="cg-panel cg-panel--grow">
+      @if (!compactMode()) {
+      <section class="cg-panel cg-panel--grow cg-live-thumbs">
         <div class="cg-panel__header">
           <span class="material-icons">grid_view</span>
           <h2>{{ 'COMMAND_CENTER.LIVE_CAMERAS' | translate }}</h2>
@@ -261,6 +280,7 @@
           }
         </div>
       </section>
+      }
 
       @if (store.mode() === 'incident' && store.activeIncident(); as inc) {
         <section class="cg-panel">

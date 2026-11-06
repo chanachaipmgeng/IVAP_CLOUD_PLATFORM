@@ -1,5 +1,8 @@
-<div class="flex flex-col xl:flex-row gap-4 xl:items-start px-2 sm:px-0">
-  <div class="flex-1 min-w-0 space-y-4">
+<div
+  class="flex flex-col xl:flex-row gap-4 xl:items-start px-2 sm:px-0"
+  [class.ivap-wall--mobile-alerts]="mobileAlertsFirst()"
+>
+  <div class="flex-1 min-w-0 space-y-4 ivap-wall__canvas">
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-end gap-4">
       <div class="flex flex-col gap-1.5 shrink-0 ivap-page-toolbar sm:ml-auto">
         <span class="text-[10px] font-semibold uppercase tracking-wider leading-none" style="color: var(--text-muted);">
@@ -79,7 +82,7 @@
   </div>
 
   <aside
-    class="w-full xl:w-80 shrink-0 rounded-xl ivap-panel flex flex-col overflow-hidden max-xl:max-h-[min(52vh,560px)] xl:max-h-[min(85vh,900px)]"
+    class="ivap-wall__alerts w-full xl:w-80 shrink-0 rounded-xl ivap-panel flex flex-col overflow-hidden max-xl:max-h-[min(52vh,560px)] xl:max-h-[min(85vh,900px)]"
   >
     <div class="p-3 border-b flex flex-col gap-3" style="border-color: var(--glass-border);">
       <div class="min-w-0">

@@ -17,6 +17,8 @@ import { IvapFormFieldDirective } from '@app/shared/components/ivap-form-field/i
 import { AlertSoundService } from '@app/core/services/alert-sound.service';
 import { SettingService } from '@app/core/services/setting.service';
 import { RbacService } from '@app/core/services/rbac.service';
+import { SystemFeaturesService } from '@app/core/services/system-features.service';
+import { PwaService } from '@app/core/services/pwa.service';
 import {
   ALERT_SOUND_CATALOG,
   ALERT_SOUND_EVENT_TYPES,
@@ -49,6 +51,8 @@ const INHERIT = '__inherit__';
 export class SettingsNotificationsComponent {
   readonly page = inject(SettingsPageService);
   readonly sound = inject(AlertSoundService);
+  readonly features = inject(SystemFeaturesService);
+  readonly pwa = inject(PwaService);
   private readonly settingService = inject(SettingService);
   private readonly rbac = inject(RbacService);
   private readonly toastr = inject(ToastrService);
@@ -58,12 +62,35 @@ export class SettingsNotificationsComponent {
   readonly soundEventTypes = ALERT_SOUND_EVENT_TYPES;
   readonly savingRegistry = signal(false);
   readonly uploadingSound = signal(false);
+  readonly enablingPush = signal(false);
   readonly canEditRegistry = computed(() => this.rbac.hasPermission('settings:write'));
   readonly inheritValue = INHERIT;
+  readonly webPushEnabled = computed(() => this.features.webPush());
 
   constructor() {
     if (!this.sound.registryLoaded()) {
       this.sound.loadRegistry();
+    }
+  }
+
+  async enableWebPush(): Promise<void> {
+    this.enablingPush.set(true);
+    try {
+      const ok = await this.pwa.enableWebPush();
+      if (ok) {
+        this.toastr.success(this.translate.instant('SETTINGS.WEB_PUSH_ENABLED'));
+      } else {
+        const err = this.pwa.lastError();
+        this.toastr.warning(
+          this.translate.instant(
+            err === 'vapid_public_key_missing'
+              ? 'SETTINGS.WEB_PUSH_VAPID_MISSING'
+              : 'SETTINGS.WEB_PUSH_FAILED',
+          ),
+        );
+      }
+    } finally {
+      this.enablingPush.set(false);
     }
   }
 

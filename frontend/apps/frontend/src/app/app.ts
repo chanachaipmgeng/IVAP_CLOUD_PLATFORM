@@ -6,6 +6,7 @@ import { SessionTimeoutService } from './core/services/session-timeout.service';
 import { TokenRefreshService } from './core/services/token-refresh.service';
 import { TokenService } from './core/services/token.service';
 import { SessionPolicyService } from './core/services/session-policy.service';
+import { PwaService } from './core/services/pwa.service';
 import { OfflineBannerComponent } from './shared/components/offline-banner/offline-banner.component';
 
 @Component({
@@ -24,6 +25,7 @@ export class App implements OnInit {
   private tokenRefresh = inject(TokenRefreshService);
   private tokenService = inject(TokenService);
   private sessionPolicy = inject(SessionPolicyService);
+  private pwa = inject(PwaService);
 
   ngOnInit(): void {
     this.theme.initFromStorage();
@@ -53,5 +55,7 @@ export class App implements OnInit {
       this.sessionPolicy.refresh().subscribe();
       this.tokenRefresh.start();
     }
+
+    void this.pwa.bootstrap();
   }
 }
