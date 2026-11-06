@@ -2,23 +2,33 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, Request
 
-from app.core.dependencies import CurrentUser, DBSession, RedisClient, require_permission, resolve_tenant_company_id_strict as _resolve
+from app.core.dependencies import (
+    CurrentUser,
+    DBSession,
+    RedisClient,
+    require_permission,
+)
+from app.core.dependencies import resolve_tenant_company_id_strict as _resolve
 from app.models.user import User
 from app.schemas.vision_schema import (
     PipelineBulkActionResponse,
     PipelineBulkIdsRequest,
     PipelineCreate,
+    PipelineFromPresetCreate,
     PipelineHealthResponse,
-    PipelineRunLogResponse,
     PipelineListResponse,
     PipelineListSummary,
-    PipelineResponse,
-    PipelineUpdate,
     PipelinePresetResponse,
-    PipelineFromPresetCreate,
+    PipelineResponse,
+    PipelineRunLogResponse,
+    PipelineUpdate,
 )
-
-from app.services import audit_service, shadow_model_service, vision_service, pipeline_preset_service
+from app.services import (
+    audit_service,
+    pipeline_preset_service,
+    shadow_model_service,
+    vision_service,
+)
 from app.services.redis_service import RedisService
 
 router = APIRouter(prefix="/pipelines", tags=["Pipelines"])
@@ -38,7 +48,9 @@ async def create_pipeline_from_preset(
     company_id: UUID | None = None,
 ):
     cid = _resolve(current_user, company_id)
-    pipeline = await pipeline_preset_service.create_pipeline_from_preset(db, data, cid, current_user)
+    pipeline = await pipeline_preset_service.create_pipeline_from_preset(
+        db, data, cid, current_user
+    )
     await audit_service.record(
         db,
         request=request,
@@ -78,7 +90,9 @@ async def list_pipelines(
     company_id: UUID | None = None,
     q: str | None = Query(default=None, description="Search by camera or model name"),
     skip: int = Query(default=0, ge=0, description="Offset"),
-    limit: int | None = Query(default=None, ge=1, le=500, description="Page size (none = all)"),
+    limit: int | None = Query(
+        default=None, ge=1, le=500, description="Page size (none = all)"
+    ),
     status: str | None = Query(
         default=None,
         description="Filter: running | stopped | error",
@@ -122,7 +136,10 @@ async def list_pipelines(
         sort_dir=sort_dir,
     )
     summary = await vision_service.pipeline_list_status_summary(
-        db, cid, q=q, camera_id=camera_id,
+        db,
+        cid,
+        q=q,
+        camera_id=camera_id,
         location_id=location_id,
         has_roi=has_roi,
         has_schedule=has_schedule,
@@ -134,7 +151,6 @@ async def list_pipelines(
     )
 
 
-
 @router.get("/{pipeline_id}/health", response_model=PipelineHealthResponse)
 async def get_pipeline_health(
     pipeline_id: UUID,
@@ -144,7 +160,9 @@ async def get_pipeline_health(
     company_id: UUID | None = None,
 ):
     p = await vision_service.get_pipeline(
-        db, pipeline_id, _resolve(current_user, company_id),
+        db,
+        pipeline_id,
+        _resolve(current_user, company_id),
     )
     key = f"ai_vision:pipeline_heartbeat:{pipeline_id}"
     raw = await redis_client.get(key)
@@ -179,6 +197,7 @@ async def get_pipelines_health_batch(
     raw_ids = [s.strip() for s in ids.split(",") if s.strip()]
     if len(raw_ids) > 100:
         from app.core.exceptions import BadRequestException
+
         raise BadRequestException(detail="Maximum 100 pipeline IDs per batch")
     cid = _resolve(current_user, company_id)
 
@@ -193,7 +212,8 @@ async def get_pipelines_health_batch(
         return []
 
     from sqlalchemy import select
-    from app.models.vision import Pipeline, Camera
+
+    from app.models.vision import Camera, Pipeline
 
     stmt = (
         select(Pipeline.id, Pipeline.status)
@@ -213,17 +233,19 @@ async def get_pipelines_health_batch(
     redis_raw_values = await redis_client.mget(redis_keys)
 
     results: list[PipelineHealthResponse] = []
-    for pid, raw_val in zip(found_pids, redis_raw_values):
+    for pid, raw_val in zip(found_pids, redis_raw_values, strict=False):
         st = p_status_map[pid]
         worker_hb = raw_val is not None
         active = st in ("running", "starting")
         healthy = (not active) or worker_hb
-        results.append(PipelineHealthResponse(
-            pipeline_id=pid,
-            db_status=st,
-            worker_heartbeat=worker_hb,
-            healthy=healthy,
-        ))
+        results.append(
+            PipelineHealthResponse(
+                pipeline_id=pid,
+                db_status=st,
+                worker_heartbeat=worker_hb,
+                healthy=healthy,
+            )
+        )
     return results
 
 
@@ -239,7 +261,11 @@ async def bulk_start_pipelines(
     cid = _resolve(current_user, company_id)
     redis_svc = RedisService(redis_client)
     ok, failed, errors = await vision_service.bulk_start_pipelines(
-        db, data.pipeline_ids, cid, redis_svc, user=current_user,
+        db,
+        data.pipeline_ids,
+        cid,
+        redis_svc,
+        user=current_user,
     )
     return PipelineBulkActionResponse(ok=ok, failed=failed, errors=errors)
 
@@ -256,7 +282,11 @@ async def bulk_stop_pipelines(
     cid = _resolve(current_user, company_id)
     redis_svc = RedisService(redis_client)
     ok, failed, errors = await vision_service.bulk_stop_pipelines(
-        db, data.pipeline_ids, cid, redis_svc, user=current_user,
+        db,
+        data.pipeline_ids,
+        cid,
+        redis_svc,
+        user=current_user,
     )
     return PipelineBulkActionResponse(ok=ok, failed=failed, errors=errors)
 
@@ -273,7 +303,10 @@ async def bulk_delete_pipelines(
     cid = _resolve(current_user, company_id)
     redis_svc = RedisService(redis_client)
     ok, failed, errors = await vision_service.bulk_delete_pipelines(
-        db, data.pipeline_ids, cid, redis_svc,
+        db,
+        data.pipeline_ids,
+        cid,
+        redis_svc,
     )
     return PipelineBulkActionResponse(ok=ok, failed=failed, errors=errors)
 
@@ -289,7 +322,10 @@ async def list_pipeline_run_log(
     """Recent start/stop/error audit rows for a pipeline."""
     cid = _resolve(current_user, company_id)
     return await vision_service.list_pipeline_run_log(
-        db, pipeline_id, cid, limit=limit,
+        db,
+        pipeline_id,
+        cid,
+        limit=limit,
     )
 
 
@@ -331,7 +367,11 @@ async def start_pipeline(
 ):
     redis_svc = RedisService(redis_client)
     result = await vision_service.start_pipeline(
-        db, pipeline_id, _resolve(current_user, company_id), redis_svc, user=current_user,
+        db,
+        pipeline_id,
+        _resolve(current_user, company_id),
+        redis_svc,
+        user=current_user,
     )
     await audit_service.record(
         db,
@@ -355,7 +395,11 @@ async def stop_pipeline(
 ):
     redis_svc = RedisService(redis_client)
     result = await vision_service.stop_pipeline(
-        db, pipeline_id, _resolve(current_user, company_id), redis_svc, user=current_user,
+        db,
+        pipeline_id,
+        _resolve(current_user, company_id),
+        redis_svc,
+        user=current_user,
     )
     await audit_service.record(
         db,
@@ -368,7 +412,9 @@ async def stop_pipeline(
     return result
 
 
-@router.post("/{pipeline_id}/duplicate", response_model=PipelineResponse, status_code=201)
+@router.post(
+    "/{pipeline_id}/duplicate", response_model=PipelineResponse, status_code=201
+)
 async def duplicate_pipeline(
     pipeline_id: UUID,
     db: DBSession,
@@ -434,4 +480,3 @@ async def delete_pipeline(
         resource_id=str(pipeline_id),
         company_id=cid,
     )
-

@@ -38,7 +38,7 @@ class ThreadSafeFaceWrapper:
     serialize against each other.
     """
 
-    __slots__ = ("_inner", "_infer_lock")
+    __slots__ = ("_infer_lock", "_inner")
 
     def __init__(self, inner: FaceRecognizer) -> None:
         self._inner = inner
@@ -104,7 +104,9 @@ def _release_face(key: tuple[Any, ...]) -> None:
             logger.info("model_cache face evicted key=%s", key)
 
 
-def acquire_yolo(device: str, model_path: str | None) -> tuple[YOLODetector, Callable[[], None]]:
+def acquire_yolo(
+    device: str, model_path: str | None
+) -> tuple[YOLODetector, Callable[[], None]]:
     """Share one loaded YOLO per (device, weights file). Thresholds are passed per ``predict()``."""
     yolo_dev = effective_yolo_device(device)
     eff = canonical_yolo_weights_path(model_path)
@@ -161,7 +163,9 @@ def warm_models_on_startup(settings: WorkerSettings) -> None:
         # acquire_face → FaceRecognizer.load() runs a dummy infer to prime CUDA.
         _, rel = acquire_face(dev, None, (640, 640))
         _warmup_releases.append(rel)
-        logger.info("Warmup: InsightFace cached on %s (ref held until worker exit)", dev)
+        logger.info(
+            "Warmup: InsightFace cached on %s (ref held until worker exit)", dev
+        )
     if "yolo" in tokens:
         _, rel = acquire_yolo(dev, None)
         _warmup_releases.append(rel)
@@ -215,7 +219,9 @@ def hot_reload_models_if_idle(
 ) -> str:
     """ล้างแคชแล้ว warm ใหม่ — ข้ามถ้ายังมี pipeline / preview / enroll / playground ที่อาจถือโมเดลอยู่."""
     if active_pipelines > 0:
-        logger.warning("hot_reload_models skipped: active_pipelines=%d", active_pipelines)
+        logger.warning(
+            "hot_reload_models skipped: active_pipelines=%d", active_pipelines
+        )
         return "skipped_pipelines"
     if active_previews > 0:
         logger.warning("hot_reload_models skipped: active_previews=%d", active_previews)

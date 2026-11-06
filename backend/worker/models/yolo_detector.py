@@ -167,12 +167,14 @@ class YOLODetector:
                     cls = int(boxes.cls[i].cpu().numpy())
                     label = result.names.get(cls, str(cls))
 
-                    detections.append({
-                        "bbox": xyxy.tolist(),
-                        "confidence": c,
-                        "label": label,
-                        "class_id": cls,
-                    })
+                    detections.append(
+                        {
+                            "bbox": xyxy.tolist(),
+                            "confidence": c,
+                            "label": label,
+                            "class_id": cls,
+                        }
+                    )
             batch_detections.append(detections)
 
         return batch_detections

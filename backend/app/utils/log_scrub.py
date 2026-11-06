@@ -28,22 +28,63 @@ from typing import Any
 REDACTED = "***"
 
 # Field names whose value is a credential or direct identifier — redact whole.
-_SENSITIVE_KEYS = frozenset({
-    "password", "passwd", "pwd", "hashed_password", "old_password", "new_password",
-    "secret", "secret_key", "client_secret",
-    "token", "access_token", "refresh_token", "id_token", "api_key", "apikey",
-    "authorization", "auth", "cookie", "set-cookie",
-    "otp", "otp_code", "mfa_secret", "totp_secret",
-    "face_embedding", "embedding",
-})
+_SENSITIVE_KEYS = frozenset(
+    {
+        "password",
+        "passwd",
+        "pwd",
+        "hashed_password",
+        "old_password",
+        "new_password",
+        "secret",
+        "secret_key",
+        "client_secret",
+        "token",
+        "access_token",
+        "refresh_token",
+        "id_token",
+        "api_key",
+        "apikey",
+        "authorization",
+        "auth",
+        "cookie",
+        "set-cookie",
+        "otp",
+        "otp_code",
+        "mfa_secret",
+        "totp_secret",
+        "face_embedding",
+        "embedding",
+    }
+)
 
 # Standard LogRecord attributes — never treated as user data.
-_STANDARD_ATTRS = frozenset({
-    "name", "msg", "args", "levelname", "levelno", "pathname", "filename",
-    "module", "exc_info", "exc_text", "stack_info", "lineno", "funcName",
-    "created", "msecs", "relativeCreated", "thread", "threadName",
-    "processName", "process", "taskName", "message",
-})
+_STANDARD_ATTRS = frozenset(
+    {
+        "name",
+        "msg",
+        "args",
+        "levelname",
+        "levelno",
+        "pathname",
+        "filename",
+        "module",
+        "exc_info",
+        "exc_text",
+        "stack_info",
+        "lineno",
+        "funcName",
+        "created",
+        "msecs",
+        "relativeCreated",
+        "thread",
+        "threadName",
+        "processName",
+        "process",
+        "taskName",
+        "message",
+    }
+)
 
 _EMAIL_RE = re.compile(r"([A-Za-z0-9._%+-]+)@([A-Za-z0-9.-]+\.[A-Za-z]{2,})")
 _JWT_RE = re.compile(r"eyJ[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}")
@@ -57,7 +98,12 @@ _MAX_DEPTH = 6
 
 
 def pii_masking_enabled() -> bool:
-    return str(os.getenv("LOG_PII_MASKING", "1")).strip().lower() not in {"0", "false", "no", "off"}
+    return str(os.getenv("LOG_PII_MASKING", "1")).strip().lower() not in {
+        "0",
+        "false",
+        "no",
+        "off",
+    }
 
 
 def scrub_text(text: str) -> str:

@@ -59,7 +59,9 @@ async def submit_access_request(
             f"Message: {body.message or '—'}\n"
         ),
     )
-    return {"message": "Your request has been received. Our team will contact you shortly."}
+    return {
+        "message": "Your request has been received. Our team will contact you shortly."
+    }
 
 
 async def submit_forgot_password(
@@ -148,7 +150,9 @@ async def _maybe_email_user(to: str, *, subject: str, body: str) -> None:
         )
         await provider.send(to, subject, body)
     except Exception:
-        logger.warning("Failed to send user notification email to %s", to, exc_info=True)
+        logger.warning(
+            "Failed to send user notification email to %s", to, exc_info=True
+        )
 
 
 def _smtp_ready() -> bool:

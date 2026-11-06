@@ -5,11 +5,11 @@ Revises: 005_location_map
 Create Date: 2026-04-12
 """
 
-from alembic import op
 import sqlalchemy as sa
 from sqlalchemy import text
 from sqlalchemy.dialects.postgresql import UUID
 
+from alembic import op
 
 revision = "006_events_camera"
 down_revision = "005_location_map"

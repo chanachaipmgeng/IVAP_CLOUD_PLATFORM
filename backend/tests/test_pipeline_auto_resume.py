@@ -2,7 +2,7 @@
 recently-started ones are left alone, and repeated failures end in "error"."""
 
 import json
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
 import pytest
@@ -18,17 +18,21 @@ from app.services.pipeline_health_service import (
     check_and_resume_stalled_pipelines,
 )
 from app.services.redis_service import TASK_QUEUE_KEY
-
 from tests.conftest import _fake_redis
 
 
 async def _seed_running_pipeline(db, *, started_seconds_ago: int = 600):
-    company = Company(id=uuid4(), name=f"Resume {uuid4().hex[:6]}", slug=f"resume-{uuid4().hex[:6]}")
+    company = Company(
+        id=uuid4(), name=f"Resume {uuid4().hex[:6]}", slug=f"resume-{uuid4().hex[:6]}"
+    )
     db.add(company)
     await db.flush()
     camera = Camera(
-        id=uuid4(), company_id=company.id, name="cam",
-        stream_url="rtsp://cam.example/stream", protocol="rtsp",
+        id=uuid4(),
+        company_id=company.id,
+        name="cam",
+        stream_url="rtsp://cam.example/stream",
+        protocol="rtsp",
     )
     model = AIModel(id=uuid4(), company_id=company.id, name="m", model_type="yolo")
     db.add_all([camera, model])
@@ -40,7 +44,7 @@ async def _seed_running_pipeline(db, *, started_seconds_ago: int = 600):
         model_id=model.id,
         status="running",
         is_active=True,
-        last_started_at=datetime.now(timezone.utc) - timedelta(seconds=started_seconds_ago),
+        last_started_at=datetime.now(UTC) - timedelta(seconds=started_seconds_ago),
     )
     db.add(pipeline)
     await db.commit()
@@ -66,10 +70,14 @@ async def test_dead_pipeline_is_reenqueued(db_session):
     assert str(pipeline.id) in _queued_pipeline_ids()
 
     log = (
-        await db_session.execute(
-            select(PipelineRunLog).where(PipelineRunLog.pipeline_id == pipeline.id)
+        (
+            await db_session.execute(
+                select(PipelineRunLog).where(PipelineRunLog.pipeline_id == pipeline.id)
+            )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     assert [entry.action for entry in log] == ["auto_resume"]
 
     # The re-enqueued payload matches a normal start payload shape.
@@ -122,10 +130,14 @@ async def test_gives_up_after_max_attempts(db_session):
     assert "Auto-resume gave up" in (pipeline.last_error_message or "")
 
     log = (
-        await db_session.execute(
-            select(PipelineRunLog).where(PipelineRunLog.pipeline_id == pipeline.id)
+        (
+            await db_session.execute(
+                select(PipelineRunLog).where(PipelineRunLog.pipeline_id == pipeline.id)
+            )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     assert [entry.action for entry in log] == ["auto_resume_giveup"]
 
 
@@ -147,7 +159,7 @@ async def test_skips_resume_when_user_stopped(db_session):
                 .values(
                     status="stopping",
                     is_active=False,
-                    last_stopped_at=datetime.now(timezone.utc),
+                    last_stopped_at=datetime.now(UTC),
                 )
             )
             await db_session.commit()
@@ -172,18 +184,25 @@ async def test_skips_resume_when_user_stopped(db_session):
     assert str(pipeline.id) not in _queued_pipeline_ids()
 
 
-async def _seed_pipeline(db, *, status: str, started_ago: int = 600, stopped_ago: int | None = None):
-    company = Company(id=uuid4(), name=f"Resume {uuid4().hex[:6]}", slug=f"resume-{uuid4().hex[:6]}")
+async def _seed_pipeline(
+    db, *, status: str, started_ago: int = 600, stopped_ago: int | None = None
+):
+    company = Company(
+        id=uuid4(), name=f"Resume {uuid4().hex[:6]}", slug=f"resume-{uuid4().hex[:6]}"
+    )
     db.add(company)
     await db.flush()
     camera = Camera(
-        id=uuid4(), company_id=company.id, name="cam",
-        stream_url="rtsp://cam.example/stream", protocol="rtsp",
+        id=uuid4(),
+        company_id=company.id,
+        name="cam",
+        stream_url="rtsp://cam.example/stream",
+        protocol="rtsp",
     )
     model = AIModel(id=uuid4(), company_id=company.id, name="m", model_type="yolo")
     db.add_all([camera, model])
     await db.flush()
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     pipeline = Pipeline(
         id=uuid4(),
         company_id=company.id,
@@ -214,10 +233,14 @@ async def test_stuck_stopping_is_force_stopped(db_session):
     assert pipeline.status == "stopped"
     assert pipeline.is_active is False
     log = (
-        await db_session.execute(
-            select(PipelineRunLog).where(PipelineRunLog.pipeline_id == pipeline.id)
+        (
+            await db_session.execute(
+                select(PipelineRunLog).where(PipelineRunLog.pipeline_id == pipeline.id)
+            )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     assert [entry.action for entry in log] == ["stop_force"]
 
 

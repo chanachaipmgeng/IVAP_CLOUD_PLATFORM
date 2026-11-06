@@ -14,7 +14,6 @@ import numpy as np
 
 from .base import register_custom_logic
 
-
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
@@ -45,7 +44,9 @@ def _point_in_polygon(x: float, y: float, polygon: list[list[float]]) -> bool:
     for i in range(n):
         xi, yi = polygon[i][0], polygon[i][1]
         xj, yj = polygon[j][0], polygon[j][1]
-        if ((yi > y) != (yj > y)) and (x < (xj - xi) * (y - yi) / ((yj - yi) or 1e-9) + xi):
+        if ((yi > y) != (yj > y)) and (
+            x < (xj - xi) * (y - yi) / ((yj - yi) or 1e-9) + xi
+        ):
             inside = not inside
         j = i
     return inside
@@ -75,7 +76,7 @@ def _track_key(det: dict[str, Any]) -> str:
     if tid is not None:
         return f"t:{tid}"
     cx, cy = _bbox_center(det.get("bbox", []))
-    return f"l:{det.get('label', '?')}:{int(cx)//32}:{int(cy)//32}"
+    return f"l:{det.get('label', '?')}:{int(cx) // 32}:{int(cy) // 32}"
 
 
 # ---------------------------------------------------------------------------
@@ -93,7 +94,12 @@ def _track_key(det: dict[str, Any]) -> str:
             "line": {
                 "type": "array",
                 "description": "Polyline as [[x, y], ...] in pixel coordinates (>=2 vertices).",
-                "items": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+                "items": {
+                    "type": "array",
+                    "items": {"type": "number"},
+                    "minItems": 2,
+                    "maxItems": 2,
+                },
                 "minItems": 2,
             },
         },
@@ -144,11 +150,20 @@ def line_crossing(
         "properties": {
             "polygon": {
                 "type": "array",
-                "items": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+                "items": {
+                    "type": "array",
+                    "items": {"type": "number"},
+                    "minItems": 2,
+                    "maxItems": 2,
+                },
                 "minItems": 3,
             },
             "min_seconds": {"type": "number", "minimum": 1, "default": 10},
-            "labels": {"type": "array", "items": {"type": "string"}, "default": ["person"]},
+            "labels": {
+                "type": "array",
+                "items": {"type": "string"},
+                "default": ["person"],
+            },
         },
         "required": ["polygon"],
     },
@@ -243,11 +258,20 @@ def dwell_time(
         "properties": {
             "polygon": {
                 "type": "array",
-                "items": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+                "items": {
+                    "type": "array",
+                    "items": {"type": "number"},
+                    "minItems": 2,
+                    "maxItems": 2,
+                },
                 "minItems": 3,
             },
             "min_count": {"type": "integer", "minimum": 1, "default": 5},
-            "labels": {"type": "array", "items": {"type": "string"}, "default": ["person"]},
+            "labels": {
+                "type": "array",
+                "items": {"type": "string"},
+                "default": ["person"],
+            },
         },
         "required": ["polygon"],
     },

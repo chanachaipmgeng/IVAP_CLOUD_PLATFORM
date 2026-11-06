@@ -1,9 +1,9 @@
-from collections.abc import AsyncGenerator
-from typing import Annotated
+from collections.abc import AsyncGenerator, Awaitable, Callable
+from typing import Annotated, Any
 from uuid import UUID
 
 import redis.asyncio as aioredis
-from fastapi import Depends, Header, HTTPException, Request
+from fastapi import Depends, Header, Request
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.requests import HTTPConnection
@@ -75,7 +75,9 @@ _MFA_ENROLLMENT_ALLOWED_SUFFIXES: tuple[str, ...] = (
 )
 
 
-def _enforce_mfa_enrollment(payload: dict, conn: HTTPConnection | None) -> None:
+def _enforce_mfa_enrollment(
+    payload: dict[str, Any], conn: HTTPConnection | None
+) -> None:
     """Reject non-enrollment traffic from a token that owes a TOTP enrollment.
 
     The claim is stamped at token issue (see ``user_service.issue_auth_tokens``),
@@ -155,7 +157,9 @@ async def get_current_user_optional(
     if not authorization or not authorization.startswith("Bearer "):
         return None
     try:
-        return await get_current_user(conn, authorization=authorization, db=db, redis=redis)
+        return await get_current_user(
+            conn, authorization=authorization, db=db, redis=redis
+        )
     except (UnauthorizedException, ForbiddenException):
         return None
 
@@ -163,13 +167,12 @@ async def get_current_user_optional(
 async def require_ai_studio_enabled() -> None:
     """Router-level dependency: all ``/ai-studio`` routes return 403 when disabled."""
     if not feature_flags.is_enabled(FeatureFlag.ENABLE_AI_STUDIO):
-        raise HTTPException(
-            status_code=403,
-            detail=f"Feature {FeatureFlag.ENABLE_AI_STUDIO.value} is disabled",
+        raise ForbiddenException(
+            detail=f"Feature {FeatureFlag.ENABLE_AI_STUDIO.value} is disabled"
         )
 
 
-def require_role(*allowed_roles: str):
+def require_role(*allowed_roles: str) -> Callable[..., Awaitable[User]]:
     async def _role_checker(
         current_user: User = Depends(get_current_user),
         db: AsyncSession = Depends(get_db),
@@ -188,7 +191,7 @@ def require_role(*allowed_roles: str):
     return _role_checker
 
 
-def require_permission(*permissions: str):
+def require_permission(*permissions: str) -> Callable[..., Awaitable[User]]:
     """Permission-based guard (maps to ``role_permissions`` rows)."""
 
     async def _perm_checker(
@@ -197,7 +200,9 @@ def require_permission(*permissions: str):
     ) -> User:
         from app.services import rbac_service
 
-        if not await rbac_service.user_has_any_permission(db, current_user, *permissions):
+        if not await rbac_service.user_has_any_permission(
+            db, current_user, *permissions
+        ):
             raise ForbiddenException(
                 detail=f"Missing permission. Required one of: {', '.join(permissions)}"
             )
@@ -232,7 +237,7 @@ def resolve_tenant_company_id(
 
     if rbac_service.is_platform_superadmin(user):
         return company_id
-    return user.company_id  # type: ignore[return-value]
+    return user.company_id
 
 
 def resolve_tenant_company_id_strict(
@@ -242,7 +247,9 @@ def resolve_tenant_company_id_strict(
     would be ``None`` — use for endpoints that always need a company context
     (e.g. cameras, pipelines).
     """
-    from app.core.exceptions import BadRequestException  # avoid circular at module level
+    from app.core.exceptions import (
+        BadRequestException,  # avoid circular at module level
+    )
 
     cid = resolve_tenant_company_id(user, company_id)
     if cid is None:

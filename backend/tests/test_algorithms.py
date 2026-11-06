@@ -4,7 +4,6 @@ from httpx import AsyncClient
 from app.models.user import User
 from tests.conftest import get_auth_headers
 
-
 ALGO_PAYLOAD = {
     "code": "test_algo_001",
     "name": "Test Algorithm",
@@ -15,9 +14,13 @@ ALGO_PAYLOAD = {
 
 
 @pytest.mark.asyncio
-async def test_create_algorithm_as_superadmin(client: AsyncClient, superadmin_user: User):
+async def test_create_algorithm_as_superadmin(
+    client: AsyncClient, superadmin_user: User
+):
     headers = get_auth_headers(superadmin_user)
-    response = await client.post("/api/v1/algorithms", headers=headers, json=ALGO_PAYLOAD)
+    response = await client.post(
+        "/api/v1/algorithms", headers=headers, json=ALGO_PAYLOAD
+    )
     assert response.status_code == 201
     data = response.json()
     assert data["code"] == "test_algo_001"
@@ -30,7 +33,9 @@ async def test_create_algorithm_forbidden_for_company_admin(
     client: AsyncClient, company_admin_user: User
 ):
     headers = get_auth_headers(company_admin_user)
-    response = await client.post("/api/v1/algorithms", headers=headers, json=ALGO_PAYLOAD)
+    response = await client.post(
+        "/api/v1/algorithms", headers=headers, json=ALGO_PAYLOAD
+    )
     assert response.status_code == 403
 
 
@@ -85,7 +90,9 @@ async def test_list_algorithms_no_auth(client: AsyncClient):
 
 
 @pytest.mark.asyncio
-async def test_filter_algorithms_by_category(client: AsyncClient, superadmin_user: User):
+async def test_filter_algorithms_by_category(
+    client: AsyncClient, superadmin_user: User
+):
     headers = get_auth_headers(superadmin_user)
     await client.post("/api/v1/algorithms", headers=headers, json=ALGO_PAYLOAD)
 

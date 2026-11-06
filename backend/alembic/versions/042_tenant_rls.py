@@ -23,6 +23,7 @@ Revises: 041_user_mfa_totp
 """
 
 import sqlalchemy as sa
+
 from alembic import op
 
 revision = "042_tenant_rls"

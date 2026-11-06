@@ -12,9 +12,11 @@ Revision ID: 012_event_feedback
 Revises: 011_model_evaluations
 Create Date: 2026-05-19
 """
-from alembic import op
+
 import sqlalchemy as sa
-from sqlalchemy.dialects.postgresql import UUID, JSONB
+from sqlalchemy.dialects.postgresql import JSONB, UUID
+
+from alembic import op
 
 revision = "012_event_feedback"
 down_revision = "011_model_evaluations"
@@ -32,11 +34,22 @@ def upgrade() -> None:
             primary_key=True,
             server_default=sa.text("uuid_generate_v4()"),
         ),
-        sa.Column("company_id", UUID(as_uuid=True), sa.ForeignKey("companies.id", ondelete="CASCADE"), nullable=False, index=True),
+        sa.Column(
+            "company_id",
+            UUID(as_uuid=True),
+            sa.ForeignKey("companies.id", ondelete="CASCADE"),
+            nullable=False,
+            index=True,
+        ),
         # NOTE: events PK is (id, created_at) after migration 009 — store both for FK integrity
         sa.Column("event_id", UUID(as_uuid=True), nullable=False, index=True),
         sa.Column("event_created_at", sa.DateTime(timezone=True), nullable=True),
-        sa.Column("reviewer_user_id", UUID(as_uuid=True), sa.ForeignKey("users.id", ondelete="SET NULL"), nullable=True),
+        sa.Column(
+            "reviewer_user_id",
+            UUID(as_uuid=True),
+            sa.ForeignKey("users.id", ondelete="SET NULL"),
+            nullable=True,
+        ),
         sa.Column(
             "verdict",
             sa.String(30),
@@ -46,7 +59,13 @@ def upgrade() -> None:
         sa.Column("corrected_labels", JSONB, nullable=True),
         sa.Column("notes", sa.Text, nullable=True),
         sa.Column("sent_to_dataset_id", UUID(as_uuid=True), nullable=True),
-        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now(), index=True),
+        sa.Column(
+            "created_at",
+            sa.DateTime(timezone=True),
+            nullable=False,
+            server_default=sa.func.now(),
+            index=True,
+        ),
     )
 
     op.create_index(
@@ -79,5 +98,7 @@ def upgrade() -> None:
 def downgrade() -> None:
     op.drop_index("ix_events_needs_review", table_name="events")
     op.drop_column("events", "needs_review")
-    op.drop_index("ix_event_feedback_company_verdict_created", table_name="event_feedback")
+    op.drop_index(
+        "ix_event_feedback_company_verdict_created", table_name="event_feedback"
+    )
     op.drop_table("event_feedback")

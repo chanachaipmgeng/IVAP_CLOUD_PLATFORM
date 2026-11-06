@@ -19,17 +19,22 @@ async def test_get_settings(client: AsyncClient, company_admin_user: User):
 @pytest.mark.asyncio
 async def test_update_notifications(client: AsyncClient, company_admin_user: User):
     headers = get_auth_headers(company_admin_user)
-    response = await client.put("/api/v1/settings/notifications", headers=headers, json={
-        "notification_enabled": True,
-        "webhook_url": "https://hooks.example.com/test",
-    })
+    response = await client.put(
+        "/api/v1/settings/notifications",
+        headers=headers,
+        json={
+            "notification_enabled": True,
+            "webhook_url": "https://hooks.example.com/test",
+        },
+    )
     assert response.status_code == 200
     assert response.json()["notification_enabled"] is True
 
 
 @pytest.mark.asyncio
 async def test_update_notifications_merges_notification_channels(
-    client: AsyncClient, company_admin_user: User,
+    client: AsyncClient,
+    company_admin_user: User,
 ):
     headers = get_auth_headers(company_admin_user)
     r1 = await client.put(
@@ -60,7 +65,8 @@ async def test_update_notifications_merges_notification_channels(
 
 @pytest.mark.asyncio
 async def test_update_notifications_clears_telegram_channel(
-    client: AsyncClient, company_admin_user: User,
+    client: AsyncClient,
+    company_admin_user: User,
 ):
     headers = get_auth_headers(company_admin_user)
     r1 = await client.put(
@@ -90,14 +96,20 @@ async def test_update_notifications_clears_telegram_channel(
     assert "discord_webhook_url" not in ch
     assert ch.get("email", {}).get("recipients") == []
     headers = get_auth_headers(company_admin_user)
-    response = await client.put("/api/v1/settings/ai-config", headers=headers, json={
-        "ai_default_config": {"confidence_threshold": 0.7},
-    })
+    response = await client.put(
+        "/api/v1/settings/ai-config",
+        headers=headers,
+        json={
+            "ai_default_config": {"confidence_threshold": 0.7},
+        },
+    )
     assert response.status_code == 200
 
 
 @pytest.mark.asyncio
-async def test_update_ai_config_merges_partial(client: AsyncClient, company_admin_user: User):
+async def test_update_ai_config_merges_partial(
+    client: AsyncClient, company_admin_user: User
+):
     headers = get_auth_headers(company_admin_user)
     r1 = await client.put(
         "/api/v1/settings/ai-config",
@@ -125,7 +137,9 @@ async def test_update_ai_config_merges_partial(client: AsyncClient, company_admi
 
 
 @pytest.mark.asyncio
-async def test_normal_user_cannot_access_settings(client: AsyncClient, normal_user: User):
+async def test_normal_user_cannot_access_settings(
+    client: AsyncClient, normal_user: User
+):
     headers = get_auth_headers(normal_user)
     response = await client.get("/api/v1/settings", headers=headers)
     assert response.status_code == 403
@@ -142,7 +156,9 @@ async def test_sound_registry_default(client: AsyncClient, company_admin_user: U
 
 
 @pytest.mark.asyncio
-async def test_sound_registry_update_and_merge(client: AsyncClient, company_admin_user: User):
+async def test_sound_registry_update_and_merge(
+    client: AsyncClient, company_admin_user: User
+):
     headers = get_auth_headers(company_admin_user)
     r1 = await client.put(
         "/api/v1/settings/sound-registry",
@@ -174,7 +190,9 @@ async def test_sound_registry_update_and_merge(client: AsyncClient, company_admi
 
 
 @pytest.mark.asyncio
-async def test_sound_registry_rejects_unknown_sound(client: AsyncClient, company_admin_user: User):
+async def test_sound_registry_rejects_unknown_sound(
+    client: AsyncClient, company_admin_user: User
+):
     headers = get_auth_headers(company_admin_user)
     r = await client.put(
         "/api/v1/settings/sound-registry",
@@ -185,7 +203,9 @@ async def test_sound_registry_rejects_unknown_sound(client: AsyncClient, company
 
 
 @pytest.mark.asyncio
-async def test_custom_sound_upload_use_and_delete(client: AsyncClient, company_admin_user: User):
+async def test_custom_sound_upload_use_and_delete(
+    client: AsyncClient, company_admin_user: User
+):
     headers = get_auth_headers(company_admin_user)
     r = await client.post(
         "/api/v1/settings/sound-registry/sounds",
@@ -221,7 +241,9 @@ async def test_custom_sound_upload_use_and_delete(client: AsyncClient, company_a
 
 
 @pytest.mark.asyncio
-async def test_custom_sound_rejects_bad_extension(client: AsyncClient, company_admin_user: User):
+async def test_custom_sound_rejects_bad_extension(
+    client: AsyncClient, company_admin_user: User
+):
     headers = get_auth_headers(company_admin_user)
     r = await client.post(
         "/api/v1/settings/sound-registry/sounds",
@@ -232,7 +254,9 @@ async def test_custom_sound_rejects_bad_extension(client: AsyncClient, company_a
 
 
 @pytest.mark.asyncio
-async def test_custom_sound_delete_missing(client: AsyncClient, company_admin_user: User):
+async def test_custom_sound_delete_missing(
+    client: AsyncClient, company_admin_user: User
+):
     headers = get_auth_headers(company_admin_user)
     r = await client.delete(
         "/api/v1/settings/sound-registry/sounds/custom_doesnotexist", headers=headers
@@ -242,7 +266,8 @@ async def test_custom_sound_delete_missing(client: AsyncClient, company_admin_us
 
 @pytest.mark.asyncio
 async def test_custom_sound_upload_forbidden_for_normal_user(
-    client: AsyncClient, normal_user: User,
+    client: AsyncClient,
+    normal_user: User,
 ):
     headers = get_auth_headers(normal_user)
     r = await client.post(
@@ -254,7 +279,9 @@ async def test_custom_sound_upload_forbidden_for_normal_user(
 
 
 @pytest.mark.asyncio
-async def test_sound_registry_readable_by_normal_user(client: AsyncClient, normal_user: User):
+async def test_sound_registry_readable_by_normal_user(
+    client: AsyncClient, normal_user: User
+):
     headers = get_auth_headers(normal_user)
     r = await client.get("/api/v1/settings/sound-registry", headers=headers)
     assert r.status_code == 200
@@ -263,7 +290,8 @@ async def test_sound_registry_readable_by_normal_user(client: AsyncClient, norma
 
 @pytest.mark.asyncio
 async def test_sound_registry_write_forbidden_for_normal_user(
-    client: AsyncClient, normal_user: User,
+    client: AsyncClient,
+    normal_user: User,
 ):
     headers = get_auth_headers(normal_user)
     r = await client.put(
@@ -275,7 +303,9 @@ async def test_sound_registry_write_forbidden_for_normal_user(
 
 
 @pytest.mark.asyncio
-async def test_test_notification_line_requires_token(client: AsyncClient, company_admin_user: User):
+async def test_test_notification_line_requires_token(
+    client: AsyncClient, company_admin_user: User
+):
     headers = get_auth_headers(company_admin_user)
     r = await client.post(
         "/api/v1/settings/test-notification",
@@ -287,7 +317,9 @@ async def test_test_notification_line_requires_token(client: AsyncClient, compan
 
 
 @pytest.mark.asyncio
-async def test_test_notification_line_success(client: AsyncClient, company_admin_user: User):
+async def test_test_notification_line_success(
+    client: AsyncClient, company_admin_user: User
+):
     headers = get_auth_headers(company_admin_user)
     await client.put(
         "/api/v1/settings/notifications",
@@ -313,7 +345,9 @@ async def test_test_notification_line_success(client: AsyncClient, company_admin
 
 
 @pytest.mark.asyncio
-async def test_test_notification_webhook_success(client: AsyncClient, company_admin_user: User):
+async def test_test_notification_webhook_success(
+    client: AsyncClient, company_admin_user: User
+):
     headers = get_auth_headers(company_admin_user)
     await client.put(
         "/api/v1/settings/notifications",

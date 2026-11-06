@@ -17,7 +17,6 @@ import pytest
 from worker import triton_client
 from worker.models.face_recognizer import FaceRecognizer
 
-
 # ── Fakes ──────────────────────────────────────────────────────────────────
 
 
@@ -30,10 +29,15 @@ class _FakeDetModel:
 
     def detect(self, img, max_num=0, metric="default"):
         bboxes = np.array(
-            [[10.0 * i, 10.0, 50.0 + 10.0 * i, 60.0, 0.9 - 0.1 * i] for i in range(self.n_faces)],
+            [
+                [10.0 * i, 10.0, 50.0 + 10.0 * i, 60.0, 0.9 - 0.1 * i]
+                for i in range(self.n_faces)
+            ],
             dtype=np.float32,
         ).reshape(self.n_faces, 5)
-        kpss = np.zeros((self.n_faces, 5, 2), dtype=np.float32) if self.with_kps else None
+        kpss = (
+            np.zeros((self.n_faces, 5, 2), dtype=np.float32) if self.with_kps else None
+        )
         return bboxes, kpss
 
 
@@ -179,7 +183,9 @@ def test_predict_batch_batches_crops_across_frames(monkeypatch, _patch_align):
 def test_predict_falls_back_to_local_rec_when_triton_down(monkeypatch, _patch_align):
     monkeypatch.setenv("INFERENCE_BACKEND", "triton")
     fr, rec = _make_recognizer(n_faces=1, rec_fill=3.5)
-    monkeypatch.setattr(triton_client, "predict_face_embeddings_sync", lambda crops: None)
+    monkeypatch.setattr(
+        triton_client, "predict_face_embeddings_sync", lambda crops: None
+    )
 
     dets = fr.predict(FRAME)
 

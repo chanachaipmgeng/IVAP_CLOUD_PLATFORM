@@ -1,78 +1,105 @@
 import argparse
 import sys
 import uuid
+
 import httpx
-from typing import Optional, Dict
+
 
 def print_step(msg: str):
     print(f"[\033[94mINFO\033[0m] {msg}")
 
+
 def print_success(msg: str):
     print(f"[\033[92mPASS\033[0m] {msg}")
+
 
 def print_error(msg: str):
     print(f"[\033[91mFAIL\033[0m] {msg}")
 
+
 def login(base_url: str, email: str, password: str) -> str:
     print_step(f"Logging in as {email}...")
     try:
-        response = httpx.post(f"{base_url}/api/v1/auth/login", json={
-            "email": email,
-            "password": password
-        }, timeout=10.0)
-        
+        response = httpx.post(
+            f"{base_url}/api/v1/auth/login",
+            json={"email": email, "password": password},
+            timeout=10.0,
+        )
+
         if response.status_code != 200:
             print_error(f"Login failed: {response.status_code} {response.text}")
             sys.exit(1)
-            
+
         token = response.json().get("access_token")
         if not token:
             print_error("No access_token in response")
             sys.exit(1)
-            
+
         print_success("Login successful")
         return token
     except Exception as e:
         print_error(f"Login request failed: {e}")
         sys.exit(1)
 
+
 def check_health(base_url: str, token: str):
     print_step("Checking core health (/health/detailed)...")
     headers = {"Authorization": f"Bearer {token}"}
     try:
-        response = httpx.get(f"{base_url}/health/detailed", headers=headers, timeout=10.0)
+        response = httpx.get(
+            f"{base_url}/health/detailed", headers=headers, timeout=10.0
+        )
         if response.status_code == 200:
             data = response.json()
             if data.get("status") in ["ok", "healthy"]:
-                print_success(f"Core health is OK. DB: {data.get('components', {}).get('database', {}).get('status', 'N/A')}")
+                print_success(
+                    f"Core health is OK. DB: {data.get('components', {}).get('database', {}).get('status', 'N/A')}"
+                )
             else:
                 print_error(f"Health returned non-ok status: {data}")
                 sys.exit(1)
         else:
-            print_error(f"Health endpoint failed: {response.status_code} {response.text}")
+            print_error(
+                f"Health endpoint failed: {response.status_code} {response.text}"
+            )
             sys.exit(1)
     except Exception as e:
         print_error(f"Health request failed: {e}")
         sys.exit(1)
 
+
 def check_platform_models(base_url: str, token: str):
-    print_step("Checking platform models (/api/v1/superadmin/platform-models/health)...")
+    print_step(
+        "Checking platform models (/api/v1/superadmin/platform-models/health)..."
+    )
     headers = {"Authorization": f"Bearer {token}"}
     try:
-        response = httpx.get(f"{base_url}/api/v1/superadmin/platform-models/health", headers=headers, timeout=10.0)
+        response = httpx.get(
+            f"{base_url}/api/v1/superadmin/platform-models/health",
+            headers=headers,
+            timeout=10.0,
+        )
         if response.status_code == 200:
             data = response.json()
             if data.get("all_healthy"):
                 models = data.get("models", [])
-                print_success(f"All platform models are ready on disk ({len(models)} catalog entries).")
+                print_success(
+                    f"All platform models are ready on disk ({len(models)} catalog entries)."
+                )
                 return
-            missing = [m.get("catalog_key") for m in data.get("models", []) if not m.get("exists")]
+            missing = [
+                m.get("catalog_key")
+                for m in data.get("models", [])
+                if not m.get("exists")
+            ]
             print_error(f"Missing platform model files: {missing}")
             sys.exit(1)
         elif response.status_code == 404:
             print_step("Platform models health endpoint returned 404. Skipping.")
         else:
-            print_error(f"Platform models health failed: {response.status_code} {response.text}")
+            print_error(
+                f"Platform models health failed: {response.status_code} {response.text}"
+            )
             sys.exit(1)
     except Exception as e:
         print_error(f"Platform models health request failed: {e}")
@@ -85,7 +112,9 @@ def smoke_ppe_preset_flow(base_url: str, email: str, password: str):
     token = login(base_url, email, password)
     headers = {"Authorization": f"Bearer {token}"}
 
-    presets = httpx.get(f"{base_url}/api/v1/pipelines/presets", headers=headers, timeout=10.0)
+    presets = httpx.get(
+        f"{base_url}/api/v1/pipelines/presets", headers=headers, timeout=10.0
+    )
     if presets.status_code != 200:
         print_error(f"List presets failed: {presets.status_code} {presets.text}")
         sys.exit(1)
@@ -121,13 +150,17 @@ def smoke_ppe_preset_flow(base_url: str, email: str, password: str):
         timeout=30.0,
     )
     if create_res.status_code != 201:
-        print_error(f"Create from preset failed: {create_res.status_code} {create_res.text}")
+        print_error(
+            f"Create from preset failed: {create_res.status_code} {create_res.text}"
+        )
         sys.exit(1)
     pipeline = create_res.json()
     ai = pipeline.get("ai_config") or {}
     labels = ai.get("event_labels")
     if ai.get("event_label_mode") != "include" or labels != ["head"]:
-        print_error(f"Unexpected event_labels: mode={ai.get('event_label_mode')} labels={labels}")
+        print_error(
+            f"Unexpected event_labels: mode={ai.get('event_label_mode')} labels={labels}"
+        )
         sys.exit(1)
     print_success(f"Pipeline created: {pipeline_name} (id={pipeline['id']})")
 
@@ -137,7 +170,9 @@ def smoke_ppe_preset_flow(base_url: str, email: str, password: str):
         timeout=30.0,
     )
     if start_res.status_code == 200:
-        print_success(f"Pipeline start queued — status={start_res.json().get('status')}")
+        print_success(
+            f"Pipeline start queued — status={start_res.json().get('status')}"
+        )
     else:
         print_step(
             f"Pipeline start returned {start_res.status_code} (worker/RTSP may be unavailable). "
@@ -230,12 +265,15 @@ def _smoke_stop_and_restart(base_url: str, headers: dict, pipeline_id: str):
     if restart_status not in ("starting", "running"):
         print_error(f"Expected starting|running after restart, got: {restart_status}")
         sys.exit(1)
-    print_success(f"Pipeline restart queued — status={restart_status} (G.1 step 6 partial)")
+    print_success(
+        f"Pipeline restart queued — status={restart_status} (G.1 step 6 partial)"
+    )
 
 
 def _poll_events_hint(base_url: str, headers: dict, pipeline_id: str):
     print_step("Polling events (30s) — need video frames for detections...")
     import time
+
     deadline = time.time() + 30
     last_total = 0
     while time.time() < deadline:
@@ -257,59 +295,80 @@ def _poll_events_hint(base_url: str, headers: dict, pipeline_id: str):
         "Open /app/live/{id} with webcam or use RTSP camera — then check /app/events for label 'head'"
     )
 
+
 def provision_test_tenant(base_url: str, superadmin_token: str):
     print_step("Creating test tenant for provision check...")
     headers = {"Authorization": f"Bearer {superadmin_token}"}
     company_slug = f"smoke-test-{uuid.uuid4().hex[:8]}"
     company_name = f"Smoke Test Corp {company_slug}"
-    
+
     # 1. Create company
     try:
-        response = httpx.post(f"{base_url}/api/v1/superadmin/companies", headers=headers, json={
-            "name": company_name,
-            "slug": company_slug,
-            "description": "Created by smoke test script"
-        }, timeout=15.0)
-        
+        response = httpx.post(
+            f"{base_url}/api/v1/superadmin/companies",
+            headers=headers,
+            json={
+                "name": company_name,
+                "slug": company_slug,
+                "description": "Created by smoke test script",
+            },
+            timeout=15.0,
+        )
+
         if response.status_code != 201:
-            print_error(f"Create company failed: {response.status_code} {response.text}")
+            print_error(
+                f"Create company failed: {response.status_code} {response.text}"
+            )
             sys.exit(1)
-            
+
         company_data = response.json()
         company_id = company_data["id"]
         print_success(f"Test company created: {company_slug} (ID: {company_id})")
-        
+
         # 2. Add an admin user to the company
         email = f"admin@{company_slug}.com"
-        pwd = "SmokePassword123!"
+        pwd = "SmokePassword123!"  # noqa: S105 — throwaway smoke-test credential
         print_step(f"Creating admin user {email} for company...")
         # Superadmin creating user for company
-        user_response = httpx.post(f"{base_url}/api/v1/users", headers=headers, json={
-            "email": email,
-            "password": pwd,
-            "full_name": "Smoke Admin",
-            "company_id": company_id,
-            "role": "company_admin"
-        }, timeout=10.0)
-        
+        user_response = httpx.post(
+            f"{base_url}/api/v1/users",
+            headers=headers,
+            json={
+                "email": email,
+                "password": pwd,
+                "full_name": "Smoke Admin",
+                "company_id": company_id,
+                "role": "company_admin",
+            },
+            timeout=10.0,
+        )
+
         if user_response.status_code != 201:
-            print_error(f"Create user failed: {user_response.status_code} {user_response.text}")
+            print_error(
+                f"Create user failed: {user_response.status_code} {user_response.text}"
+            )
             # Try to cleanup before exit
-            httpx.delete(f"{base_url}/api/v1/superadmin/companies/{company_id}", headers=headers)
+            httpx.delete(
+                f"{base_url}/api/v1/superadmin/companies/{company_id}", headers=headers
+            )
             sys.exit(1)
-            
+
         print_success(f"Test user created: {email}")
-        
+
         # 3. Login as the new user
         tenant_token = login(base_url, email, pwd)
-        
+
         # 4. Check if models are provisioned
         print_step("Verifying AI Models are provisioned for tenant...")
         tenant_headers = {"Authorization": f"Bearer {tenant_token}"}
-        models_res = httpx.get(f"{base_url}/api/v1/ai-models", headers=tenant_headers, timeout=10.0)
-        
+        models_res = httpx.get(
+            f"{base_url}/api/v1/ai-models", headers=tenant_headers, timeout=10.0
+        )
+
         if models_res.status_code != 200:
-            print_error(f"Get AI models failed: {models_res.status_code} {models_res.text}")
+            print_error(
+                f"Get AI models failed: {models_res.status_code} {models_res.text}"
+            )
         else:
             models = models_res.json()
             if len(models) == 0:
@@ -317,30 +376,39 @@ def provision_test_tenant(base_url: str, superadmin_token: str):
             else:
                 names = [m.get("name") for m in models]
                 print_success(f"Tenant has {len(models)} AI Models: {names}")
-                
+
         # 5. Cleanup
         print_step(f"Cleaning up test company {company_id}...")
         cleanup_res = httpx.put(
-            f"{base_url}/api/v1/superadmin/companies/{company_id}", 
-            headers=headers, 
-            json={"is_active": False}, 
-            timeout=10.0
+            f"{base_url}/api/v1/superadmin/companies/{company_id}",
+            headers=headers,
+            json={"is_active": False},
+            timeout=10.0,
         )
         if cleanup_res.status_code in [200, 204]:
             print_success("Cleanup successful (Company deactivated).")
         else:
-            print_error(f"Cleanup returned {cleanup_res.status_code} {cleanup_res.text} - but continuing.")
-            
+            print_error(
+                f"Cleanup returned {cleanup_res.status_code} {cleanup_res.text} - but continuing."
+            )
+
     except Exception as e:
         print_error(f"Tenant provision check failed: {e}")
         sys.exit(1)
 
+
 def main():
-    parser = argparse.ArgumentParser(description="Go-Live Smoke Test Script for SaaS PPE")
-    parser.add_argument("--url", default="http://localhost:8000", help="Base URL of the API")
+    parser = argparse.ArgumentParser(
+        description="Go-Live Smoke Test Script for SaaS PPE"
+    )
+    parser.add_argument(
+        "--url", default="http://localhost:8000", help="Base URL of the API"
+    )
     parser.add_argument("--email", default="admin@ivap.io", help="Superadmin email")
     parser.add_argument("--password", default="password123", help="Superadmin password")
-    parser.add_argument("--test-tenant", action="store_true", help="Perform tenant provision flow")
+    parser.add_argument(
+        "--test-tenant", action="store_true", help="Perform tenant provision flow"
+    )
     parser.add_argument(
         "--ppe-flow",
         action="store_true",
@@ -356,33 +424,34 @@ def main():
         default="password123",
         help="Tenant admin password for --ppe-flow",
     )
-    
+
     args = parser.parse_args()
-    
+
     print("=" * 50)
     print(" SaaS PPE Go-Live Smoke Test")
     print("=" * 50)
     print(f"Target URL : {args.url}")
     print(f"User       : {args.email}")
     print("=" * 50)
-    
+
     # 1. Login
     token = login(args.url, args.email, args.password)
-    
+
     # 2. Check Core Health
     check_health(args.url, token)
-    
+
     # 3. Check Platform Models Health
     check_platform_models(args.url, token)
-    
+
     # 4. Optional: Test Tenant Provision
     if args.test_tenant:
         provision_test_tenant(args.url, token)
 
     if args.ppe_flow:
         smoke_ppe_preset_flow(args.url, args.company_email, args.company_password)
-        
+
     print("\n\033[92mALL TESTS PASSED SUCCESSFULLY.\033[0m")
+
 
 if __name__ == "__main__":
     main()

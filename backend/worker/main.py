@@ -4,27 +4,26 @@ import json
 import logging
 import signal
 import sys
-import uuid
 import time
+import uuid
 
 import redis.asyncio as aioredis
 
 from app.core.worker_redis_keys import WORKER_CONTROL_CHANNEL, worker_reload_result_key
-
+from worker import metrics as worker_metrics
+from worker.auto_label_runner import consume_auto_label
+from worker.camera_preview_runner import run_camera_preview
 from worker.config import WorkerSettings, get_worker_settings
+from worker.evaluation_runner import consume_evaluations
+from worker.face_enroll_consumer import process_face_enroll_tasks
 from worker.model_cache import (
     hot_reload_models_if_idle,
     release_warmup_holds,
     warm_models_on_startup,
 )
-from worker.face_enroll_consumer import process_face_enroll_tasks
-from worker.playground_consumer import process_playground_queue
-from worker.camera_preview_runner import run_camera_preview
 from worker.pipeline_runner import run_pipeline
+from worker.playground_consumer import process_playground_queue
 from worker.worker_activity import ml_background_jobs
-from worker.evaluation_runner import consume_evaluations
-from worker.auto_label_runner import consume_auto_label
-from worker import metrics as worker_metrics
 
 logging.basicConfig(
     level=logging.INFO,
@@ -41,6 +40,7 @@ stop_events: dict[str, asyncio.Event] = {}
 
 active_previews: dict[str, asyncio.Task] = {}
 preview_stop_events: dict[str, asyncio.Event] = {}
+
 
 async def heartbeat_task(redis_client: aioredis.Redis) -> None:
     """Send heartbeat + resource snapshot to Redis every 10 seconds."""
@@ -95,7 +95,9 @@ async def heartbeat_task(redis_client: aioredis.Redis) -> None:
             await asyncio.sleep(10)
 
 
-async def control_listener(redis_client: aioredis.Redis, settings: WorkerSettings) -> None:
+async def control_listener(
+    redis_client: aioredis.Redis, settings: WorkerSettings
+) -> None:
     """รับคำสั่งจาก Redis pub/sub (เช่น reload โมเดล) โดยไม่แตะแคชขณะมี pipeline/preview รันอยู่."""
     pubsub = redis_client.pubsub()
     await pubsub.subscribe(WORKER_CONTROL_CHANNEL)
@@ -127,7 +129,11 @@ async def control_listener(redis_client: aioredis.Redis, settings: WorkerSetting
             logger.info("worker_control reload_models result=%s", result)
             try:
                 payload = json.dumps(
-                    {"worker_id": WORKER_ID, "result": result, "timestamp": time.time()},
+                    {
+                        "worker_id": WORKER_ID,
+                        "result": result,
+                        "timestamp": time.time(),
+                    },
                     separators=(",", ":"),
                 )
                 await redis_client.set(
@@ -154,7 +160,9 @@ async def handle_start(task: dict, redis_client: aioredis.Redis) -> None:
     pipeline_id = task["pipeline_id"]
 
     if pipeline_id in active_pipelines:
-        logger.info("Pipeline %s already running — stopping before restart", pipeline_id)
+        logger.info(
+            "Pipeline %s already running — stopping before restart", pipeline_id
+        )
         old_evt = stop_events.get(pipeline_id)
         if old_evt:
             old_evt.set()
@@ -290,7 +298,9 @@ async def process_tasks(redis_client: aioredis.Redis) -> None:
                 continue
 
             _, raw_payload = result
-            payload = raw_payload.decode() if isinstance(raw_payload, bytes) else raw_payload
+            payload = (
+                raw_payload.decode() if isinstance(raw_payload, bytes) else raw_payload
+            )
 
             try:
                 task = json.loads(payload)
@@ -316,13 +326,19 @@ async def process_tasks(redis_client: aioredis.Redis) -> None:
                     if not preview_id or not stream_url:
                         logger.error("Invalid camera_preview_start payload")
                         continue
-                    inflight.add(asyncio.create_task(_run_handler(
-                        handle_camera_preview_start(task, redis_client)
-                    )))
+                    inflight.add(
+                        asyncio.create_task(
+                            _run_handler(
+                                handle_camera_preview_start(task, redis_client)
+                            )
+                        )
+                    )
                 else:
-                    inflight.add(asyncio.create_task(_run_handler(
-                        handle_camera_preview_stop(task)
-                    )))
+                    inflight.add(
+                        asyncio.create_task(
+                            _run_handler(handle_camera_preview_stop(task))
+                        )
+                    )
                 continue
 
             pipeline_id = task.get("pipeline_id")
@@ -333,9 +349,9 @@ async def process_tasks(redis_client: aioredis.Redis) -> None:
             logger.info("Received task: action=%s, pipeline=%s", action, pipeline_id)
 
             if action == "start":
-                inflight.add(asyncio.create_task(_run_handler(
-                    handle_start(task, redis_client)
-                )))
+                inflight.add(
+                    asyncio.create_task(_run_handler(handle_start(task, redis_client)))
+                )
             elif action == "stop":
                 inflight.add(asyncio.create_task(_run_handler(handle_stop(task))))
             else:
@@ -353,12 +369,14 @@ async def process_tasks(redis_client: aioredis.Redis) -> None:
 
 
 async def shutdown(redis_client: aioredis.Redis) -> None:
-    logger.info("Shutting down worker, stopping %d active pipelines...", len(active_pipelines))
+    logger.info(
+        "Shutting down worker, stopping %d active pipelines...", len(active_pipelines)
+    )
 
-    for pipeline_id, stop_event in stop_events.items():
+    for stop_event in stop_events.values():
         stop_event.set()
 
-    for _pid, stop_event in preview_stop_events.items():
+    for stop_event in preview_stop_events.values():
         stop_event.set()
 
     tasks = list(active_pipelines.values()) + list(active_previews.values())
@@ -369,6 +387,7 @@ async def shutdown(redis_client: aioredis.Redis) -> None:
 
     try:
         from worker import kafka_publisher
+
         await kafka_publisher.stop()
     except Exception:
         logger.exception("kafka_publisher.stop() failed")

@@ -1,4 +1,5 @@
 """Service for `event_feedback` and `Event → Dataset` bridge (Phase 1.3)."""
+
 from __future__ import annotations
 
 import logging
@@ -11,8 +12,8 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.ai_studio import Dataset, DatasetImage
-from app.models.event_feedback import EventFeedback
 from app.models.event import Event
+from app.models.event_feedback import EventFeedback
 
 logger = logging.getLogger(__name__)
 
@@ -23,7 +24,7 @@ def _snapshot_disk_path(snapshot_url: str | None) -> str | None:
         return None
     if not snapshot_url.startswith("/snapshots/"):
         return None
-    name = snapshot_url[len("/snapshots/"):]
+    name = snapshot_url[len("/snapshots/") :]
     if "/" in name or "\\" in name:
         return None
     base = os.environ.get("SNAPSHOTS_DIR", "/app/snapshots")
@@ -67,15 +68,19 @@ async def list_feedback_for_event(
     db: AsyncSession, *, company_id: UUID, event_id: UUID
 ) -> list[EventFeedback]:
     rows = (
-        await db.execute(
-            select(EventFeedback)
-            .where(
-                EventFeedback.company_id == company_id,
-                EventFeedback.event_id == event_id,
+        (
+            await db.execute(
+                select(EventFeedback)
+                .where(
+                    EventFeedback.company_id == company_id,
+                    EventFeedback.event_id == event_id,
+                )
+                .order_by(EventFeedback.created_at.desc())
             )
-            .order_by(EventFeedback.created_at.desc())
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     return list(rows)
 
 
@@ -98,7 +103,9 @@ async def send_event_to_dataset(
         raise ValueError("event_not_found_in_tenant")
 
     dataset = await db.scalar(
-        select(Dataset).where(Dataset.id == dataset_id, Dataset.company_id == company_id)
+        select(Dataset).where(
+            Dataset.id == dataset_id, Dataset.company_id == company_id
+        )
     )
     if dataset is None:
         raise ValueError("dataset_not_found_in_tenant")
@@ -136,7 +143,11 @@ async def send_event_to_dataset(
             )
         ).scalar_one_or_none()
         if fb and fb.corrected_labels:
-            items = fb.corrected_labels.get("items") if isinstance(fb.corrected_labels, dict) else None
+            items = (
+                fb.corrected_labels.get("items")
+                if isinstance(fb.corrected_labels, dict)
+                else None
+            )
             annotations = list(items or [])
 
     if not annotations:
@@ -179,7 +190,9 @@ async def send_event_to_dataset(
             "from_event": str(event_id),
             "labels": [{"class": k, "id": v} for k, v in class_to_id.items()],
             "bboxes": annotations,
-        } if annotations else {"from_event": str(event_id), "labels": [], "bboxes": []},
+        }
+        if annotations
+        else {"from_event": str(event_id), "labels": [], "bboxes": []},
     )
     db.add(img_row)
 

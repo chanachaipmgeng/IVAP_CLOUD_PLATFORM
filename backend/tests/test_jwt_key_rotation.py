@@ -20,7 +20,10 @@ def keyring_env(monkeypatch):
 
     def _set(signing_keys: dict | None, active: str = ""):
         monkeypatch.setattr(
-            s, "JWT_SIGNING_KEYS", json.dumps(signing_keys) if signing_keys else "", raising=False
+            s,
+            "JWT_SIGNING_KEYS",
+            json.dumps(signing_keys) if signing_keys else "",
+            raising=False,
         )
         monkeypatch.setattr(s, "JWT_ACTIVE_KID", active, raising=False)
         jwt_keys.get_keyring.cache_clear()
@@ -149,5 +152,7 @@ async def test_login_token_survives_a_rotation(client, normal_user, keyring_env)
 
     # Rotate to k2, keeping k1 for the overlap: the already-issued token works.
     keyring_env({"k1": _KEY_A, "k2": _KEY_B}, active="k2")
-    me = await client.get("/api/v1/auth/me", headers={"Authorization": f"Bearer {token}"})
+    me = await client.get(
+        "/api/v1/auth/me", headers={"Authorization": f"Bearer {token}"}
+    )
     assert me.status_code == 200

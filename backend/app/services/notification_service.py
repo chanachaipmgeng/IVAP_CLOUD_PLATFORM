@@ -17,7 +17,9 @@ logger = logging.getLogger(__name__)
 
 
 async def _resolve_camera_name(
-    db: AsyncSession, company_id: UUID, camera_raw: object,
+    db: AsyncSession,
+    company_id: UUID,
+    camera_raw: object,
 ) -> str | None:
     if not camera_raw:
         return None
@@ -32,6 +34,7 @@ async def _resolve_camera_name(
         )
     )
     return r.scalar_one_or_none()
+
 
 LINE_NOTIFY_URL = "https://notify-api.line.me/api/notify"
 
@@ -78,7 +81,8 @@ def _channel_allowed(
 
 
 def _pipeline_notify_allows(
-    pipeline_notify: dict[str, Any] | None, event_type: str,
+    pipeline_notify: dict[str, Any] | None,
+    event_type: str,
 ) -> bool:
     """Respect per-pipeline ``ai_config.notify.enabled`` and ``for_event_types``."""
     if not pipeline_notify or not isinstance(pipeline_notify, dict):
@@ -88,7 +92,9 @@ def _pipeline_notify_allows(
     et = pipeline_notify.get("for_event_types")
     if not et or not isinstance(et, list):
         return True
-    allowed = {str(x).strip().casefold() for x in et if isinstance(x, str) and str(x).strip()}
+    allowed = {
+        str(x).strip().casefold() for x in et if isinstance(x, str) and str(x).strip()
+    }
     if not allowed:
         return True
     return str(event_type).strip().casefold() in allowed
@@ -221,7 +227,9 @@ async def notify_event(
         try:
             if snapshot_full:
                 ok = await send_line_notify_with_image(
-                    settings.line_notify_token, message, snapshot_full,
+                    settings.line_notify_token,
+                    message,
+                    snapshot_full,
                 )
             else:
                 ok = await send_line_notify(settings.line_notify_token, message)
@@ -239,13 +247,16 @@ async def notify_event(
     if settings.webhook_url and _channel_allowed("webhook", pipeline_notify):
         t0 = time.perf_counter()
         try:
-            ok = await send_webhook(settings.webhook_url, {
-                "event_type": event_type,
-                "company_id": str(company_id),
-                "matched_names": matched_names,
-                "snapshot_url": snapshot_full,
-                **event_data,
-            })
+            ok = await send_webhook(
+                settings.webhook_url,
+                {
+                    "event_type": event_type,
+                    "company_id": str(company_id),
+                    "matched_names": matched_names,
+                    "snapshot_url": snapshot_full,
+                    **event_data,
+                },
+            )
             await _log(
                 "webhook",
                 "success" if ok else "failed",
@@ -267,7 +278,12 @@ async def notify_event(
         else:
             recipients = []
         app_cfg = get_app_settings()
-        if recipients and app_cfg.SMTP_HOST and app_cfg.SMTP_USER and app_cfg.SMTP_PASSWORD:
+        if (
+            recipients
+            and app_cfg.SMTP_HOST
+            and app_cfg.SMTP_USER
+            and app_cfg.SMTP_PASSWORD
+        ):
             from app.services.notification_providers import EmailProvider
 
             provider = EmailProvider(
@@ -303,6 +319,7 @@ async def notify_event(
         and telegram_config.get("chat_id")
     ):
         from app.services.notification_providers import TelegramProvider
+
         tg = TelegramProvider(telegram_config["bot_token"], telegram_config["chat_id"])
         t0 = time.perf_counter()
         try:
@@ -332,6 +349,7 @@ async def notify_event(
     discord_url = channels.get("discord_webhook_url")
     if discord_url and _channel_allowed("discord", pipeline_notify):
         from app.services.notification_providers import DiscordProvider
+
         dc = DiscordProvider()
         t0 = time.perf_counter()
         try:
@@ -397,11 +415,14 @@ async def test_notification_channel(
         url = (settings.webhook_url or "").strip()
         if not url:
             raise BadRequestException(detail="Webhook URL is not set")
-        ok = await send_webhook(url, {
-            "source": "ai_vision_test",
-            "message": _TEST_MESSAGE,
-            "company_id": str(company_id),
-        })
+        ok = await send_webhook(
+            url,
+            {
+                "source": "ai_vision_test",
+                "message": _TEST_MESSAGE,
+                "company_id": str(company_id),
+            },
+        )
         latency_ms = (time.perf_counter() - t0) * 1000.0
         return {
             "success": ok,
@@ -411,9 +432,13 @@ async def test_notification_channel(
         }
 
     if ch == "email":
-        email_cfg = channels.get("email") if isinstance(channels.get("email"), dict) else {}
+        email_cfg = (
+            channels.get("email") if isinstance(channels.get("email"), dict) else {}
+        )
         if not email_cfg.get("enabled"):
-            raise BadRequestException(detail="Email alerts are not enabled in notification channels")
+            raise BadRequestException(
+                detail="Email alerts are not enabled in notification channels"
+            )
         raw_rcp = email_cfg.get("recipients") or []
         if isinstance(raw_rcp, str):
             recipients = [
@@ -426,11 +451,7 @@ async def test_notification_channel(
         if not recipients:
             raise BadRequestException(detail="No email recipients configured")
         app_cfg = get_app_settings()
-        if not (
-            app_cfg.SMTP_HOST
-            and app_cfg.SMTP_USER
-            and app_cfg.SMTP_PASSWORD
-        ):
+        if not (app_cfg.SMTP_HOST and app_cfg.SMTP_USER and app_cfg.SMTP_PASSWORD):
             raise BadRequestException(
                 detail="SMTP is not configured on the server (SMTP_HOST / SMTP_USER / SMTP_PASSWORD)",
             )
@@ -461,7 +482,9 @@ async def test_notification_channel(
     if ch == "telegram":
         telegram_config = channels.get("telegram")
         if not isinstance(telegram_config, dict):
-            raise BadRequestException(detail="Telegram is not configured in notification channels")
+            raise BadRequestException(
+                detail="Telegram is not configured in notification channels"
+            )
         bot_token = telegram_config.get("bot_token")
         chat_id = telegram_config.get("chat_id")
         if not bot_token or not chat_id:
@@ -482,7 +505,9 @@ async def test_notification_channel(
     if ch == "discord":
         discord_url = channels.get("discord_webhook_url")
         if not discord_url or not str(discord_url).strip():
-            raise BadRequestException(detail="Discord webhook URL is not set in notification channels")
+            raise BadRequestException(
+                detail="Discord webhook URL is not set in notification channels"
+            )
         from app.services.notification_providers import DiscordProvider
 
         dc = DiscordProvider()

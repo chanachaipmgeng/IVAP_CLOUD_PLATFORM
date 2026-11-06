@@ -1,4 +1,5 @@
 """Tests for training CUDA VRAM guard helpers."""
+
 from worker.training_cuda_guard import (
     cuda_training_failure_hint,
     is_cuda_device,
@@ -24,4 +25,7 @@ def test_is_cuda_training_failure():
 
 
 def test_hint_mentions_worker():
-    assert "stop worker" in cuda_training_failure_hint().lower() or "stop" in cuda_training_failure_hint().lower()
+    assert (
+        "stop worker" in cuda_training_failure_hint().lower()
+        or "stop" in cuda_training_failure_hint().lower()
+    )

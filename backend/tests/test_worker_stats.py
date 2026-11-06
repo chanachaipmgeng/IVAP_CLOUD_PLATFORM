@@ -90,4 +90,7 @@ async def test_worker_reload_results_returns_rows(
     r = await client.get("/api/v1/worker/reload-results", headers=headers)
     assert r.status_code == 200
     rows = r.json().get("results", [])
-    assert any(row.get("worker_id") == "test-wid" and row.get("result") == "reloaded" for row in rows)
+    assert any(
+        row.get("worker_id") == "test-wid" and row.get("result") == "reloaded"
+        for row in rows
+    )

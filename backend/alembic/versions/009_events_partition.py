@@ -33,11 +33,11 @@ Create Date: 2026-05-19
 
 from __future__ import annotations
 
-from datetime import date, datetime, timedelta, timezone
+from datetime import UTC, date, datetime, timedelta
 
-from alembic import op
 from sqlalchemy import text
 
+from alembic import op
 
 revision = "009_events_partition"
 down_revision = "008_events_payload_gin"
@@ -83,11 +83,12 @@ def upgrade() -> None:
         "ix_events_payload_gin",
         "ix_events_company_pending_nopipeline",
     ):
-        op.execute(text(f'ALTER INDEX IF EXISTS {ix_name} RENAME TO {ix_name}_legacy'))
+        op.execute(text(f"ALTER INDEX IF EXISTS {ix_name} RENAME TO {ix_name}_legacy"))
 
     # 2. สร้าง partitioned events ใหม่ (PK รวม created_at)
-    op.execute(text(
-        """
+    op.execute(
+        text(
+            """
         CREATE TABLE events (
             id UUID NOT NULL DEFAULT uuid_generate_v4(),
             pipeline_id UUID NOT NULL REFERENCES pipelines(id) ON DELETE CASCADE,
@@ -107,10 +108,11 @@ def upgrade() -> None:
             PRIMARY KEY (id, created_at)
         ) PARTITION BY RANGE (created_at)
         """
-    ))
+        )
+    )
 
     # 3. สร้าง monthly partitions ย้อนหลัง 12 เดือน + ปัจจุบัน + ล่วงหน้า 3 เดือน + DEFAULT
-    today = datetime.now(timezone.utc).date()
+    today = datetime.now(UTC).date()
     cur_month = _month_start(today)
     start = cur_month
     for _ in range(12):
@@ -120,20 +122,23 @@ def upgrade() -> None:
     cur = start
     while cur <= _next_month_start(_next_month_start(_next_month_start(cur_month))):
         nxt = _next_month_start(cur)
-        op.execute(text(
-            f"CREATE TABLE IF NOT EXISTS {_partition_name(cur)} PARTITION OF events "
-            f"FOR VALUES FROM ('{cur.isoformat()}') TO ('{nxt.isoformat()}')"
-        ))
+        op.execute(
+            text(
+                f"CREATE TABLE IF NOT EXISTS {_partition_name(cur)} PARTITION OF events "
+                f"FOR VALUES FROM ('{cur.isoformat()}') TO ('{nxt.isoformat()}')"
+            )
+        )
         cur = nxt
 
     # DEFAULT partition กันค่าหลุดช่วง (เช่น event timestamp ในอดีตจาก seed)
-    op.execute(text(
-        "CREATE TABLE IF NOT EXISTS events_default PARTITION OF events DEFAULT"
-    ))
+    op.execute(
+        text("CREATE TABLE IF NOT EXISTS events_default PARTITION OF events DEFAULT")
+    )
 
     # 4. คัดลอกข้อมูลเก่าทั้งหมด — DEFAULT partition รับเหตุการณ์ที่ไม่ตรง range
-    op.execute(text(
-        """
+    op.execute(
+        text(
+            """
         INSERT INTO events (
             id, pipeline_id, company_id, camera_id, event_type, payload,
             snapshot_url, clip_url, confidence, status, handled_by, handled_at,
@@ -145,7 +150,8 @@ def upgrade() -> None:
             created_at, updated_at
         FROM events_legacy
         """
-    ))
+        )
+    )
 
     # 5. สร้าง indexes บน parent (PG จะขยายไปทุก partition)
     op.execute(text("CREATE INDEX ix_events_pipeline_id ON events (pipeline_id)"))
@@ -153,30 +159,42 @@ def upgrade() -> None:
     op.execute(text("CREATE INDEX ix_events_camera_id ON events (camera_id)"))
     op.execute(text("CREATE INDEX ix_events_event_type ON events (event_type)"))
     op.execute(text("CREATE INDEX ix_events_status ON events (status)"))
-    op.execute(text(
-        "CREATE INDEX ix_events_company_created_at ON events (company_id, created_at DESC)"
-    ))
-    op.execute(text(
-        "CREATE INDEX ix_events_company_pipeline_created_at ON events "
-        "(company_id, pipeline_id, created_at DESC)"
-    ))
-    op.execute(text(
-        "CREATE INDEX ix_events_payload_text_trgm ON events "
-        "USING gin (payload_text gin_trgm_ops)"
-    ))
-    op.execute(text(
-        "CREATE INDEX ix_events_event_type_trgm ON events "
-        "USING gin (event_type gin_trgm_ops)"
-    ))
-    op.execute(text(
-        "CREATE INDEX ix_events_payload_gin ON events USING gin (payload jsonb_path_ops)"
-    ))
+    op.execute(
+        text(
+            "CREATE INDEX ix_events_company_created_at ON events (company_id, created_at DESC)"
+        )
+    )
+    op.execute(
+        text(
+            "CREATE INDEX ix_events_company_pipeline_created_at ON events "
+            "(company_id, pipeline_id, created_at DESC)"
+        )
+    )
+    op.execute(
+        text(
+            "CREATE INDEX ix_events_payload_text_trgm ON events "
+            "USING gin (payload_text gin_trgm_ops)"
+        )
+    )
+    op.execute(
+        text(
+            "CREATE INDEX ix_events_event_type_trgm ON events "
+            "USING gin (event_type gin_trgm_ops)"
+        )
+    )
+    op.execute(
+        text(
+            "CREATE INDEX ix_events_payload_gin ON events USING gin (payload jsonb_path_ops)"
+        )
+    )
     # partial index ของ migration 007 — สร้างใหม่บน partitioned parent
-    op.execute(text(
-        "CREATE INDEX ix_events_company_pending_nopipeline "
-        "ON events (company_id) "
-        "WHERE status = 'pending' AND event_type NOT LIKE 'PIPELINE%'"
-    ))
+    op.execute(
+        text(
+            "CREATE INDEX ix_events_company_pending_nopipeline "
+            "ON events (company_id) "
+            "WHERE status = 'pending' AND event_type NOT LIKE 'PIPELINE%'"
+        )
+    )
 
     # 6. ทิ้ง legacy table (CASCADE เพื่อรองรับ stale indexes ที่ rename ตามไปด้วย)
     op.execute(text("DROP TABLE events_legacy CASCADE"))
@@ -190,8 +208,9 @@ def downgrade() -> None:
     # คืน events เป็น regular table (รวมข้อมูลจากทุก partition)
     op.execute(text("ALTER TABLE events RENAME TO events_partitioned"))
 
-    op.execute(text(
-        """
+    op.execute(
+        text(
+            """
         CREATE TABLE events (
             id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
             pipeline_id UUID NOT NULL REFERENCES pipelines(id) ON DELETE CASCADE,
@@ -210,10 +229,12 @@ def downgrade() -> None:
             updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
         )
         """
-    ))
+        )
+    )
 
-    op.execute(text(
-        """
+    op.execute(
+        text(
+            """
         INSERT INTO events (
             id, pipeline_id, company_id, camera_id, event_type, payload,
             snapshot_url, clip_url, confidence, status, handled_by, handled_at,
@@ -225,7 +246,8 @@ def downgrade() -> None:
             created_at, updated_at
         FROM events_partitioned
         """
-    ))
+        )
+    )
 
     # คืน indexes ที่ migrations 001 / 007 / 008 เคยมี
     op.execute(text("CREATE INDEX ix_events_pipeline_id ON events (pipeline_id)"))
@@ -233,25 +255,37 @@ def downgrade() -> None:
     op.execute(text("CREATE INDEX ix_events_camera_id ON events (camera_id)"))
     op.execute(text("CREATE INDEX ix_events_event_type ON events (event_type)"))
     op.execute(text("CREATE INDEX ix_events_status ON events (status)"))
-    op.execute(text(
-        "CREATE INDEX ix_events_company_created_at ON events (company_id, created_at DESC)"
-    ))
-    op.execute(text(
-        "CREATE INDEX ix_events_company_pipeline_created_at ON events "
-        "(company_id, pipeline_id, created_at DESC)"
-    ))
-    op.execute(text(
-        "CREATE INDEX ix_events_payload_text_trgm ON events USING gin (payload_text gin_trgm_ops)"
-    ))
-    op.execute(text(
-        "CREATE INDEX ix_events_event_type_trgm ON events USING gin (event_type gin_trgm_ops)"
-    ))
-    op.execute(text(
-        "CREATE INDEX ix_events_payload_gin ON events USING gin (payload jsonb_path_ops)"
-    ))
-    op.execute(text(
-        "CREATE INDEX ix_events_company_pending_nopipeline ON events (company_id) "
-        "WHERE status = 'pending' AND event_type NOT LIKE 'PIPELINE%'"
-    ))
+    op.execute(
+        text(
+            "CREATE INDEX ix_events_company_created_at ON events (company_id, created_at DESC)"
+        )
+    )
+    op.execute(
+        text(
+            "CREATE INDEX ix_events_company_pipeline_created_at ON events "
+            "(company_id, pipeline_id, created_at DESC)"
+        )
+    )
+    op.execute(
+        text(
+            "CREATE INDEX ix_events_payload_text_trgm ON events USING gin (payload_text gin_trgm_ops)"
+        )
+    )
+    op.execute(
+        text(
+            "CREATE INDEX ix_events_event_type_trgm ON events USING gin (event_type gin_trgm_ops)"
+        )
+    )
+    op.execute(
+        text(
+            "CREATE INDEX ix_events_payload_gin ON events USING gin (payload jsonb_path_ops)"
+        )
+    )
+    op.execute(
+        text(
+            "CREATE INDEX ix_events_company_pending_nopipeline ON events (company_id) "
+            "WHERE status = 'pending' AND event_type NOT LIKE 'PIPELINE%'"
+        )
+    )
 
     op.execute(text("DROP TABLE events_partitioned CASCADE"))

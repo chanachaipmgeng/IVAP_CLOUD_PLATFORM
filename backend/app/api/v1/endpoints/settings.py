@@ -101,7 +101,9 @@ async def post_test_notification(
     current_user: User = Depends(require_permission("settings:write")),
 ):
     raw = await test_notification_channel(
-        db, current_user.company_id, body.channel,
+        db,
+        current_user.company_id,
+        body.channel,
     )
     return TestNotificationResponse.model_validate(raw)
 
@@ -138,7 +140,9 @@ async def get_security_policy(db: DBSession, current_user: CurrentUser):
     if current_user.company_id is not None:
         settings = await setting_service.get_settings(db, current_user.company_id)
     return SecurityPolicyResponse(
-        mfa_required_roles=sorted(mfa_policy_service.effective_required_roles(settings)),
+        mfa_required_roles=sorted(
+            mfa_policy_service.effective_required_roles(settings)
+        ),
         platform_required_roles=sorted(mfa_policy_service.platform_required_roles()),
         available_roles=list(mfa_policy_service.KNOWN_ROLES),
     )
@@ -165,10 +169,16 @@ async def update_security_policy_settings(
         actor=current_user,
         resource_id=str(settings.company_id),
         request=request,
-        detail={"mfa_required_roles": (settings.security_policy or {}).get("mfa_required_roles", [])},
+        detail={
+            "mfa_required_roles": (settings.security_policy or {}).get(
+                "mfa_required_roles", []
+            )
+        },
     )
     return SecurityPolicyResponse(
-        mfa_required_roles=sorted(mfa_policy_service.effective_required_roles(settings)),
+        mfa_required_roles=sorted(
+            mfa_policy_service.effective_required_roles(settings)
+        ),
         platform_required_roles=sorted(mfa_policy_service.platform_required_roles()),
         available_roles=list(mfa_policy_service.KNOWN_ROLES),
     )
@@ -211,7 +221,9 @@ async def upload_custom_sound(
     return SoundRegistryResponse.model_validate(registry)
 
 
-@router.delete("/sound-registry/sounds/{sound_id}", response_model=SoundRegistryResponse)
+@router.delete(
+    "/sound-registry/sounds/{sound_id}", response_model=SoundRegistryResponse
+)
 async def delete_custom_sound(
     sound_id: str,
     db: DBSession,

@@ -6,13 +6,13 @@ import hashlib
 import json
 import logging
 import re
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from typing import Any
 from uuid import UUID
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import redis.asyncio as aioredis
-from sqlalchemy import Integer, cast, func, literal, select, Date
+from sqlalchemy import Date, Integer, cast, func, literal, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
@@ -82,10 +82,14 @@ async def get_summary_payload(
         func.count().label("total"),
         func.count().filter(Event.status == "pending").label("pending"),
     ).select_from(Event)
-    event_q = apply_event_filters(event_q, cid, start_date, end_date, pipeline_id, camera_id)
+    event_q = apply_event_filters(
+        event_q, cid, start_date, end_date, pipeline_id, camera_id
+    )
 
     camera_q = select(func.count()).select_from(Camera).where(Camera.is_active == True)  # noqa: E712
-    pipeline_q = select(func.count()).select_from(Pipeline).where(Pipeline.status == "running")
+    pipeline_q = (
+        select(func.count()).select_from(Pipeline).where(Pipeline.status == "running")
+    )
 
     if cid is not None:
         camera_q = camera_q.where(Camera.company_id == cid)
@@ -116,9 +120,9 @@ async def get_events_by_day_payload(
     camera_id: UUID | None,
 ) -> list[dict[str, Any]]:
     if start_date is None and days is not None:
-        start_day = datetime.now(timezone.utc) - timedelta(days=days)
+        start_day = datetime.now(UTC) - timedelta(days=days)
     elif start_date is None and days is None:
-        start_day = datetime.now(timezone.utc) - timedelta(days=7)
+        start_day = datetime.now(UTC) - timedelta(days=7)
     else:
         start_day = start_date
 
@@ -141,14 +145,16 @@ async def get_events_by_type_payload(
     camera_id: UUID | None,
 ) -> list[dict[str, Any]]:
     if start_date is None and type_days is not None:
-        start_type = datetime.now(timezone.utc) - timedelta(days=type_days)
+        start_type = datetime.now(UTC) - timedelta(days=type_days)
     elif start_date is None and type_days is None:
-        start_type = datetime.now(timezone.utc) - timedelta(days=30)
+        start_type = datetime.now(UTC) - timedelta(days=30)
     else:
         start_type = start_date
 
     query = select(Event.event_type, func.count().label("count"))
-    query = apply_event_filters(query, cid, start_type, end_date, pipeline_id, camera_id)
+    query = apply_event_filters(
+        query, cid, start_type, end_date, pipeline_id, camera_id
+    )
     query = query.group_by(Event.event_type).order_by(func.count().desc())
     rows = (await db.execute(query)).all()
     return [{"event_type": r.event_type, "count": r.count} for r in rows]
@@ -163,7 +169,9 @@ async def get_events_by_status_payload(
     camera_id: UUID | None,
 ) -> list[dict[str, Any]]:
     query = select(Event.status, func.count().label("count"))
-    query = apply_event_filters(query, cid, start_date, end_date, pipeline_id, camera_id)
+    query = apply_event_filters(
+        query, cid, start_date, end_date, pipeline_id, camera_id
+    )
     query = query.group_by(Event.status)
     rows = (await db.execute(query)).all()
     return [{"status": r.status, "count": r.count} for r in rows]
@@ -174,9 +182,9 @@ def _detections_by_label_start(
     start_date: datetime | None,
 ) -> datetime:
     if start_date is None and type_days is not None:
-        return datetime.now(timezone.utc) - timedelta(days=type_days)
+        return datetime.now(UTC) - timedelta(days=type_days)
     if start_date is None:
-        return datetime.now(timezone.utc) - timedelta(days=30)
+        return datetime.now(UTC) - timedelta(days=30)
     return start_date
 
 
@@ -238,7 +246,13 @@ async def get_detections_by_label_payload(
     dialect = db.get_bind().dialect.name
     if dialect != "postgresql":
         return await _detections_by_label_python(
-            db, cid, start_at, end_date, pipeline_id, camera_id, limit=limit,
+            db,
+            cid,
+            start_at,
+            end_date,
+            pipeline_id,
+            camera_id,
+            limit=limit,
         )
 
     from sqlalchemy import text
@@ -263,6 +277,8 @@ async def get_detections_by_label_payload(
         params["cam"] = camera_id
 
     where_sql = " AND ".join(where_parts)
+    # S608: only static, code-owned predicates are interpolated; all values are
+    # SQLAlchemy bound parameters (`:name`).
     sql = text(
         f"""
         SELECT label, COUNT(*)::int AS count
@@ -279,7 +295,7 @@ async def get_detections_by_label_payload(
         GROUP BY label
         ORDER BY count DESC
         LIMIT :lim
-        """
+        """  # noqa: S608
     )
     rows = (await db.execute(sql, params)).all()
     return [{"label": r.label, "count": r.count} for r in rows]
@@ -298,9 +314,9 @@ async def get_events_by_dow_hour_payload(
 ) -> list[dict[str, Any]]:
     """PostgreSQL DOW 0=อาทิตย์ … 6=เสาร์; HOUR 0–23 ตาม ``heatmap_timezone`` (ค่าเริ่ม UTC)."""
     if start_date is None and type_days is not None:
-        start_t = datetime.now(timezone.utc) - timedelta(days=type_days)
+        start_t = datetime.now(UTC) - timedelta(days=type_days)
     elif start_date is None and type_days is None:
-        start_t = datetime.now(timezone.utc) - timedelta(days=30)
+        start_t = datetime.now(UTC) - timedelta(days=30)
     else:
         start_t = start_date
 
@@ -313,7 +329,9 @@ async def get_events_by_dow_hour_payload(
         local_ts = Event.created_at
     dow_col = cast(func.extract("dow", local_ts), Integer)
     hour_col = cast(func.extract("hour", local_ts), Integer)
-    query = select(dow_col.label("dow"), hour_col.label("hour"), func.count().label("count"))
+    query = select(
+        dow_col.label("dow"), hour_col.label("hour"), func.count().label("count")
+    )
     query = apply_event_filters(query, cid, start_t, end_date, pipeline_id, camera_id)
     query = query.group_by(dow_col, hour_col).order_by(dow_col, hour_col)
     rows = (await db.execute(query)).all()
@@ -332,9 +350,9 @@ async def get_events_by_day_and_type_payload(
 ) -> list[dict[str, Any]]:
     """GROUP BY (date, event_type) — ใช้สำหรับ stacked area chart ที่ต้องการข้อมูลจริงต่อวันต่อประเภท."""
     if start_date is None and type_days is not None:
-        start_t = datetime.now(timezone.utc) - timedelta(days=type_days)
+        start_t = datetime.now(UTC) - timedelta(days=type_days)
     elif start_date is None and type_days is None:
-        start_t = datetime.now(timezone.utc) - timedelta(days=30)
+        start_t = datetime.now(UTC) - timedelta(days=30)
     else:
         start_t = start_date
 
@@ -345,9 +363,14 @@ async def get_events_by_day_and_type_payload(
         func.count().label("count"),
     )
     query = apply_event_filters(query, cid, start_t, end_date, pipeline_id, camera_id)
-    query = query.group_by(date_col, Event.event_type).order_by(date_col, Event.event_type)
+    query = query.group_by(date_col, Event.event_type).order_by(
+        date_col, Event.event_type
+    )
     rows = (await db.execute(query)).all()
-    return [{"date": str(r.date), "event_type": r.event_type, "count": r.count} for r in rows]
+    return [
+        {"date": str(r.date), "event_type": r.event_type, "count": r.count}
+        for r in rows
+    ]
 
 
 async def get_top_cameras_payload(
@@ -361,15 +384,14 @@ async def get_top_cameras_payload(
     limit: int = 10,
 ) -> list[dict[str, Any]]:
     """Top-N cameras ranked by event count — for bar/table widget."""
-    query = (
-        select(
-            Event.camera_id,
-            Camera.name.label("camera_name"),
-            func.count().label("count"),
-        )
-        .join(Camera, Camera.id == Event.camera_id, isouter=True)
+    query = select(
+        Event.camera_id,
+        Camera.name.label("camera_name"),
+        func.count().label("count"),
+    ).join(Camera, Camera.id == Event.camera_id, isouter=True)
+    query = apply_event_filters(
+        query, cid, start_date, end_date, pipeline_id, camera_id
     )
-    query = apply_event_filters(query, cid, start_date, end_date, pipeline_id, camera_id)
     query = (
         query.where(Event.camera_id.isnot(None))
         .group_by(Event.camera_id, Camera.name)
@@ -378,7 +400,11 @@ async def get_top_cameras_payload(
     )
     rows = (await db.execute(query)).all()
     return [
-        {"camera_id": str(r.camera_id), "camera_name": r.camera_name or "Unknown", "count": r.count}
+        {
+            "camera_id": str(r.camera_id),
+            "camera_name": r.camera_name or "Unknown",
+            "count": r.count,
+        }
         for r in rows
     ]
 
@@ -406,7 +432,9 @@ async def get_top_pipelines_payload(
         .join(Camera, Camera.id == Pipeline.camera_id, isouter=True)
         .join(AIModel, AIModel.id == Pipeline.model_id, isouter=True)
     )
-    query = apply_event_filters(query, cid, start_date, end_date, pipeline_id, camera_id)
+    query = apply_event_filters(
+        query, cid, start_date, end_date, pipeline_id, camera_id
+    )
     query = (
         query.group_by(Event.pipeline_id, Camera.name, Pipeline.name, AIModel.name)
         .order_by(func.count().desc())
@@ -444,7 +472,9 @@ async def get_hourly_distribution_payload(
         local_ts = Event.created_at
     hour_col = cast(func.extract("hour", local_ts), Integer)
     query = select(hour_col.label("hour"), func.count().label("count"))
-    query = apply_event_filters(query, cid, start_date, end_date, pipeline_id, camera_id)
+    query = apply_event_filters(
+        query, cid, start_date, end_date, pipeline_id, camera_id
+    )
     query = query.group_by(hour_col).order_by(hour_col)
     rows = (await db.execute(query)).all()
     return [{"hour": int(r.hour), "count": r.count} for r in rows]
@@ -500,12 +530,17 @@ async def get_dashboard_aggregates(
         except Exception:
             logger.exception("dashboard aggregates cache get failed")
 
-
     summary = await get_summary_payload(
-        db, cid, start_date, end_date, pipeline_id, camera_id,
+        db,
+        cid,
+        start_date,
+        end_date,
+        pipeline_id,
+        camera_id,
     )
     events_by_day = await get_events_by_day_payload(
-        db, cid,
+        db,
+        cid,
         days=days,
         start_date=start_date,
         end_date=end_date,
@@ -513,7 +548,8 @@ async def get_dashboard_aggregates(
         camera_id=camera_id,
     )
     events_by_type = await get_events_by_type_payload(
-        db, cid,
+        db,
+        cid,
         type_days=effective_type_days,
         start_date=start_date,
         end_date=end_date,
@@ -521,10 +557,16 @@ async def get_dashboard_aggregates(
         camera_id=camera_id,
     )
     events_by_status = await get_events_by_status_payload(
-        db, cid, start_date, end_date, pipeline_id, camera_id,
+        db,
+        cid,
+        start_date,
+        end_date,
+        pipeline_id,
+        camera_id,
     )
     events_by_dow_hour = await get_events_by_dow_hour_payload(
-        db, cid,
+        db,
+        cid,
         type_days=effective_type_days,
         start_date=start_date,
         end_date=end_date,
@@ -533,7 +575,8 @@ async def get_dashboard_aggregates(
         heatmap_timezone=tz_eff,
     )
     events_by_day_and_type = await get_events_by_day_and_type_payload(
-        db, cid,
+        db,
+        cid,
         type_days=effective_type_days,
         start_date=start_date,
         end_date=end_date,
@@ -541,21 +584,24 @@ async def get_dashboard_aggregates(
         camera_id=camera_id,
     )
     top_cameras = await get_top_cameras_payload(
-        db, cid,
+        db,
+        cid,
         start_date=start_date,
         end_date=end_date,
         pipeline_id=pipeline_id,
         camera_id=camera_id,
     )
     top_pipelines = await get_top_pipelines_payload(
-        db, cid,
+        db,
+        cid,
         start_date=start_date,
         end_date=end_date,
         pipeline_id=pipeline_id,
         camera_id=camera_id,
     )
     hourly_distribution = await get_hourly_distribution_payload(
-        db, cid,
+        db,
+        cid,
         start_date=start_date,
         end_date=end_date,
         pipeline_id=pipeline_id,
@@ -563,7 +609,8 @@ async def get_dashboard_aggregates(
         heatmap_timezone=tz_eff,
     )
     detections_by_label = await get_detections_by_label_payload(
-        db, cid,
+        db,
+        cid,
         type_days=effective_type_days,
         start_date=start_date,
         end_date=end_date,

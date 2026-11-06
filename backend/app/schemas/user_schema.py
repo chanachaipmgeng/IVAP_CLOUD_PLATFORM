@@ -1,17 +1,22 @@
 from datetime import datetime
+from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
 from pydantic import BaseModel, EmailStr, Field, field_validator
 
 from app.core.password_policy import validate_new_password
 
+if TYPE_CHECKING:
+    from app.models.user import User
+
 _MISSING_FACE_CACHE = object()
 
 # ── Token ──
 
+
 class Token(BaseModel):
     access_token: str
-    token_type: str = "bearer"
+    token_type: str = "bearer"  # noqa: S105 — OAuth2 token-type label, not a secret
     refresh_token: str | None = None
     #: Policy requires TOTP for this user but none is enrolled — the token only
     #: opens the enrollment endpoints until they finish (see mfa_policy_service).
@@ -39,6 +44,7 @@ class TokenPayload(BaseModel):
 
 
 # ── User ──
+
 
 class UserLogin(BaseModel):
     email: EmailStr
@@ -80,11 +86,13 @@ class UserCreate(BaseModel):
 
     _password_policy = field_validator("password")(validate_new_password)
 
+
 class ChangePasswordRequest(BaseModel):
     old_password: str
     new_password: str = Field(min_length=8, max_length=128)
 
     _password_policy = field_validator("new_password")(validate_new_password)
+
 
 class UserUpdate(BaseModel):
     full_name: str | None = Field(default=None, min_length=1, max_length=255)
@@ -129,7 +137,7 @@ class UserResponse(BaseModel):
     model_config = {"from_attributes": True}
 
     @staticmethod
-    def _profile_from_prefs(prefs: dict | None) -> dict[str, str | None]:
+    def _profile_from_prefs(prefs: dict[str, Any] | None) -> dict[str, str | None]:
         prefs = prefs or {}
         ep = prefs.get("employee_profile") or {}
         if not isinstance(ep, dict):
@@ -146,7 +154,7 @@ class UserResponse(BaseModel):
     @classmethod
     def from_user(
         cls,
-        user,
+        user: "User",
         *,
         assigned_role_code: str | None = None,
         assigned_role_name: str | None = None,

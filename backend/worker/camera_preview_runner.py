@@ -26,6 +26,7 @@ except ImportError:
     def camera_preview_latest_key(session_id: str) -> str:
         return f"ai_vision:camera_preview_latest:{session_id}"
 
+
 logger = logging.getLogger(__name__)
 
 PREVIEW_STREAM_PREFIX = "ai_vision:stream:preview:"

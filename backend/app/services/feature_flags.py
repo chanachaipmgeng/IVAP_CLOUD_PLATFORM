@@ -10,11 +10,11 @@ debug toggle endpoints — keep env var names aligned with SystemFeatures.
 
 import logging
 import os
+from collections.abc import Callable
 from enum import Enum
 from functools import wraps
-from typing import Callable, Dict
 
-from fastapi import HTTPException
+from app.core.exceptions import ForbiddenException
 
 logger = logging.getLogger(__name__)
 
@@ -31,13 +31,16 @@ class FeatureFlag(str, Enum):
 
 class FeatureFlagsService:
     def __init__(self) -> None:
-        self._flags: Dict[str, bool] = {}
+        self._flags: dict[str, bool] = {}
         self._load()
 
     def _load(self) -> None:
         for flag in FeatureFlag:
             self._flags[flag.value] = os.getenv(flag.value, "true").lower() in (
-                "true", "1", "yes", "on",
+                "true",
+                "1",
+                "yes",
+                "on",
             )
         logger.info("Loaded %d feature flags", len(self._flags))
 
@@ -47,18 +50,21 @@ class FeatureFlagsService:
     def set_flag(self, flag: FeatureFlag, enabled: bool) -> None:
         self._flags[flag.value] = enabled
 
-    def all_flags(self) -> Dict[str, bool]:
+    def all_flags(self) -> dict[str, bool]:
         return self._flags.copy()
 
     def require_flag(self, flag: FeatureFlag) -> Callable:
         """Decorator that returns 403 when *flag* is disabled."""
+
         def decorator(func: Callable) -> Callable:
             @wraps(func)
             async def wrapper(*args, **kwargs):
                 if not self.is_enabled(flag):
-                    raise HTTPException(status_code=403, detail=f"Feature {flag.value} is disabled")
+                    raise ForbiddenException(detail=f"Feature {flag.value} is disabled")
                 return await func(*args, **kwargs)
+
             return wrapper
+
         return decorator
 
 

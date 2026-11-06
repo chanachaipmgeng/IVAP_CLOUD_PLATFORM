@@ -96,9 +96,7 @@ def test_classify_detection_face_colors():
 
 
 def test_classify_detection_object_override_bgr():
-    kind, color = classify_detection(
-        {"label": "helmet", "_override_bgr": (0, 0, 255)}
-    )
+    kind, color = classify_detection({"label": "helmet", "_override_bgr": (0, 0, 255)})
     assert kind == "object"
     # BGR (0,0,255) → RGB red.
     assert color.lower() == "#ff0000"
@@ -130,13 +128,31 @@ def test_compute_track_velocities_from_two_snapshots():
     t0 = 100.0
     t1 = 100.2
     p0 = build_detection_metadata(
-        [{"id": 1, "bbox": [0, 0, 100, 100], "label": "p", "confidence": 0.9, "kind": "object", "color": "#fff"}],
+        [
+            {
+                "id": 1,
+                "bbox": [0, 0, 100, 100],
+                "label": "p",
+                "confidence": 0.9,
+                "kind": "object",
+                "color": "#fff",
+            }
+        ],
         640,
         480,
         timestamp=t0,
     )
     p1 = build_detection_metadata(
-        [{"id": 1, "bbox": [40, 0, 140, 100], "label": "p", "confidence": 0.9, "kind": "object", "color": "#fff"}],
+        [
+            {
+                "id": 1,
+                "bbox": [40, 0, 140, 100],
+                "label": "p",
+                "confidence": 0.9,
+                "kind": "object",
+                "color": "#fff",
+            }
+        ],
         640,
         480,
         timestamp=t1,
@@ -153,7 +169,18 @@ def test_extrapolate_metadata_payload_advances_boxes():
         "h": 480,
         "ts": base_ts,
         "baked": False,
-        "boxes": [{"id": 1, "x": 0.1, "y": 0.2, "w": 0.3, "h": 0.4, "label": "p", "kind": "object", "color": "#fff"}],
+        "boxes": [
+            {
+                "id": 1,
+                "x": 0.1,
+                "y": 0.2,
+                "w": 0.3,
+                "h": 0.4,
+                "label": "p",
+                "kind": "object",
+                "color": "#fff",
+            }
+        ],
     }
     vel = {1: {"vx": 0.5, "vy": 0.0, "vw": 0.0, "vh": 0.0}}
     out = extrapolate_metadata_payload(base, base_ts, base_ts + 0.2, vel)

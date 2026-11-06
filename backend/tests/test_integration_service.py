@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from types import SimpleNamespace
 from uuid import uuid4
 
@@ -17,7 +17,7 @@ def _fake_event():
         status="pending",
         severity="high",
         confidence=0.93,
-        created_at=datetime.now(timezone.utc),
+        created_at=datetime.now(UTC),
         dedup_key="abc-123",
         company_id=uuid4(),
         pipeline_id=uuid4(),
@@ -170,7 +170,9 @@ async def test_schedule_deliveries_skips_when_flag_disabled(monkeypatch):
     class _StubDb:
         pass
 
-    rows = await integration_service.schedule_deliveries_for_event(_StubDb(), event=event)
+    rows = await integration_service.schedule_deliveries_for_event(
+        _StubDb(), event=event
+    )
     assert rows == []
 
 
@@ -178,12 +180,12 @@ async def test_schedule_deliveries_skips_when_flag_disabled(monkeypatch):
 async def test_retry_delivery_resets_state():
     delivery = SimpleNamespace(
         status="dead_letter",
-        next_retry_at=datetime.now(timezone.utc),
+        next_retry_at=datetime.now(UTC),
         error_detail="timeout",
         response_body_snippet="failed",
         response_status=500,
         latency_ms=123.0,
-        sent_at=datetime.now(timezone.utc),
+        sent_at=datetime.now(UTC),
         attempt_count=8,
     )
 

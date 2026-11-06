@@ -8,6 +8,7 @@ Revises: 040_company_sound_registry
 """
 
 import sqlalchemy as sa
+
 from alembic import op
 
 revision = "041_user_mfa_totp"

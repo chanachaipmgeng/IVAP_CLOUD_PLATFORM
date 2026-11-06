@@ -5,10 +5,10 @@ Revises: 020_camera_health
 Create Date: 2026-05-21
 """
 
-from alembic import op
 import sqlalchemy as sa
 from sqlalchemy.dialects.postgresql import UUID
 
+from alembic import op
 
 revision = "021_train_job_snapshots"
 down_revision = "020_camera_health"
@@ -44,7 +44,9 @@ def upgrade() -> None:
         """
     )
 
-    op.alter_column("training_jobs", "dataset_id", existing_type=UUID(as_uuid=True), nullable=True)
+    op.alter_column(
+        "training_jobs", "dataset_id", existing_type=UUID(as_uuid=True), nullable=True
+    )
 
     op.drop_constraint(
         "training_jobs_dataset_id_fkey",
@@ -78,6 +80,8 @@ def downgrade() -> None:
         "UPDATE training_jobs SET dataset_id = '00000000-0000-0000-0000-000000000001' "
         "WHERE dataset_id IS NULL"
     )
-    op.alter_column("training_jobs", "dataset_id", existing_type=UUID(as_uuid=True), nullable=False)
+    op.alter_column(
+        "training_jobs", "dataset_id", existing_type=UUID(as_uuid=True), nullable=False
+    )
     op.drop_column("training_jobs", "dataset_version_label_snapshot")
     op.drop_column("training_jobs", "dataset_name_snapshot")

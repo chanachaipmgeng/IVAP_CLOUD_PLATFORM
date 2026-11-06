@@ -9,10 +9,10 @@ Revises: 018_shadow_model
 Create Date: 2026-05-19
 """
 
-from alembic import op
 import sqlalchemy as sa
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 
+from alembic import op
 
 revision = "019_promotion_gates"
 down_revision = "018_shadow_model"

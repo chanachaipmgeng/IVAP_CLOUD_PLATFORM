@@ -24,6 +24,11 @@ Configure via env (read by the OTLP exporter / SDK):
 
 import logging
 import os
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from fastapi import FastAPI
+    from sqlalchemy.ext.asyncio import AsyncEngine
 
 logger = logging.getLogger(__name__)
 
@@ -63,7 +68,7 @@ def current_trace_id() -> str | None:
     return None
 
 
-def setup_tracing(app, *, engine=None) -> bool:
+def setup_tracing(app: "FastAPI", *, engine: "AsyncEngine | None" = None) -> bool:
     """Wire OpenTelemetry into the FastAPI app. No-op unless ``OTEL_ENABLED``.
 
     Returns ``True`` when tracing was actually installed.
@@ -73,13 +78,13 @@ def setup_tracing(app, *, engine=None) -> bool:
 
     try:
         from opentelemetry import trace
-        from opentelemetry.sdk.resources import SERVICE_NAME, Resource
-        from opentelemetry.sdk.trace import TracerProvider
-        from opentelemetry.sdk.trace.export import BatchSpanProcessor
         from opentelemetry.exporter.otlp.proto.http.trace_exporter import (
             OTLPSpanExporter,
         )
         from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
+        from opentelemetry.sdk.resources import SERVICE_NAME, Resource
+        from opentelemetry.sdk.trace import TracerProvider
+        from opentelemetry.sdk.trace.export import BatchSpanProcessor
     except ImportError as exc:  # gated feature on, packages missing → warn, don't crash
         logger.warning(
             "OTEL_ENABLED is set but opentelemetry packages are not installed "

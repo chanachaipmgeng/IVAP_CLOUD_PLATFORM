@@ -1,5 +1,10 @@
 # Dev compose สำหรับรันเฉพาะ backend (API + Worker) — ใช้ PgBouncer เช่นเดียวกับ
 # `docker-compose.yml` ที่ root เพื่อให้ behavior สอดคล้องกันทั้ง production และ dev
+#
+# ใช้เมื่อ: วน API/worker เร็ว ๆ โดยไม่ต้องยก frontend/monitoring (รันจากโฟลเดอร์ backend/)
+# ไม่ใช้เมื่อ: ทดสอบ tenant isolation / RLS — ไฟล์นี้ต่อ DB ด้วย POSTGRES_USER (superuser)
+# ไม่ใช่ role `ivap_app` ที่ deploy/postgres-init สร้าง ดังนั้น RLS ถูก bypass; ไม่มี db-init
+# (migrations + seed) ด้วย → ใช้ root compose สำหรับ full stack (ดู README § Compose files)
 services:
   api:
     build:

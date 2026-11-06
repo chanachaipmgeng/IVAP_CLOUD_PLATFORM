@@ -7,7 +7,9 @@ from app.utils.stream_ping import check_stream_reachability
 
 @pytest.mark.asyncio
 async def test_stream_ping_rtsp_describe_404():
-    async def handler(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
+    async def handler(
+        reader: asyncio.StreamReader, writer: asyncio.StreamWriter
+    ) -> None:
         await reader.read(4096)
         writer.write(b"RTSP/1.0 404 Not Found\r\nCSeq: 1\r\n\r\n")
         await writer.drain()
@@ -32,11 +34,11 @@ async def test_stream_ping_rtsp_describe_404():
 
 @pytest.mark.asyncio
 async def test_stream_ping_rtsp_describe_200():
-    async def handler(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
+    async def handler(
+        reader: asyncio.StreamReader, writer: asyncio.StreamWriter
+    ) -> None:
         await reader.read(4096)
-        writer.write(
-            b"RTSP/1.0 200 OK\r\nCSeq: 1\r\nContent-Length: 0\r\n\r\n"
-        )
+        writer.write(b"RTSP/1.0 200 OK\r\nCSeq: 1\r\nContent-Length: 0\r\n\r\n")
         await writer.drain()
         writer.close()
 

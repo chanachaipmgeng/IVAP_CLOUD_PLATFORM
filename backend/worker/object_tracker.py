@@ -34,7 +34,9 @@ SOFT_IOU_REUSE = 0.12
 DEFAULT_SMOOTHING = 1.0
 
 
-def _iou(a: tuple[float, float, float, float], b: tuple[float, float, float, float]) -> float:
+def _iou(
+    a: tuple[float, float, float, float], b: tuple[float, float, float, float]
+) -> float:
     """Intersection-over-union of two ``(x1, y1, x2, y2)`` boxes."""
     ax1, ay1, ax2, ay2 = a
     bx1, by1, bx2, by2 = b
@@ -68,7 +70,18 @@ def _detection_identity_key(det: dict[str, Any]) -> str | None:
 
 
 class _Track:
-    __slots__ = ("id", "box", "label", "confidence", "kind", "color", "age", "identity", "kalman", "predicted_box")
+    __slots__ = (
+        "age",
+        "box",
+        "color",
+        "confidence",
+        "id",
+        "identity",
+        "kalman",
+        "kind",
+        "label",
+        "predicted_box",
+    )
 
     def __init__(
         self,
@@ -104,7 +117,12 @@ def _bbox_tuple(det: dict[str, Any]) -> tuple[float, float, float, float] | None
     if not isinstance(bbox, (list, tuple)) or len(bbox) != 4:
         return None
     try:
-        x1, y1, x2, y2 = (float(bbox[0]), float(bbox[1]), float(bbox[2]), float(bbox[3]))
+        x1, y1, x2, y2 = (
+            float(bbox[0]),
+            float(bbox[1]),
+            float(bbox[2]),
+            float(bbox[3]),
+        )
     except (TypeError, ValueError):
         return None
     if x2 < x1:
@@ -115,8 +133,8 @@ def _bbox_tuple(det: dict[str, Any]) -> tuple[float, float, float, float] | None
 
 
 class KalmanFilter1D:
-    __slots__ = ("x", "v", "p_xx", "p_vv", "p_xv")
-    
+    __slots__ = ("p_vv", "p_xv", "p_xx", "v", "x")
+
     def __init__(self, init_x: float):
         self.x = init_x
         self.v = 0.0
@@ -136,48 +154,49 @@ class KalmanFilter1D:
         s = self.p_xx + r
         k_x = self.p_xx / s
         k_v = self.p_xv / s
-        
+
         self.x += k_x * y
         self.v += k_v * y
-        
+
         p_xx_new = (1.0 - k_x) * self.p_xx
         p_xv_new = (1.0 - k_x) * self.p_xv
         p_vv_new = self.p_vv - k_v * self.p_xv
-        
+
         self.p_xx = p_xx_new
         self.p_xv = p_xv_new
         self.p_vv = p_vv_new
 
 
 class BoundingBoxKalman:
-    __slots__ = ("kf_cx", "kf_cy", "kf_w", "kf_h")
+    __slots__ = ("kf_cx", "kf_cy", "kf_h", "kf_w")
+
     def __init__(self, box: tuple[float, float, float, float]):
         x1, y1, x2, y2 = box
         self.kf_cx = KalmanFilter1D((x1 + x2) / 2.0)
         self.kf_cy = KalmanFilter1D((y1 + y2) / 2.0)
         self.kf_w = KalmanFilter1D(x2 - x1)
         self.kf_h = KalmanFilter1D(y2 - y1)
-    
+
     def predict(self) -> tuple[float, float, float, float]:
         cx = self.kf_cx.predict()
         cy = self.kf_cy.predict()
         w = max(1.0, self.kf_w.predict())
         h = max(1.0, self.kf_h.predict())
-        return (cx - w/2.0, cy - h/2.0, cx + w/2.0, cy + h/2.0)
-    
+        return (cx - w / 2.0, cy - h / 2.0, cx + w / 2.0, cy + h / 2.0)
+
     def update(self, box: tuple[float, float, float, float], r: float = 10.0):
         x1, y1, x2, y2 = box
         self.kf_cx.update((x1 + x2) / 2.0, r)
         self.kf_cy.update((y1 + y2) / 2.0, r)
         self.kf_w.update(x2 - x1, r)
         self.kf_h.update(y2 - y1, r)
-        
+
     def get_box(self) -> tuple[float, float, float, float]:
         cx = self.kf_cx.x
         cy = self.kf_cy.x
         w = max(1.0, self.kf_w.x)
         h = max(1.0, self.kf_h.x)
-        return (cx - w/2.0, cy - h/2.0, cx + w/2.0, cy + h/2.0)
+        return (cx - w / 2.0, cy - h / 2.0, cx + w / 2.0, cy + h / 2.0)
 
 
 def classify_detection(det: dict[str, Any]) -> tuple[str, str]:
@@ -250,11 +269,13 @@ class ObjectTracker:
                     if tr.identity != ident:
                         continue
                 iou = _iou(box, tr.predicted_box)
-                if iou >= self._iou_threshold or (ident is not None and tr.identity == ident):
+                if iou >= self._iou_threshold or (
+                    ident is not None and tr.identity == ident
+                ):
                     candidates.append((iou, di, tr))
         candidates.sort(key=lambda c: c[0], reverse=True)
 
-        for iou, di, tr in candidates:
+        for _score, di, tr in candidates:
             if di in matched_det_idx or tr.id in used_tracks:
                 continue
             matched_det_idx.add(di)

@@ -1,4 +1,5 @@
 """Pydantic schemas for ``event_feedback``."""
+
 from __future__ import annotations
 
 from datetime import datetime
@@ -6,7 +7,6 @@ from typing import Any, Literal
 from uuid import UUID
 
 from pydantic import BaseModel, Field
-
 
 Verdict = Literal[
     "true_positive",

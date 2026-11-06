@@ -10,10 +10,10 @@ Revises: 014_algorithm_config_schema
 Create Date: 2026-05-19
 """
 
-from alembic import op
 import sqlalchemy as sa
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 
+from alembic import op
 
 revision = "015_dataset_versions"
 down_revision = "014_algorithm_config_schema"

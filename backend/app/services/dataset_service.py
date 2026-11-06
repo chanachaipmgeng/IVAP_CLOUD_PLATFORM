@@ -9,6 +9,7 @@ import stat
 import uuid as uuid_mod
 import zipfile
 from collections import Counter
+from datetime import UTC, datetime
 from functools import partial
 from typing import TYPE_CHECKING, Any
 from uuid import UUID
@@ -18,10 +19,14 @@ from sqlalchemy import case, delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from datetime import datetime, timezone
-
 from app.core.exceptions import BadRequestException, NotFoundException
-from app.models.ai_studio import Dataset, DatasetImage, DatasetVersion, TrainingJob, TrainingSweep
+from app.models.ai_studio import (
+    Dataset,
+    DatasetImage,
+    DatasetVersion,
+    TrainingJob,
+    TrainingSweep,
+)
 from app.models.vision import AIModel
 from app.schemas.ai_studio_schema import DatasetCreate, DatasetResponse
 from app.utils.runtime_paths import resolve_writable_dir
@@ -34,6 +39,7 @@ logger = logging.getLogger(__name__)
 
 def _datasets_root() -> str:
     return resolve_writable_dir("DATASETS_DIR")
+
 
 # AI Studio YOLO ZIP upload (must match frontend/nginx ``client_max_body_size``)
 _DATASET_ZIP_MAX_DEFAULT = 3 * 1024 * 1024 * 1024  # 3 GiB
@@ -75,9 +81,7 @@ async def create_dataset(
     return dataset
 
 
-async def list_datasets(
-    db: AsyncSession, company_id: UUID | None
-) -> list[Dataset]:
+async def list_datasets(db: AsyncSession, company_id: UUID | None) -> list[Dataset]:
     stmt = select(Dataset)
     if company_id is not None:
         stmt = stmt.where(Dataset.company_id == company_id)
@@ -108,9 +112,9 @@ async def _dataset_list_aggregates(
                         else_=0,
                     )
                 ).label("active"),
-                func.sum(
-                    case((TrainingJob.status == "completed", 1), else_=0)
-                ).label("completed"),
+                func.sum(case((TrainingJob.status == "completed", 1), else_=0)).label(
+                    "completed"
+                ),
             )
             .where(TrainingJob.dataset_id.in_(dataset_ids))
             .group_by(TrainingJob.dataset_id)
@@ -126,12 +130,16 @@ async def _dataset_list_aggregates(
         }
 
     version_rows = (
-        await db.execute(
-            select(DatasetVersion)
-            .where(DatasetVersion.dataset_id.in_(dataset_ids))
-            .order_by(DatasetVersion.dataset_id, DatasetVersion.created_at.desc())
+        (
+            await db.execute(
+                select(DatasetVersion)
+                .where(DatasetVersion.dataset_id.in_(dataset_ids))
+                .order_by(DatasetVersion.dataset_id, DatasetVersion.created_at.desc())
+            )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     seen_version_ds: set[UUID] = set()
     for ver in version_rows:
         bucket = out.setdefault(ver.dataset_id, {})
@@ -143,7 +151,9 @@ async def _dataset_list_aggregates(
     return out
 
 
-def dataset_to_response(dataset: Dataset, aggregates: dict[str, Any] | None = None) -> DatasetResponse:
+def dataset_to_response(
+    dataset: Dataset, aggregates: dict[str, Any] | None = None
+) -> DatasetResponse:
     """Build API payload with optional list aggregates."""
     agg = aggregates or {}
     return DatasetResponse(
@@ -178,7 +188,11 @@ async def list_datasets_for_api(
 async def get_dataset(
     db: AsyncSession, dataset_id: UUID, company_id: UUID | None
 ) -> Dataset:
-    stmt = select(Dataset).options(selectinload(Dataset.images)).where(Dataset.id == dataset_id)
+    stmt = (
+        select(Dataset)
+        .options(selectinload(Dataset.images))
+        .where(Dataset.id == dataset_id)
+    )
     if company_id is not None:
         stmt = stmt.where(Dataset.company_id == company_id)
     result = await db.execute(stmt)
@@ -251,7 +265,9 @@ async def delete_dataset(
         try:
             shutil.rmtree(storage_path, ignore_errors=True)
         except OSError:
-            logger.warning("Could not remove dataset storage at %s", storage_path, exc_info=True)
+            logger.warning(
+                "Could not remove dataset storage at %s", storage_path, exc_info=True
+            )
 
 
 async def add_images_to_dataset(
@@ -461,7 +477,7 @@ async def add_yolo_zip_to_dataset(
 
     if snapshot:
         # Phase 3.6 — write into immutable ``versions/v_<ts>/`` subfolder.
-        ts = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S")
+        ts = datetime.now(UTC).strftime("%Y%m%dT%H%M%S")
         version_label = f"v_{ts}"
         version_root = os.path.abspath(os.path.join(root, "versions", version_label))
         os.makedirs(version_root, exist_ok=True)
@@ -595,7 +611,11 @@ async def update_image_annotations(
     img = (await db.execute(stmt)).scalar_one_or_none()
     if img is None:
         raise NotFoundException(detail="dataset_image_not_found")
-    if company_id is not None and img.dataset is not None and img.dataset.company_id != company_id:
+    if (
+        company_id is not None
+        and img.dataset is not None
+        and img.dataset.company_id != company_id
+    ):
         raise NotFoundException(detail="dataset_image_not_found")
 
     img.annotations = {
@@ -683,7 +703,11 @@ def _read_class_names(root: str) -> list[str]:
             m2 = re.search(r"^names:\s*\n((?:\s+-\s+.+\n?)+)", text, re.MULTILINE)
             if m2:
                 lines = m2.group(1).splitlines()
-                return [ln.split("-", 1)[1].strip().strip("'").strip('"') for ln in lines if "-" in ln]
+                return [
+                    ln.split("-", 1)[1].strip().strip("'").strip('"')
+                    for ln in lines
+                    if "-" in ln
+                ]
     return []
 
 
@@ -693,16 +717,23 @@ async def get_dataset_stats(
     dataset = await get_dataset(db, dataset_id, company_id)
 
     # Total + labeled count from DB
-    total_db = await db.scalar(
-        select(func.count(DatasetImage.id)).where(DatasetImage.dataset_id == dataset_id)
-    ) or 0
-    labeled_db = await db.scalar(
-        select(func.count(DatasetImage.id))
-        .where(
-            DatasetImage.dataset_id == dataset_id,
-            DatasetImage.annotations.isnot(None),
+    total_db = (
+        await db.scalar(
+            select(func.count(DatasetImage.id)).where(
+                DatasetImage.dataset_id == dataset_id
+            )
         )
-    ) or 0
+        or 0
+    )
+    labeled_db = (
+        await db.scalar(
+            select(func.count(DatasetImage.id)).where(
+                DatasetImage.dataset_id == dataset_id,
+                DatasetImage.annotations.isnot(None),
+            )
+        )
+        or 0
+    )
 
     root = os.path.abspath(dataset.storage_path) if dataset.storage_path else ""
     train_n = val_n = test_n = 0
@@ -733,10 +764,14 @@ async def get_dataset_stats(
             )
 
     if val_n == 0 and train_n > 0:
-        warnings.append("No validation split — training cannot compute mAP without 'valid' set")
+        warnings.append(
+            "No validation split — training cannot compute mAP without 'valid' set"
+        )
 
     return {
-        "total_images": int(total_db) or _count_images_under(root) if root else int(total_db),
+        "total_images": int(total_db) or _count_images_under(root)
+        if root
+        else int(total_db),
         "labeled_images": int(labeled_db),
         "unlabeled_images": max(0, int(total_db) - int(labeled_db)),
         "class_distribution": class_dist,
@@ -952,9 +987,7 @@ async def queue_auto_label(
 ) -> dict[str, Any]:
     await get_dataset(db, dataset_id, company_id)
 
-    model = await db.scalar(
-        select(AIModel).where(AIModel.id == ai_model_id)
-    )
+    model = await db.scalar(select(AIModel).where(AIModel.id == ai_model_id))
     if model is None:
         raise BadRequestException(detail="ai_model_not_found")
     if company_id is not None and model.company_id != company_id:
@@ -962,13 +995,15 @@ async def queue_auto_label(
     if not model.file_path:
         raise BadRequestException(detail="ai_model_has_no_file_path")
 
-    pending_count = await db.scalar(
-        select(func.count(DatasetImage.id))
-        .where(
-            DatasetImage.dataset_id == dataset_id,
-            DatasetImage.annotations.is_(None),
+    pending_count = (
+        await db.scalar(
+            select(func.count(DatasetImage.id)).where(
+                DatasetImage.dataset_id == dataset_id,
+                DatasetImage.annotations.is_(None),
+            )
         )
-    ) or 0
+        or 0
+    )
 
     job_id = uuid_mod.uuid4().hex
     payload = {
@@ -985,6 +1020,8 @@ async def queue_auto_label(
         try:
             await redis.rpush(AUTO_LABEL_QUEUE_KEY, json.dumps(payload))
         except Exception:
-            logger.exception("Failed to enqueue auto-label job for dataset %s", dataset_id)
+            logger.exception(
+                "Failed to enqueue auto-label job for dataset %s", dataset_id
+            )
 
     return {"job_id": job_id, "status": "queued", "queued": int(pending_count)}

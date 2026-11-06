@@ -52,7 +52,9 @@ def write_snapshot_thumbnail(snap_path: str, *, max_width: int = 320) -> str | N
         thumb = img
     else:
         scale = max_width / float(w)
-        thumb = cv2.resize(img, (max_width, max(1, int(h * scale))), interpolation=cv2.INTER_AREA)
+        thumb = cv2.resize(
+            img, (max_width, max(1, int(h * scale))), interpolation=cv2.INTER_AREA
+        )
 
     root, ext = os.path.splitext(snap_path)
     thumb_path = f"{root}_thumb{ext or '.jpg'}"

@@ -8,8 +8,9 @@ Revises: 039_user_ui_preferences
 """
 
 import sqlalchemy as sa
-from alembic import op
 from sqlalchemy.dialects import postgresql
+
+from alembic import op
 
 revision = "040_company_sound_registry"
 down_revision = "039_user_ui_preferences"

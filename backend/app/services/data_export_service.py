@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from uuid import UUID, uuid4
 
 from sqlalchemy import select
@@ -67,7 +67,7 @@ async def get_export_job(
 
 async def mark_export_running(db: AsyncSession, job: DataExportJob) -> DataExportJob:
     job.status = "running"
-    job.started_at = datetime.now(timezone.utc)
+    job.started_at = datetime.now(UTC)
     await db.flush()
     return job
 
@@ -79,7 +79,7 @@ async def mark_export_completed(
     file_path: str | None = None,
     error_message: str | None = None,
 ) -> DataExportJob:
-    job.completed_at = datetime.now(timezone.utc)
+    job.completed_at = datetime.now(UTC)
     if error_message:
         job.status = "failed"
         job.error_message = error_message

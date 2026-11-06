@@ -8,8 +8,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.event import Event
 from app.models.integration import IntegrationDelivery, IntegrationEndpoint
-from app.models.vision import AIModel, Camera, Pipeline
 from app.models.user import User
+from app.models.vision import AIModel, Camera, Pipeline
 from app.services import rbac_service
 from tests.conftest import get_auth_headers
 

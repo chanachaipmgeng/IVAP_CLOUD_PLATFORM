@@ -48,10 +48,19 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements.txt
 
+      - name: Install dev tooling (ruff, mypy, stubs)
+        run: pip install -r requirements-dev.txt
+
       - name: Lint with ruff
-        run: |
-          pip install ruff
-          ruff check app/
+        run: ruff check .
+
+      - name: Format check (ruff format)
+        run: ruff format --check .
+
+      - name: Type check (mypy)
+        # Strict for app.core / app.schemas, lenient baseline elsewhere — see
+        # [tool.mypy] in pyproject.toml for the ratchet list.
+        run: mypy
 
       - name: Tenant company_id heuristic
         run: python scripts/check_tenant_company_id.py

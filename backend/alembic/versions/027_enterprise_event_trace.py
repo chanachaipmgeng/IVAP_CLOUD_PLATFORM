@@ -5,10 +5,11 @@ Revises: 026_enterprise_camera_ops
 Create Date: 2026-05-31
 """
 
-from alembic import op
 import sqlalchemy as sa
 from sqlalchemy import inspect
 from sqlalchemy.dialects.postgresql import JSONB, UUID
+
+from alembic import op
 
 revision = "027_enterprise_event_trace"
 down_revision = "026_enterprise_camera_ops"

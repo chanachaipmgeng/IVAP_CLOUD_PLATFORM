@@ -107,7 +107,9 @@ class MediaManifest:
         return out
 
 
-async def collect_tenant_media(session: AsyncSession, company_id: UUID) -> MediaManifest:
+async def collect_tenant_media(
+    session: AsyncSession, company_id: UUID
+) -> MediaManifest:
     """Build the media manifest for a company (read-only)."""
     manifest = MediaManifest(company_id=company_id)
 
@@ -170,9 +172,12 @@ async def collect_tenant_media(session: AsyncSession, company_id: UUID) -> Media
         select(User.ui_preferences).where(User.company_id == company_id)
     )
     for (prefs,) in users.all():
-        avatar_url = (prefs or {}).get("avatar_url") if isinstance(prefs, dict) else None
+        avatar_url = (
+            (prefs or {}).get("avatar_url") if isinstance(prefs, dict) else None
+        )
         manifest.add_file(
-            "user_avatars", _flat_disk_path(avatar_url, "user-avatars", "USER_AVATAR_DIR")
+            "user_avatars",
+            _flat_disk_path(avatar_url, "user-avatars", "USER_AVATAR_DIR"),
         )
 
     # Per-company subtrees: uploaded stream files (VOD) and export artifacts.
@@ -272,10 +277,17 @@ async def purge_tenant_media(
         company_id=company_id,
         resource_id=str(company_id),
         request=request,
-        detail={"counts": counts, "total_files": total_files, "total_bytes": total_bytes},
+        detail={
+            "counts": counts,
+            "total_files": total_files,
+            "total_bytes": total_bytes,
+        },
     )
     logger.info(
         "Tenant %s media purged: %d files, %d bytes (%s)",
-        company_id, total_files, total_bytes, counts,
+        company_id,
+        total_files,
+        total_bytes,
+        counts,
     )
     return report

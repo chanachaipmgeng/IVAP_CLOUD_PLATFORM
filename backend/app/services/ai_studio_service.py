@@ -4,12 +4,11 @@ import os
 import shutil
 import time
 import uuid as uuid_mod
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
 import redis.asyncio as aioredis
-from fastapi import HTTPException
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -19,7 +18,11 @@ from app.constants.playground_queue import (
     playground_result_key,
 )
 from app.core.config import get_settings
-from app.core.exceptions import BadRequestException, NotFoundException
+from app.core.exceptions import (
+    BadRequestException,
+    GatewayTimeoutException,
+    NotFoundException,
+)
 from app.models.ai_studio import TrainingJob
 from app.models.vision import AIModel
 from app.schemas.ai_studio_schema import TrainingJobCreate, TrainingJobResponse
@@ -120,6 +123,7 @@ def build_training_job_response(
         resume_available=training_job_resume_available(job),
     )
 
+
 _VIDEO_SUFFIX_BY_EXT = {
     ".mp4",
     ".webm",
@@ -212,8 +216,7 @@ async def _wait_playground_worker_result(
         os.unlink(pending_full_path)
     except OSError:
         pass
-    raise HTTPException(
-        status_code=504,
+    raise GatewayTimeoutException(
         detail=(
             "Playground inference timed out. Ensure the AI worker is running, "
             "can reach Redis, and has the same `playground` volume mounted as the API."
@@ -422,7 +425,9 @@ async def training_job_responses(
         build_training_job_response(
             job,
             dataset_name=(
-                name_by_id.get(job.dataset_id) if job.dataset_id else job.dataset_name_snapshot
+                name_by_id.get(job.dataset_id)
+                if job.dataset_id
+                else job.dataset_name_snapshot
             ),
             dataset_version_label=(
                 label_by_id.get(job.dataset_version_id)
@@ -445,16 +450,20 @@ async def get_training_job(
     return job
 
 
-async def enqueue_training_job(job: TrainingJob, redis_client, *, resume: bool = False) -> None:
-    payload = json.dumps({
-        "action": "train",
-        "job_id": str(job.id),
-        "company_id": str(job.company_id),
-        "dataset_id": str(job.dataset_id),
-        "base_model": job.base_model,
-        "config": job.config,
-        "resume": resume,
-    })
+async def enqueue_training_job(
+    job: TrainingJob, redis_client, *, resume: bool = False
+) -> None:
+    payload = json.dumps(
+        {
+            "action": "train",
+            "job_id": str(job.id),
+            "company_id": str(job.company_id),
+            "dataset_id": str(job.dataset_id),
+            "base_model": job.base_model,
+            "config": job.config,
+            "resume": resume,
+        }
+    )
     await redis_client.rpush(TRAINING_QUEUE_KEY, payload)
 
 
@@ -466,7 +475,9 @@ async def resume_training_job(
     if job.status == "completed":
         raise BadRequestException(detail="Job already completed")
     if job.status == "queued":
-        raise BadRequestException(detail="Job has not started training yet; nothing to resume")
+        raise BadRequestException(
+            detail="Job has not started training yet; nothing to resume"
+        )
     if job.status not in _RESUMABLE_TRAINING_STATUSES:
         raise BadRequestException(
             detail=f"Cannot resume job with status '{job.status}'.",
@@ -492,7 +503,7 @@ async def cancel_training_job(
         raise BadRequestException(detail="Job cannot be cancelled in current state")
     job.status = "failed"
     job.error_message = "Cancelled by user"
-    job.completed_at = datetime.now(timezone.utc)
+    job.completed_at = datetime.now(UTC)
     await db.flush()
     await db.refresh(job)
     return job
@@ -538,7 +549,9 @@ async def delete_training_job(
         _safe_rmtree(weights_path)
 
     if delete_artifacts:
-        from app.services.training_run_artifacts_service import training_job_artifact_dir
+        from app.services.training_run_artifacts_service import (
+            training_job_artifact_dir,
+        )
 
         _safe_rmtree(training_job_artifact_dir(job_id))
         _safe_rmtree(training_job_run_dir(job_id))
@@ -554,8 +567,9 @@ async def _resolve_active_algorithm(
     db: AsyncSession,
     algorithm_code: str,
 ) -> "AlgorithmDefinition":
-    from app.models.algorithm import AlgorithmDefinition
     from sqlalchemy import select
+
+    from app.models.algorithm import AlgorithmDefinition
 
     code = (algorithm_code or "").strip()
     if not code:
@@ -567,7 +581,9 @@ async def _resolve_active_algorithm(
     if row is None:
         raise BadRequestException(detail=f"Unknown algorithm_code: {code!r}")
     if not row.is_active:
-        raise BadRequestException(detail=f"Algorithm {code!r} is not active in the catalog")
+        raise BadRequestException(
+            detail=f"Algorithm {code!r} is not active in the catalog"
+        )
     return row
 
 

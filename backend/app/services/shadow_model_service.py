@@ -94,11 +94,14 @@ async def get_shadow_comparison_summary(
     db: AsyncSession, *, pipeline_id: UUID
 ) -> dict[str, Any]:
     """Aggregate summary for the A/B comparison dashboard."""
-    total = await db.scalar(
-        select(func.count(ShadowDetection.id)).where(
-            ShadowDetection.pipeline_id == pipeline_id
+    total = (
+        await db.scalar(
+            select(func.count(ShadowDetection.id)).where(
+                ShadowDetection.pipeline_id == pipeline_id
+            )
         )
-    ) or 0
+        or 0
+    )
     avg_iou = await db.scalar(
         select(func.avg(ShadowDetection.agreement_iou)).where(
             ShadowDetection.pipeline_id == pipeline_id
@@ -160,7 +163,9 @@ def evaluate_promotion_gate(
     if "min_total_frames" in policy:
         threshold = float(policy["min_total_frames"])
         total = float(agreement_summary.get("total_frames") or 0)
-        _check("min_total_frames", total >= threshold, f"{total:.0f} >= {threshold:.0f}")
+        _check(
+            "min_total_frames", total >= threshold, f"{total:.0f} >= {threshold:.0f}"
+        )
 
     if "min_map50_delta" in policy:
         threshold = float(policy["min_map50_delta"])
@@ -176,12 +181,18 @@ def evaluate_promotion_gate(
     if "max_false_positive_rate" in policy:
         threshold = float(policy["max_false_positive_rate"])
         fp = float(shadow_metrics.get("fp_rate") or 0)
-        _check("max_false_positive_rate", fp <= threshold, f"{fp:.3f} <= {threshold:.3f}")
+        _check(
+            "max_false_positive_rate", fp <= threshold, f"{fp:.3f} <= {threshold:.3f}"
+        )
 
     if "min_agreement_iou" in policy:
         threshold = float(policy["min_agreement_iou"])
         avg_iou = float(agreement_summary.get("average_iou") or 0)
-        _check("min_agreement_iou", avg_iou >= threshold, f"{avg_iou:.3f} >= {threshold:.3f}")
+        _check(
+            "min_agreement_iou",
+            avg_iou >= threshold,
+            f"{avg_iou:.3f} >= {threshold:.3f}",
+        )
 
     return passed, reasons
 

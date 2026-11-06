@@ -18,7 +18,7 @@ def test_bbox_overlay_enabled_default_and_explicit():
 def test_stream_jpeg_quality_default_clamp_and_invalid():
     assert pr._stream_jpeg_quality({}) == 72
     assert pr._stream_jpeg_quality({"stream_jpeg_quality": 80}) == 80
-    assert pr._stream_jpeg_quality({"stream_jpeg_quality": 10}) == 50   # clamp low
+    assert pr._stream_jpeg_quality({"stream_jpeg_quality": 10}) == 50  # clamp low
     assert pr._stream_jpeg_quality({"stream_jpeg_quality": 999}) == 95  # clamp high
     assert pr._stream_jpeg_quality({"stream_jpeg_quality": "bad"}) == 72  # invalid
 
@@ -29,7 +29,10 @@ def test_event_media_flags():
     assert pr._event_media_flags(
         {"event_media": {"record_snapshot": False, "record_clip": True}}
     ) == (False, True)
-    assert pr._event_media_flags({"event_media": {"record_clip": False}}) == (True, False)
+    assert pr._event_media_flags({"event_media": {"record_clip": False}}) == (
+        True,
+        False,
+    )
 
 
 def test_motion_gate_skips_only_on_low_motion_when_enabled():

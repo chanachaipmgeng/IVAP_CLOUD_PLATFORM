@@ -11,7 +11,6 @@ from app.services.media_storage import (
     get_media_storage,
 )
 
-
 # ── local backend ──
 
 
@@ -106,14 +105,19 @@ def test_parse_and_delete_stored(monkeypatch, tmp_path):
     monkeypatch.setenv("COMPANY_LOGO_DIR", str(tmp_path))
     store = LocalMediaStorage()
     store.save("company_logos", "gone.png", b"x")
-    assert parse_stored_media_url("/company-logos/gone.png") == ("company_logos", "gone.png")
+    assert parse_stored_media_url("/company-logos/gone.png") == (
+        "company_logos",
+        "gone.png",
+    )
     assert delete_stored_media("/company-logos/gone.png") is True
     assert not (tmp_path / "gone.png").exists()
 
 
 def test_s3_public_url_is_presigned(s3_env, monkeypatch):
     client = MagicMock()
-    client.generate_presigned_url.return_value = "https://minio/ivap-media/media/clips/c1.mp4?sig=..."
+    client.generate_presigned_url.return_value = (
+        "https://minio/ivap-media/media/clips/c1.mp4?sig=..."
+    )
     store = S3MediaStorage()
     monkeypatch.setattr(store, "_client", lambda: client)
 
@@ -122,7 +126,10 @@ def test_s3_public_url_is_presigned(s3_env, monkeypatch):
     assert url.startswith("https://")
     params = client.generate_presigned_url.call_args
     assert params.args[0] == "get_object"
-    assert params.kwargs["Params"] == {"Bucket": "ivap-media", "Key": "media/clips/c1.mp4"}
+    assert params.kwargs["Params"] == {
+        "Bucket": "ivap-media",
+        "Key": "media/clips/c1.mp4",
+    }
     assert params.kwargs["ExpiresIn"] == 900
 
 

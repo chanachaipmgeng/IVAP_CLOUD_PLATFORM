@@ -1,11 +1,16 @@
 import uuid
 from datetime import datetime
+from typing import TYPE_CHECKING
 
 from sqlalchemy import Boolean, Computed, DateTime, ForeignKey, String, Text
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, TimestampMixin, UUIDPrimaryKeyMixin
+
+if TYPE_CHECKING:
+    from app.models.tenant import Company
+    from app.models.vision import Pipeline
 
 
 class Event(UUIDPrimaryKeyMixin, TimestampMixin, Base):
@@ -41,7 +46,11 @@ class Event(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     clip_url: Mapped[str | None] = mapped_column(Text, nullable=True)
     confidence: Mapped[float | None] = mapped_column(nullable=True)
     status: Mapped[str] = mapped_column(
-        String(20), nullable=False, default="pending", server_default="pending", index=True
+        String(20),
+        nullable=False,
+        default="pending",
+        server_default="pending",
+        index=True,
     )
     handled_by: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
@@ -59,7 +68,9 @@ class Event(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         ForeignKey("ai_model_versions.id", ondelete="SET NULL"),
         nullable=True,
     )
-    dedup_key: Mapped[str | None] = mapped_column(String(128), nullable=True, index=True)
+    dedup_key: Mapped[str | None] = mapped_column(
+        String(128), nullable=True, index=True
+    )
     severity: Mapped[str] = mapped_column(
         String(20), nullable=False, default="info", server_default="info"
     )
@@ -72,5 +83,5 @@ class Event(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         DateTime(timezone=True), nullable=True
     )
 
-    pipeline: Mapped["Pipeline"] = relationship(back_populates="events")  # noqa: F821
-    company: Mapped["Company"] = relationship(back_populates="events")  # noqa: F821
+    pipeline: Mapped["Pipeline"] = relationship(back_populates="events")
+    company: Mapped["Company"] = relationship(back_populates="events")

@@ -1,6 +1,9 @@
 import os
+
 from pydantic import BaseModel
+
 from app.core.platform_models import PLATFORM_MODEL_CATALOG
+
 
 class PlatformModelHealthItem(BaseModel):
     catalog_key: str
@@ -8,9 +11,11 @@ class PlatformModelHealthItem(BaseModel):
     file_path: str
     exists: bool
 
+
 class PlatformModelHealthSummary(BaseModel):
     all_healthy: bool
     models: list[PlatformModelHealthItem]
+
 
 def check_platform_models_health() -> PlatformModelHealthSummary:
     """Check if the physical weight files for platform starter models exist on disk."""
@@ -27,11 +32,13 @@ def check_platform_models_health() -> PlatformModelHealthSummary:
         if not exists:
             all_healthy = False
 
-        items.append(PlatformModelHealthItem(
-            catalog_key=model_def["key"],
-            name=model_def["name"],
-            file_path=path or "",
-            exists=exists
-        ))
+        items.append(
+            PlatformModelHealthItem(
+                catalog_key=model_def["key"],
+                name=model_def["name"],
+                file_path=path or "",
+                exists=exists,
+            )
+        )
 
     return PlatformModelHealthSummary(all_healthy=all_healthy, models=items)

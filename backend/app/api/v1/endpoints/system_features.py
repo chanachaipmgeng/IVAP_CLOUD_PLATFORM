@@ -181,7 +181,9 @@ def build_system_features() -> SystemFeaturesResponse:
         rbac_auth=_env_truthy("ENABLE_RBAC_AUTH", "1"),
         access_token_expire_minutes=max(1, cfg.ACCESS_TOKEN_EXPIRE_MINUTES),
         refresh_token_enabled=_env_truthy("ENABLE_REFRESH_TOKEN", "1"),
-        default_session_idle_timeout_minutes=max(5, min(480, cfg.SESSION_IDLE_TIMEOUT_MINUTES)),
+        default_session_idle_timeout_minutes=max(
+            5, min(480, cfg.SESSION_IDLE_TIMEOUT_MINUTES)
+        ),
         default_session_idle_warning_lead_minutes=max(
             1, min(60, cfg.SESSION_IDLE_WARNING_LEAD_MINUTES)
         ),

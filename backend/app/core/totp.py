@@ -28,7 +28,9 @@ def _hotp(secret: str, counter: int) -> str:
     key = base64.b32decode(padded)
     digest = hmac.new(key, struct.pack(">Q", counter), hashlib.sha1).digest()
     offset = digest[-1] & 0x0F
-    code = (struct.unpack(">I", digest[offset : offset + 4])[0] & 0x7FFFFFFF) % (10**_DIGITS)
+    code = (struct.unpack(">I", digest[offset : offset + 4])[0] & 0x7FFFFFFF) % (
+        10**_DIGITS
+    )
     return str(code).zfill(_DIGITS)
 
 

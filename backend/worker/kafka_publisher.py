@@ -17,12 +17,13 @@ import logging
 import os
 from typing import Any
 
-
 logger = logging.getLogger(__name__)
 
 
 TOPIC_EVENTS = os.environ.get("KAFKA_TOPIC_EVENTS", "ai_vision.events")
-TOPIC_PIPELINE_STATUS = os.environ.get("KAFKA_TOPIC_PIPELINE_STATUS", "ai_vision.pipeline_status")
+TOPIC_PIPELINE_STATUS = os.environ.get(
+    "KAFKA_TOPIC_PIPELINE_STATUS", "ai_vision.pipeline_status"
+)
 
 
 def is_enabled() -> bool:
@@ -45,12 +46,18 @@ async def _get_producer() -> Any:
         try:
             from aiokafka import AIOKafkaProducer  # type: ignore
         except Exception as e:
-            logger.warning("aiokafka not installed: %s — disable worker Kafka publisher", e)
+            logger.warning(
+                "aiokafka not installed: %s — disable worker Kafka publisher", e
+            )
             return None
         try:
             p = AIOKafkaProducer(
-                bootstrap_servers=os.environ.get("KAFKA_BOOTSTRAP_SERVERS", "kafka:9092"),
-                value_serializer=lambda v: v if isinstance(v, bytes) else json.dumps(v).encode("utf-8"),
+                bootstrap_servers=os.environ.get(
+                    "KAFKA_BOOTSTRAP_SERVERS", "kafka:9092"
+                ),
+                value_serializer=lambda v: (
+                    v if isinstance(v, bytes) else json.dumps(v).encode("utf-8")
+                ),
                 acks="1",  # low-latency; Redis path ยังเป็น durable backup
                 linger_ms=20,
             )

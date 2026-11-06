@@ -12,6 +12,7 @@ from app.core.exceptions import (
     ConflictException,
     ForbiddenException,
     NotFoundException,
+    ServiceUnavailableException,
     UnauthorizedException,
 )
 from app.core.security import (
@@ -25,9 +26,14 @@ from app.models.governance import Role, UserRoleAssignment
 from app.models.tenant import Company
 from app.models.user import User, UserRole
 from app.schemas.user_schema import Token, UserCreate, UserEmployeeProfile, UserUpdate
-from app.services import audit_service, current_user_cache, rbac_service, token_revocation_service
-from app.services.session_policy_service import refresh_token_enabled
+from app.services import (
+    audit_service,
+    current_user_cache,
+    rbac_service,
+    token_revocation_service,
+)
 from app.services.media_storage import delete_stored_media, get_media_storage
+from app.services.session_policy_service import refresh_token_enabled
 
 logger = logging.getLogger(__name__)
 
@@ -38,8 +44,13 @@ _ALLOWED_AVATAR_EXT = (".jpg", ".jpeg", ".png", ".webp")
 def _unlink_avatar_file(avatar_url: str | None) -> None:
     delete_stored_media(avatar_url)
 
+
 def _merge_employee_profile(user: User, profile: UserEmployeeProfile | dict) -> None:
-    data = profile.model_dump(exclude_unset=True) if isinstance(profile, UserEmployeeProfile) else profile
+    data = (
+        profile.model_dump(exclude_unset=True)
+        if isinstance(profile, UserEmployeeProfile)
+        else profile
+    )
     prefs = dict(user.ui_preferences or {})
     ep = dict(prefs.get("employee_profile") or {})
     for key, value in data.items():
@@ -56,11 +67,15 @@ def _apply_profile_on_create(user: User, profile: UserEmployeeProfile | None) ->
         _merge_employee_profile(user, profile)
 
 
-async def create_user(db: AsyncSession, data: UserCreate, current_user: User | None = None) -> User:
+async def create_user(
+    db: AsyncSession, data: UserCreate, current_user: User | None = None
+) -> User:
     if data.role == UserRole.SUPERADMIN and (
         current_user is None or not rbac_service.is_platform_superadmin(current_user)
     ):
-        raise ForbiddenException(detail="Only superadmin can create superadmin accounts")
+        raise ForbiddenException(
+            detail="Only superadmin can create superadmin accounts"
+        )
 
     if data.company_id:
         existing = await db.execute(
@@ -157,7 +172,9 @@ _LOGIN_FAIL_KEY = "ivap:auth:login_fail:{email}"
 _LOGIN_LOCK_KEY = "ivap:auth:login_lock:{email}"
 
 
-async def _record_failed_login(db: AsyncSession, email_key: str, redis, request) -> None:
+async def _record_failed_login(
+    db: AsyncSession, email_key: str, redis, request
+) -> None:
     """Count a failed attempt; lock the account once the threshold is hit."""
     from app.core.config import get_settings
 
@@ -319,7 +336,9 @@ async def refresh_access_token(
     except (ValueError, KeyError) as exc:
         raise UnauthorizedException(detail="Invalid refresh token") from exc
 
-    if redis is not None and await token_revocation_service.is_token_revoked(redis, payload):
+    if redis is not None and await token_revocation_service.is_token_revoked(
+        redis, payload
+    ):
         # A rotated (single-use) refresh token came back — classic replay/theft
         # signal. Kill every session for this user and leave an audit trail.
         await token_revocation_service.revoke_all_for_user(redis, user_id)
@@ -343,7 +362,9 @@ async def refresh_access_token(
     return await issue_auth_tokens(db, user)
 
 
-async def get_user_by_id(db: AsyncSession, user_id: UUID, company_id: UUID | None = None) -> User:
+async def get_user_by_id(
+    db: AsyncSession, user_id: UUID, company_id: UUID | None = None
+) -> User:
     query = select(User).where(User.id == user_id)
     if company_id:
         query = query.where(User.company_id == company_id)
@@ -371,9 +392,7 @@ async def get_users_by_company(
 
     wf = and_(*filters)
 
-    count_result = await db.execute(
-        select(func.count()).select_from(User).where(wf)
-    )
+    count_result = await db.execute(select(func.count()).select_from(User).where(wf))
     total = count_result.scalar_one()
 
     result = await db.execute(
@@ -454,7 +473,9 @@ async def update_user(
 ) -> User:
     user = await get_user_by_id(db, user_id)
 
-    if await rbac_service.user_has_any_role(db, current_user, UserRole.COMPANY_ADMIN.value):
+    if await rbac_service.user_has_any_role(
+        db, current_user, UserRole.COMPANY_ADMIN.value
+    ):
         if user.company_id != current_user.company_id:
             raise ForbiddenException(detail="Cannot update users from another company")
         if data.role == UserRole.SUPERADMIN:
@@ -489,9 +510,13 @@ async def soft_delete_user(
     if user.id == current_user.id:
         raise ForbiddenException(detail="Cannot deactivate your own account")
 
-    if await rbac_service.user_has_any_role(db, current_user, UserRole.COMPANY_ADMIN.value):
+    if await rbac_service.user_has_any_role(
+        db, current_user, UserRole.COMPANY_ADMIN.value
+    ):
         if user.company_id != current_user.company_id:
-            raise ForbiddenException(detail="Cannot deactivate users from another company")
+            raise ForbiddenException(
+                detail="Cannot deactivate users from another company"
+            )
 
     user.is_active = False
     await db.flush()
@@ -517,32 +542,38 @@ async def upload_face_embedding(
     current_user: User,
     redis,
 ) -> User | FaceEnrollQueued:
-    from fastapi import HTTPException
-
-    from app.core.exceptions import BadRequestException
-    from app.services.embedding_service import extract_embedding, insightface_runtime_available
+    from app.services.embedding_service import (
+        extract_embedding,
+        insightface_runtime_available,
+    )
     from app.services.face_enroll_queue import enqueue_face_enroll_job
 
     user = await get_user_by_id(db, user_id)
 
-    if await rbac_service.user_has_any_role(db, current_user, UserRole.COMPANY_ADMIN.value):
+    if await rbac_service.user_has_any_role(
+        db, current_user, UserRole.COMPANY_ADMIN.value
+    ):
         if user.company_id != current_user.company_id:
             raise ForbiddenException(detail="Cannot update users from another company")
 
-    always_queue = os.environ.get("FACE_ENROLL_ALWAYS_QUEUE", "").lower() in ("1", "true", "yes")
+    always_queue = os.environ.get("FACE_ENROLL_ALWAYS_QUEUE", "").lower() in (
+        "1",
+        "true",
+        "yes",
+    )
     if always_queue:
         if redis is None:
-            raise HTTPException(
-                status_code=503,
+            raise ServiceUnavailableException(
                 detail="Redis is not available; cannot queue face enrollment.",
             )
         try:
-            job_id = await enqueue_face_enroll_job(redis, user.id, user.company_id, image_bytes)
+            job_id = await enqueue_face_enroll_job(
+                redis, user.id, user.company_id, image_bytes
+            )
         except ValueError as e:
             raise BadRequestException(detail=str(e)) from e
         except PermissionError as e:
-            raise HTTPException(
-                status_code=503,
+            raise ServiceUnavailableException(
                 detail=(
                     "Cannot write face enrollment staging files under snapshots. "
                     "Rebuild the API image (entrypoint fixes volume permissions) or fix ownership of "
@@ -566,18 +597,18 @@ async def upload_face_embedding(
         return user
 
     if redis is None:
-        raise HTTPException(
-            status_code=503,
+        raise ServiceUnavailableException(
             detail="Redis is not available; cannot queue face enrollment.",
         )
 
     try:
-        job_id = await enqueue_face_enroll_job(redis, user.id, user.company_id, image_bytes)
+        job_id = await enqueue_face_enroll_job(
+            redis, user.id, user.company_id, image_bytes
+        )
     except ValueError as e:
         raise BadRequestException(detail=str(e)) from e
     except PermissionError as e:
-        raise HTTPException(
-            status_code=503,
+        raise ServiceUnavailableException(
             detail=(
                 "Cannot write face enrollment staging files under snapshots. "
                 "Rebuild the API image (entrypoint fixes volume permissions) or fix ownership of "
@@ -598,7 +629,9 @@ async def clear_face_embedding(
     """Remove stored face embedding (opt-out from face recognition for this user)."""
     user = await get_user_by_id(db, user_id)
 
-    if await rbac_service.user_has_any_role(db, current_user, UserRole.COMPANY_ADMIN.value):
+    if await rbac_service.user_has_any_role(
+        db, current_user, UserRole.COMPANY_ADMIN.value
+    ):
         if user.company_id != current_user.company_id:
             raise ForbiddenException(detail="Cannot update users from another company")
 
@@ -607,6 +640,7 @@ async def clear_face_embedding(
     await db.refresh(user)
     await current_user_cache.invalidate_cached_user(redis, user.id)
     return user
+
 
 async def change_password(
     db: AsyncSession,
@@ -638,11 +672,11 @@ async def upload_user_avatar(
     current_user: User,
     redis=None,
 ) -> User:
-    from fastapi import HTTPException
-
     user = await get_user_by_id(db, user_id)
 
-    if await rbac_service.user_has_any_role(db, current_user, UserRole.COMPANY_ADMIN.value):
+    if await rbac_service.user_has_any_role(
+        db, current_user, UserRole.COMPANY_ADMIN.value
+    ):
         if user.company_id != current_user.company_id:
             raise ForbiddenException(detail="Cannot update users from another company")
 
@@ -659,10 +693,11 @@ async def upload_user_avatar(
 
     fname = f"{user_id}_{uuid_mod.uuid4().hex[:10]}{ext or '.jpg'}"
     try:
-        prefs["avatar_url"] = get_media_storage().save("user_avatars", fname, file_content)
+        prefs["avatar_url"] = get_media_storage().save(
+            "user_avatars", fname, file_content
+        )
     except PermissionError as e:
-        raise HTTPException(
-            status_code=503,
+        raise ServiceUnavailableException(
             detail=(
                 "Cannot write user avatar files under user_avatars. "
                 "Fix ownership of /app/user_avatars for the API process."
@@ -684,7 +719,9 @@ async def delete_user_avatar(
 ) -> User:
     user = await get_user_by_id(db, user_id)
 
-    if await rbac_service.user_has_any_role(db, current_user, UserRole.COMPANY_ADMIN.value):
+    if await rbac_service.user_has_any_role(
+        db, current_user, UserRole.COMPANY_ADMIN.value
+    ):
         if user.company_id != current_user.company_id:
             raise ForbiddenException(detail="Cannot update users from another company")
 
@@ -722,4 +759,3 @@ async def enrich_user_responses(db: AsyncSession, users: list[User]):
         )
         for user in users
     ]
-

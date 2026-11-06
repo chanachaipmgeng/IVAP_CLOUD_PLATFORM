@@ -1,0 +1,71 @@
+# Local git hooks. Install once with:
+#   pip install pre-commit && pre-commit install
+# Run on the whole tree with:
+#   pre-commit run --all-files
+#
+# Rule selection for ruff lives in backend/pyproject.toml — this file only
+# wires the tools up; it does not change what they check.
+minimum_pre_commit_version: "3.5.0"
+
+default_install_hook_types: [pre-commit]
+
+exclude: |
+  (?x)^(
+    legacy/.*|
+    cityguard/.*|
+    frontend/package-lock\.json|
+    frontend/apps/frontend/src/assets/i18n/.*\.json|
+    docs/.*\.html|
+    docs/.*/screenshots/.*|
+    .*\.min\.(js|css)
+  )$
+
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: check-added-large-files
+        args: ["--maxkb=1024"]
+      - id: detect-private-key
+      - id: end-of-file-fixer
+      - id: trailing-whitespace
+        args: ["--markdown-linebreak-ext=md"]
+      - id: check-merge-conflict
+      - id: check-yaml
+        # Helm templates are not plain YAML; compose files use anchors that
+        # check-yaml handles fine.
+        exclude: ^deploy/helm/.*/templates/
+      - id: check-json
+        exclude: ^(frontend/tsconfig.*\.json|frontend/.*/tsconfig.*\.json|\.vscode/.*)$
+
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.9.10
+    hooks:
+      - id: ruff
+        name: ruff (backend)
+        files: ^backend/
+        args: ["--config", "backend/pyproject.toml", "--fix", "--exit-non-zero-on-fix"]
+      - id: ruff-format
+        name: ruff-format (backend)
+        files: ^backend/
+        args: ["--config", "backend/pyproject.toml"]
+
+  - repo: https://github.com/pre-commit/mirrors-prettier
+    rev: v3.1.0
+    hooks:
+      - id: prettier
+        name: prettier (frontend)
+        files: ^frontend/.*\.(ts|html|scss|css|mjs|cjs|js|json|md)$
+        exclude: ^frontend/(node_modules|dist|\.nx|\.angular)/
+        # Reuse the project's prettier settings from frontend/package.json.
+        args: ["--config", "frontend/package.json", "--ignore-path", "frontend/.prettierignore"]
+        additional_dependencies:
+          - prettier@3.6.2
+
+  # Builds from source on first run — needs a Go toolchain on PATH.
+  # CI runs the same scanner via gitleaks-action, so skipping this hook
+  # locally (SKIP=gitleaks git commit ...) only delays the finding.
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.21.2
+    hooks:
+      - id: gitleaks

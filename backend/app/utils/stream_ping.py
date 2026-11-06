@@ -44,12 +44,10 @@ def _basic_auth_header(parsed) -> str:
     return f"Authorization: Basic {token}\r\n"
 
 
-async def _read_rtsp_status(
-    reader: asyncio.StreamReader, timeout: float
-) -> int | None:
+async def _read_rtsp_status(reader: asyncio.StreamReader, timeout: float) -> int | None:
     try:
         line = await asyncio.wait_for(reader.readline(), timeout=timeout)
-    except asyncio.TimeoutError:
+    except TimeoutError:
         return None
     if not line:
         return None
@@ -67,7 +65,7 @@ async def _close_writer(writer: asyncio.StreamWriter) -> None:
     writer.close()
     try:
         await asyncio.wait_for(writer.wait_closed(), timeout=1.0)
-    except (OSError, asyncio.TimeoutError):
+    except (TimeoutError, OSError):
         pass
 
 
@@ -81,7 +79,7 @@ async def _check_rtsp(
             asyncio.open_connection(host, port),
             timeout=timeout,
         )
-    except (OSError, asyncio.TimeoutError):
+    except (TimeoutError, OSError):
         return False, None, "tcp_failed"
 
     tcp_ms = round((time.monotonic() - t0) * 1000, 1)
@@ -126,15 +124,12 @@ async def _check_http(
             asyncio.open_connection(host, port),
             timeout=timeout,
         )
-    except (OSError, asyncio.TimeoutError):
+    except (TimeoutError, OSError):
         return False, None, "tcp_failed"
 
     host_header = host if port in (80, 443) else f"{host}:{port}"
     req = (
-        f"HEAD {path} HTTP/1.1\r\n"
-        f"Host: {host_header}\r\n"
-        f"Connection: close\r\n"
-        f"\r\n"
+        f"HEAD {path} HTTP/1.1\r\nHost: {host_header}\r\nConnection: close\r\n\r\n"
     ).encode()
     try:
         writer.write(req)
@@ -145,7 +140,7 @@ async def _check_http(
         text = line.decode(errors="ignore")
         ok = any(code in text for code in (" 200 ", " 401 ", " 403 "))
         return ok, latency_ms, None if ok else "http_error"
-    except (OSError, asyncio.TimeoutError):
+    except (TimeoutError, OSError):
         return False, None, "http_failed"
     finally:
         await _close_writer(writer)
@@ -160,19 +155,39 @@ async def check_stream_reachability(
     """Return ``{online, latency_ms, error?, check?}`` for a camera stream URL."""
     url = (url or "").strip()
     if not url:
-        return {"online": False, "latency_ms": None, "error": "invalid_url", "check": "none"}
+        return {
+            "online": False,
+            "latency_ms": None,
+            "error": "invalid_url",
+            "check": "none",
+        }
 
     host, port, scheme = _parse_endpoint(url, protocol)
     if not host:
-        return {"online": False, "latency_ms": None, "error": "invalid_url", "check": "none"}
+        return {
+            "online": False,
+            "latency_ms": None,
+            "error": "invalid_url",
+            "check": "none",
+        }
 
     proto = (protocol or scheme or "rtsp").lower()
     if proto in ("browser", "file"):
-        return {"online": False, "latency_ms": None, "error": "not_pingable", "check": "none"}
+        return {
+            "online": False,
+            "latency_ms": None,
+            "error": "not_pingable",
+            "check": "none",
+        }
 
     if scheme in ("rtsp", "rtsps") or proto == "rtsp":
         online, latency_ms, err = await _check_rtsp(url, host, port, timeout)
-        return {"online": online, "latency_ms": latency_ms, "error": err, "check": "rtsp_describe"}
+        return {
+            "online": online,
+            "latency_ms": latency_ms,
+            "error": err,
+            "check": "rtsp_describe",
+        }
 
     if scheme in ("http", "https") or proto == "http":
         online, latency_ms, err = await _check_http(url, host, port, timeout)
@@ -192,5 +207,10 @@ async def check_stream_reachability(
         latency_ms = round((time.monotonic() - t0) * 1000, 1)
         await _close_writer(writer)
         return {"online": True, "latency_ms": latency_ms, "check": "tcp"}
-    except (OSError, asyncio.TimeoutError):
-        return {"online": False, "latency_ms": None, "error": "tcp_failed", "check": "tcp"}
+    except (TimeoutError, OSError):
+        return {
+            "online": False,
+            "latency_ms": None,
+            "error": "tcp_failed",
+            "check": "tcp",
+        }

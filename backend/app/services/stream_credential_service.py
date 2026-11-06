@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from uuid import UUID, uuid4
 
 from sqlalchemy import select
@@ -37,7 +37,7 @@ async def upsert_stream_credentials(
     blob = encrypt_credentials(
         {"username": username or "", "password": password or ""},
     )
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     result = await db.execute(
         select(StreamCredential).where(StreamCredential.camera_id == camera.id)
     )

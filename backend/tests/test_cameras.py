@@ -1,12 +1,14 @@
+from datetime import UTC
+from uuid import UUID, uuid4
+
 import pytest
 from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
-from uuid import UUID, uuid4
 
 from app.main import app
+from app.models.tenant import Company
 from app.models.user import User, UserRole
 from app.models.vision import Camera
-from app.models.tenant import Company
 from app.services.camera_service import restore_browser_feed_meta_if_missing
 from app.services.redis_service import RedisService, browser_feed_meta_key
 from app.utils.browser_feed import format_browser_stream_url
@@ -14,9 +16,7 @@ from tests.conftest import get_auth_headers
 
 
 @pytest.mark.asyncio
-async def test_create_camera(
-    client: AsyncClient, superadmin_user: User, test_company
-):
+async def test_create_camera(client: AsyncClient, superadmin_user: User, test_company):
     headers = get_auth_headers(superadmin_user)
     response = await client.post(
         "/api/v1/cameras",
@@ -36,9 +36,7 @@ async def test_create_camera(
 
 
 @pytest.mark.asyncio
-async def test_list_cameras(
-    client: AsyncClient, superadmin_user: User, test_company
-):
+async def test_list_cameras(client: AsyncClient, superadmin_user: User, test_company):
     headers = get_auth_headers(superadmin_user)
 
     await client.post(
@@ -449,7 +447,7 @@ async def test_get_camera_recordings_pagination_and_page_cache(
     test_company,
     db_session: AsyncSession,
 ):
-    from datetime import datetime, timedelta, timezone
+    from datetime import datetime, timedelta
     from uuid import UUID
 
     from sqlalchemy import update
@@ -471,7 +469,7 @@ async def test_get_camera_recordings_pagination_and_page_cache(
     cid = create.json()["id"]
     date_str = "2024-06-15"
     cam_id = UUID(cid)
-    base_dt = datetime(2024, 6, 15, 0, 0, 0, tzinfo=timezone.utc)
+    base_dt = datetime(2024, 6, 15, 0, 0, 0, tzinfo=UTC)
     for i, name in enumerate(("00_00_01.mp4", "00_00_02.mp4", "00_00_03.mp4")):
         rec = VideoRecording(
             camera_id=cam_id,
@@ -536,7 +534,7 @@ async def test_get_camera_recordings_db_index_ignores_filesystem(
     db_session: AsyncSession,
 ):
     """Playback ดึงจาก ``video_recordings`` เท่านั้น — ไฟล์บนดิสก์ที่ไม่มีแถวในดัชนีไม่นับ."""
-    from datetime import datetime, timezone
+    from datetime import datetime
     from uuid import UUID
 
     from sqlalchemy import update
@@ -562,7 +560,7 @@ async def test_get_camera_recordings_db_index_ignores_filesystem(
     (day_dir / "12_00_00.mp4").write_bytes(b"disk-only")
 
     cam_id = UUID(cid)
-    rec_time = datetime(2024, 6, 15, 14, 30, 0, tzinfo=timezone.utc)
+    rec_time = datetime(2024, 6, 15, 14, 30, 0, tzinfo=UTC)
     rec = VideoRecording(
         camera_id=cam_id,
         company_id=test_company.id,
@@ -574,7 +572,9 @@ async def test_get_camera_recordings_db_index_ignores_filesystem(
     db_session.add(rec)
     await db_session.commit()
     await db_session.execute(
-        update(VideoRecording).where(VideoRecording.id == rec.id).values(created_at=rec_time)
+        update(VideoRecording)
+        .where(VideoRecording.id == rec.id)
+        .values(created_at=rec_time)
     )
     await db_session.commit()
 

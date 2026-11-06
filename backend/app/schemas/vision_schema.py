@@ -11,6 +11,7 @@ _PROTOCOL_PATTERN = r"^(rtsp|rtmp|http|gb28181|file|browser)$"
 
 # ── Company ──
 
+
 class CompanyCreate(BaseModel):
     name: str = Field(min_length=1, max_length=255)
     slug: str = Field(min_length=1, max_length=100, pattern=r"^[a-z0-9\-]+$")
@@ -112,6 +113,7 @@ class CompanyCloneRequest(BaseModel):
 
 # ── Location ──
 
+
 class LocationCreate(BaseModel):
     name: str = Field(min_length=1, max_length=255)
     address: str | None = None
@@ -145,6 +147,7 @@ class LocationResponse(BaseModel):
 
 
 # ── Camera ──
+
 
 class CameraCreate(BaseModel):
     name: str = Field(min_length=1, max_length=255)
@@ -191,9 +194,15 @@ class CameraUpdate(BaseModel):
 
     @model_validator(mode="after")
     def _validate_browser_stream_url(self) -> Self:
-        if self.protocol == "browser" and self.stream_url is not None and self.stream_url.strip():
+        if (
+            self.protocol == "browser"
+            and self.stream_url is not None
+            and self.stream_url.strip()
+        ):
             if parse_browser_feed_id(self.stream_url.strip()) is None:
-                raise ValueError("stream_url must be browser://<uuid> for protocol browser")
+                raise ValueError(
+                    "stream_url must be browser://<uuid> for protocol browser"
+                )
         if self.protocol is not None and self.protocol != "browser":
             if self.stream_url is not None and not self.stream_url.strip():
                 raise ValueError("stream_url cannot be empty for this protocol")
@@ -265,12 +274,14 @@ class CameraResponse(BaseModel):
 
 class CameraListResponse(BaseModel):
     """Paginated camera list — items + total count for frontend pagination."""
+
     items: list[CameraResponse]
     total: int
 
 
 class RecordingChunk(BaseModel):
     """Represents a single recorded video chunk for a camera on a specific date."""
+
     filename: str
     path: str
     start_time: str
@@ -286,11 +297,13 @@ class RecordingChunk(BaseModel):
 
 class RecordingListResponse(BaseModel):
     """Paginated list for playback UI."""
+
     items: list[RecordingChunk]
     total: int
 
 
 # ── AI Model ──
+
 
 def _normalize_model_weight_path(p: str | None) -> str | None:
     """
@@ -317,7 +330,7 @@ class AIModelCreate(BaseModel):
 
     @field_validator("company_id", mode="before")
     @classmethod
-    def _coerce_empty_company_id(cls, v) -> None | str | UUID:  # noqa: ANN001
+    def _coerce_empty_company_id(cls, v: Any) -> Any:
         if v is None or (isinstance(v, str) and v.strip() == ""):
             return None
         return v
@@ -511,6 +524,7 @@ class PipelineListSummary(BaseModel):
 
 class PipelineListResponse(BaseModel):
     """Paginated pipeline list — items + total count for frontend pagination."""
+
     items: list[PipelineResponse]
     total: int
     summary: PipelineListSummary = Field(default_factory=PipelineListSummary)

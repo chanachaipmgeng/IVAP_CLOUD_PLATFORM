@@ -39,7 +39,9 @@ def _s3_client():
     kwargs: dict[str, str] = {}
     if s.MEDIA_S3_ENDPOINT.strip():
         kwargs["endpoint_url"] = s.MEDIA_S3_ENDPOINT.strip()
-    region = os.environ.get("AWS_REGION", os.environ.get("AWS_DEFAULT_REGION", "us-east-1"))
+    region = os.environ.get(
+        "AWS_REGION", os.environ.get("AWS_DEFAULT_REGION", "us-east-1")
+    )
     return boto3.client("s3", region_name=region, **kwargs)
 
 
@@ -55,7 +57,9 @@ def _iter_files(directory: str):
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--confirm", action="store_true", help="actually upload (default: dry-run)")
+    parser.add_argument(
+        "--confirm", action="store_true", help="actually upload (default: dry-run)"
+    )
     parser.add_argument("--category", help="limit to one category (default: all)")
     args = parser.parse_args()
 
@@ -67,7 +71,10 @@ def main() -> None:
     categories = [args.category] if args.category else list(CATEGORIES)
     for c in categories:
         if c not in CATEGORIES:
-            print(f"ERROR: unknown category {c!r} (known: {', '.join(CATEGORIES)})", file=sys.stderr)
+            print(
+                f"ERROR: unknown category {c!r} (known: {', '.join(CATEGORIES)})",
+                file=sys.stderr,
+            )
             sys.exit(2)
 
     client = _s3_client() if args.confirm else None
@@ -87,7 +94,9 @@ def main() -> None:
                 client.upload_file(path, bucket, key)
         grand_files += n
         grand_bytes += total
-        print(f"  {category:<16} {n:>6} files  {_fmt_bytes(total):>10}  -> s3://{bucket}/{StoredObject(category, '').s3_key.rstrip('/')}/")
+        print(
+            f"  {category:<16} {n:>6} files  {_fmt_bytes(total):>10}  -> s3://{bucket}/{StoredObject(category, '').s3_key.rstrip('/')}/"
+        )
 
     mode = "UPLOADED" if args.confirm else "DRY-RUN (nothing uploaded)"
     print(f"\nMode:  {mode}")

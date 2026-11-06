@@ -39,7 +39,9 @@ class DatasetVersion(Base, UUIDPrimaryKeyMixin):
     __tablename__ = "dataset_versions"
 
     dataset_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("datasets.id", ondelete="CASCADE"), nullable=False
+        UUID(as_uuid=True),
+        ForeignKey("datasets.id", ondelete="CASCADE"),
+        nullable=False,
     )
     version_label: Mapped[str] = mapped_column(String(80), nullable=False)
     storage_path: Mapped[str] = mapped_column(String(500), nullable=False)
@@ -72,7 +74,9 @@ class DatasetImage(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     __tablename__ = "dataset_images"
 
     dataset_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("datasets.id", ondelete="CASCADE"), nullable=False
+        UUID(as_uuid=True),
+        ForeignKey("datasets.id", ondelete="CASCADE"),
+        nullable=False,
     )
     file_path: Mapped[str] = mapped_column(String(500), nullable=False)
     label: Mapped[str | None] = mapped_column(String(200), nullable=True)
@@ -94,7 +98,9 @@ class TrainingJob(Base, UUIDPrimaryKeyMixin, TimestampMixin):
         ForeignKey("datasets.id", ondelete="SET NULL"),
         nullable=True,
     )
-    dataset_name_snapshot: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    dataset_name_snapshot: Mapped[str | None] = mapped_column(
+        String(200), nullable=True
+    )
     dataset_version_label_snapshot: Mapped[str | None] = mapped_column(
         String(80), nullable=True
     )

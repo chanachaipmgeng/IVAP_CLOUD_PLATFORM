@@ -19,12 +19,11 @@ from __future__ import annotations
 import asyncio
 import logging
 import os
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 
 from sqlalchemy import text
 
 from app.db.session import AsyncSessionLocal
-
 
 logger = logging.getLogger(__name__)
 
@@ -54,7 +53,7 @@ async def _ensure_monthly_partitions() -> int:
     คืนจำนวน partition ที่สร้างจริง (ใช้สำหรับ log/monitoring).
     """
     created = 0
-    today = datetime.now(timezone.utc).date()
+    today = datetime.now(UTC).date()
     cur = _month_start(today)
 
     async with AsyncSessionLocal() as db:
@@ -62,11 +61,13 @@ async def _ensure_monthly_partitions() -> int:
         if bind.dialect.name != "postgresql":
             return 0
         # ตรวจว่า events เป็น partitioned table จริง — ถ้า migration ยังไม่ run จะข้าม
-        check = await db.execute(text(
-            "SELECT 1 FROM pg_partitioned_table p "
-            "JOIN pg_class c ON c.oid = p.partrelid "
-            "WHERE c.relname = 'events'"
-        ))
+        check = await db.execute(
+            text(
+                "SELECT 1 FROM pg_partitioned_table p "
+                "JOIN pg_class c ON c.oid = p.partrelid "
+                "WHERE c.relname = 'events'"
+            )
+        )
         if check.scalar() is None:
             logger.debug("events is not partitioned — skip maintenance")
             return 0
@@ -78,9 +79,11 @@ async def _ensure_monthly_partitions() -> int:
             end = _next_month_start(start)
             name = _partition_name(start)
 
-            exists = (await db.execute(text(
-                "SELECT 1 FROM pg_class WHERE relname = :n"
-            ), {"n": name})).scalar()
+            exists = (
+                await db.execute(
+                    text("SELECT 1 FROM pg_class WHERE relname = :n"), {"n": name}
+                )
+            ).scalar()
             if exists is not None:
                 continue
 
@@ -99,7 +102,8 @@ async def _ensure_monthly_partitions() -> int:
 async def _maintenance_loop() -> None:
     logger.info(
         "events partition maintenance started (interval=%ds, lookahead=%dm)",
-        CHECK_INTERVAL_SECONDS, LOOKAHEAD_MONTHS,
+        CHECK_INTERVAL_SECONDS,
+        LOOKAHEAD_MONTHS,
     )
     while True:
         try:
@@ -118,8 +122,12 @@ async def _maintenance_loop() -> None:
 
 async def start_events_partition_maintenance() -> asyncio.Task:
     if os.environ.get("ENABLE_EVENTS_PARTITION_MAINTENANCE", "1") == "0":
+
         async def _noop() -> None:
-            while True:
-                await asyncio.sleep(3600)
-        return asyncio.create_task(_noop(), name="events-partition-maintenance-disabled")
+            # Park forever (cancellable) so the supervisor's task set stays stable.
+            await asyncio.Event().wait()
+
+        return asyncio.create_task(
+            _noop(), name="events-partition-maintenance-disabled"
+        )
     return asyncio.create_task(_maintenance_loop(), name="events-partition-maintenance")

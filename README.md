@@ -55,7 +55,7 @@
 | Inference Server | **NVIDIA Triton 25.02** (optional profile `triton`, `INFERENCE_BACKEND=triton`; Blackwell/RTX 50xx ต้อง ≥25.01) |
 | Streaming Gateway | **MediaMTX** — worker push annotated frames via `ffmpeg/h264_nvenc` (`ENABLE_MEDIAMTX_PUBLISH=1`) |
 | GPU         | NVIDIA CUDA 12.8 + cuDNN (nvidia/cuda base image)                 |
-| Security    | JWT (python-jose) + bcrypt + slowapi (Rate Limiting) |
+| Security    | JWT (PyJWT, `kid` key rotation) + bcrypt + slowapi (Rate Limiting) |
 | ORM         | SQLAlchemy 2.0 (Async + asyncpg)               |
 | Migration   | Alembic (Async) — head **`044_geo_coordinates`** (001–044; RLS `042`, MFA policy `043`, geo lat/lng `044`) |
 | Monitoring  | Prometheus + Grafana (docker-compose)          |
@@ -133,12 +133,20 @@ IVAP_CLOUD_PLATFORM/
 │   ├── requirements.txt              # API dependencies
 │   ├── requirements.worker.txt       # Worker local dependencies (torch, ultralytics, GPU)
 │   ├── requirements.worker.gpu.txt   # Worker Docker GPU deps (torch installed separately)
-│   └── requirements.worker.docker.txt # Worker Docker CPU deps (onnxruntime CPU)
+│   ├── requirements.worker.docker.txt # Worker Docker CPU deps (onnxruntime CPU)
+│   ├── .python-version               # Python 3.12 (pyenv/uv) — matches Dockerfiles + CI
+│   └── docker-compose.yml            # Backend-only dev stack (api+worker+pg+pgbouncer+redis) — see "Compose files" below
 │
 ├── docker-compose.yml                # Full-stack with GPU worker + healthchecks + env var secrets
+├── docker-compose.dev.yml            # Override: mount backend/tests + alembic into the api container
 ├── docker-compose.worker-cpu.yml     # Override: worker + training-worker CPU mode (no GPU needed)
+├── docker-compose.https.yml          # Override: LAN HTTPS via mkcert certs (browser getUserMedia)
+├── docker-compose.external-db.yml    # Override: use a managed/external PostgreSQL
 ├── .env.example                      # Environment variables template for production
+├── .pre-commit-config.yaml           # Local hooks: ruff, prettier, gitleaks, large-file/private-key checks
 ├── .github/workflows/ci.yml          # CI pipeline (lint, test, build)
+├── .github/CODEOWNERS                # Review ownership
+├── LICENSE · SECURITY.md · CONTRIBUTING.md · CHANGELOG.md
 ├── scripts/backup.sh                 # Database + media volume backup
 ├── scripts/restore.sh                # Restore from backup
 ```
@@ -147,6 +155,15 @@ IVAP_CLOUD_PLATFORM/
 > `cityguard/` static demo were removed from the active branches on 2026-11-07. They are frozen on the
 > [`archive/legacy-2026`](https://github.com/chanachaipmgeng/IVAP_CLOUD_PLATFORM/tree/archive/legacy-2026)
 > branch (see its `ARCHIVE.md`).
+
+### Compose files — which one to use
+
+| File | Run from | Use when |
+|------|----------|----------|
+| `docker-compose.yml` (+ overrides above) | repo root | **Default.** Full stack incl. frontend, monitoring, `db-init` (migrations + seed), the non-superuser `ivap_app` DB role that makes Row-Level Security effective, and optional profiles (`triton`, `media-s3`, …). |
+| `backend/docker-compose.yml` | `backend/` | Backend-only inner loop (API + GPU worker + Postgres/PgBouncer/Redis, source bind-mounted). No frontend, no monitoring, no `db-init`, and it connects as the Postgres **superuser** (`POSTGRES_USER`) rather than the `ivap_app` runtime role, so RLS is bypassed — fine for quick API/worker iteration, **not** for tenant-isolation testing. |
+
+Everything in the Quick Start sections below uses the root compose file.
 
 ## Quick Start (Docker - Recommended)
 
@@ -207,8 +224,8 @@ docker compose exec worker nvidia-smi
 
 ### Prerequisites
 
-- Node.js 20+ and npm
-- Python 3.12+
+- Node.js 20.x and npm ≥ 10 (`frontend/.nvmrc`; `engines` in `frontend/package.json` — Node 21+ is not supported by the pinned toolchain)
+- Python 3.12 (`backend/.python-version`)
 - Docker (for PostgreSQL + Redis only)
 
 ### 1. Start Database + Redis
@@ -495,6 +512,13 @@ Color accents by context: cyan (general), purple (admin/AI), green (active/succe
 | `ENABLE_EVENTS_PARTITION_MAINTENANCE` | Auto-create monthly partition | `1` (on) |
 | `ENABLE_HEATMAP_MV_REFRESH`    | Refresh MV `events_heatmap_daily` periodic | `1` (on) |
 
+## Contributing & security
+
+- [`CONTRIBUTING.md`](CONTRIBUTING.md) — dev setup, branch naming, Conventional Commits, PR checklist, how to run backend `pytest`/`ruff` and frontend lint/Vitest/Playwright.
+- [`SECURITY.md`](SECURITY.md) — how to report a vulnerability (private, not via public issues).
+- [`CHANGELOG.md`](CHANGELOG.md) — Keep a Changelog; add an **Unreleased** entry for user-visible changes.
+- [`.github/CODEOWNERS`](.github/CODEOWNERS) — review ownership; [`.pre-commit-config.yaml`](.pre-commit-config.yaml) — optional local hooks (`pip install pre-commit && pre-commit install`).
+
 ## License
 
-Proprietary -- All rights reserved.
+Proprietary -- Copyright (c) 2026 chanachaipmgeng / IVAP. All rights reserved. See [`LICENSE`](LICENSE). Third-party components keep their own licenses — notably Ultralytics YOLO is AGPL-3.0, which carries source-disclosure obligations for network use unless an Ultralytics Enterprise License is held.

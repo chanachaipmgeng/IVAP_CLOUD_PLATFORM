@@ -31,8 +31,9 @@ import importlib
 import logging
 import threading
 from abc import ABC, abstractmethod
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
-from typing import Any, Callable, ClassVar, Iterable
+from typing import Any, ClassVar
 
 import numpy as np
 
@@ -143,13 +144,17 @@ def register_adapter(
     def deco(cls: type[BaseInferenceAdapter]) -> type[BaseInferenceAdapter]:
         # Allow the decorator argument to be the source of truth.
         if model_types:
-            cls.supported_model_types = set(model_types) | set(cls.supported_model_types or set())
+            cls.supported_model_types = set(model_types) | set(
+                cls.supported_model_types or set()
+            )
         for t in cls.supported_model_types:
             existing = ADAPTERS.get(t)
             if existing is not None and existing is not cls:
                 logger.warning(
                     "Adapter for model_type=%s already registered (%s); replacing with %s",
-                    t, existing.__name__, cls.__name__,
+                    t,
+                    existing.__name__,
+                    cls.__name__,
                 )
             ADAPTERS[t] = cls
         # Promote the decorator-supplied descriptors onto the class so callers

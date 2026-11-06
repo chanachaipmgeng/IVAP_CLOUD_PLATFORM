@@ -5,9 +5,10 @@ Revises: 034_integration_phase4
 Create Date: 2026-06-01
 """
 
-from alembic import op
 import sqlalchemy as sa
 from sqlalchemy.dialects.postgresql import JSONB
+
+from alembic import op
 
 revision = "035_integration_transport"
 down_revision = "034_integration_phase4"

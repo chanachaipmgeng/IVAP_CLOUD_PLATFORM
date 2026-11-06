@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 import logging
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID
 
@@ -176,7 +176,9 @@ async def get_playground_status(redis: aioredis.Redis) -> PlaygroundStatusRespon
             text = val.decode() if isinstance(val, bytes) else val
             try:
                 payload = json.loads(text)
-                active_playground_jobs += int(payload.get("active_playground_jobs") or 0)
+                active_playground_jobs += int(
+                    payload.get("active_playground_jobs") or 0
+                )
             except json.JSONDecodeError:
                 continue
     except Exception:
@@ -296,7 +298,7 @@ async def finalize_playground_result(
     detections = out.get("detections") or []
     history_item = PlaygroundHistoryItem(
         job_id=job_id,
-        created_at=datetime.now(timezone.utc),
+        created_at=datetime.now(UTC),
         algorithm_code=algorithm_code,
         source_kind=source_kind,
         detection_count=len(detections),

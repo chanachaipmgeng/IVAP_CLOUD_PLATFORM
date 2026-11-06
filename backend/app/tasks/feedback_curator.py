@@ -7,13 +7,14 @@ verdict=``false_positive`` ของ 7 วันล่าสุด แล้ว�
 
 เปิด/ปิดด้วย env ``ENABLE_FEEDBACK_CURATOR=1`` (default `1`).
 """
+
 from __future__ import annotations
 
 import asyncio
 import logging
 import os
 import shutil
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from uuid import UUID, uuid4
 
 from sqlalchemy import select
@@ -21,16 +22,24 @@ from sqlalchemy import select
 logger = logging.getLogger(__name__)
 
 
-FEEDBACK_CURATOR_ENABLED = os.environ.get("ENABLE_FEEDBACK_CURATOR", "1") not in ("0", "false", "")
-FEEDBACK_CURATOR_INTERVAL_SECONDS = int(os.environ.get("FEEDBACK_CURATOR_INTERVAL_SECONDS", "21600"))
-HARD_NEGATIVE_DATASET_NAME = os.environ.get("HARD_NEGATIVE_DATASET_NAME", "hard-negatives")
+FEEDBACK_CURATOR_ENABLED = os.environ.get("ENABLE_FEEDBACK_CURATOR", "1") not in (
+    "0",
+    "false",
+    "",
+)
+FEEDBACK_CURATOR_INTERVAL_SECONDS = int(
+    os.environ.get("FEEDBACK_CURATOR_INTERVAL_SECONDS", "21600")
+)
+HARD_NEGATIVE_DATASET_NAME = os.environ.get(
+    "HARD_NEGATIVE_DATASET_NAME", "hard-negatives"
+)
 
 
 def _snapshot_disk_path(snapshot_url: str | None) -> str | None:
     if not snapshot_url or not snapshot_url.startswith("/snapshots/"):
         return None
     base = os.environ.get("SNAPSHOTS_DIR", "/app/snapshots")
-    return os.path.join(base, snapshot_url[len("/snapshots/"):])
+    return os.path.join(base, snapshot_url[len("/snapshots/") :])
 
 
 async def _get_or_create_hard_neg_dataset(db, *, company_id: UUID):
@@ -68,21 +77,25 @@ async def _curate_once() -> None:
     from app.models.event import Event
     from app.models.event_feedback import EventFeedback
 
-    cutoff = datetime.now(timezone.utc) - timedelta(days=7)
+    cutoff = datetime.now(UTC) - timedelta(days=7)
 
     async with AsyncSessionLocal() as db:
         rows = (
-            await db.execute(
-                select(EventFeedback)
-                .where(
-                    EventFeedback.verdict == "false_positive",
-                    EventFeedback.sent_to_dataset_id.is_(None),
-                    EventFeedback.created_at >= cutoff,
+            (
+                await db.execute(
+                    select(EventFeedback)
+                    .where(
+                        EventFeedback.verdict == "false_positive",
+                        EventFeedback.sent_to_dataset_id.is_(None),
+                        EventFeedback.created_at >= cutoff,
+                    )
+                    .order_by(EventFeedback.created_at.asc())
+                    .limit(500)
                 )
-                .order_by(EventFeedback.created_at.asc())
-                .limit(500)
             )
-        ).scalars().all()
+            .scalars()
+            .all()
+        )
 
         for fb in rows:
             event = await db.scalar(select(Event).where(Event.id == fb.event_id))

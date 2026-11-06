@@ -1,7 +1,8 @@
+from uuid import uuid4
+
 import pytest
 from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
-from uuid import uuid4
 
 from app.models.event import Event
 from app.models.user import User
@@ -28,7 +29,9 @@ async def test_list_events_unauthorized(client: AsyncClient):
 @pytest.mark.asyncio
 async def test_get_event_not_found(client: AsyncClient, company_admin_user: User):
     headers = get_auth_headers(company_admin_user)
-    response = await client.get("/api/v1/events/00000000-0000-0000-0000-000000000000", headers=headers)
+    response = await client.get(
+        "/api/v1/events/00000000-0000-0000-0000-000000000000", headers=headers
+    )
     assert response.status_code == 404
 
 
@@ -80,15 +83,21 @@ async def test_list_events_keyword_q(
     await db_session.commit()
 
     headers = get_auth_headers(company_admin_user)
-    r_miss = await client.get("/api/v1/events", headers=headers, params={"q": "no_such_token_xyz"})
+    r_miss = await client.get(
+        "/api/v1/events", headers=headers, params={"q": "no_such_token_xyz"}
+    )
     assert r_miss.status_code == 200
     assert r_miss.json()["total"] == 0
 
-    r_type = await client.get("/api/v1/events", headers=headers, params={"q": "line_cross"})
+    r_type = await client.get(
+        "/api/v1/events", headers=headers, params={"q": "line_cross"}
+    )
     assert r_type.status_code == 200
     assert r_type.json()["total"] == 1
 
-    r_payload = await client.get("/api/v1/events", headers=headers, params={"q": "golden_ticket"})
+    r_payload = await client.get(
+        "/api/v1/events", headers=headers, params={"q": "golden_ticket"}
+    )
     assert r_payload.status_code == 200
     assert r_payload.json()["total"] == 1
 
@@ -161,7 +170,7 @@ async def test_list_events_enriched_fields(
     assert item["camera_name"] == "Main Gate"
     assert "Main Gate" in item["pipeline_label"]
     assert "Smoke YOLO" in item["pipeline_label"]
-    assert item["snapshot_thumbnail_url"] == f"/snapshots/gate_ev_thumb.jpg"
+    assert item["snapshot_thumbnail_url"] == "/snapshots/gate_ev_thumb.jpg"
 
 
 @pytest.mark.asyncio

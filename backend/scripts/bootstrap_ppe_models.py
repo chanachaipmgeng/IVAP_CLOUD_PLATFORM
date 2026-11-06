@@ -118,7 +118,9 @@ def print_status(models_dir: Path) -> int:
             print("  • รัน bootstrap โดยไม่ใส่ --check-only เพื่อดาวน์โหลด yolov8n.pt")
         if not (models_dir / PPE_CORE_FILENAME).is_file():
             print("  • เทรน dataset th-ppe-core-v1 → Promote ใน AI Studio")
-            print("  • แล้ว: python -m scripts.bootstrap_ppe_models --install-ppe-core <best.pt>")
+            print(
+                "  • แล้ว: python -m scripts.bootstrap_ppe_models --install-ppe-core <best.pt>"
+            )
             print("  • จากนั้น: python -m scripts.sync_platform_models")
         return 1
     print("น้ำหนักครบ — ตรวจ health: GET /api/v1/superadmin/platform-models/health")
@@ -126,12 +128,16 @@ def print_status(models_dir: Path) -> int:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Bootstrap SaaS PPE platform .pt files")
+    parser = argparse.ArgumentParser(
+        description="Bootstrap SaaS PPE platform .pt files"
+    )
     parser.add_argument(
         "--models-dir",
         help="โฟลเดอร์ปลายทาง (default: repo/models หรือ MODELS_DIR ถ้าเป็น path จริง)",
     )
-    parser.add_argument("--check-only", action="store_true", help="ตรวจไฟล์เท่านั้น ไม่ดาวน์โหลด")
+    parser.add_argument(
+        "--check-only", action="store_true", help="ตรวจไฟล์เท่านั้น ไม่ดาวน์โหลด"
+    )
     parser.add_argument("--force", action="store_true", help="ทับไฟล์ที่มีอยู่")
     parser.add_argument(
         "--install-ppe-core",
