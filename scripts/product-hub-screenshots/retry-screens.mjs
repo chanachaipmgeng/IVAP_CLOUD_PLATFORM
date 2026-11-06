@@ -86,6 +86,7 @@ async function main() {
       if (refresh) localStorage.setItem('refresh_token', refresh);
       localStorage.setItem('lang', 'th');
       localStorage.setItem('ai_vision_theme', th);
+      localStorage.setItem('ivap_welcome_seen', '1');
       const root = document.documentElement;
       root.dataset.theme = th;
       root.classList.remove('ivap-theme-dark', 'ivap-theme-light');

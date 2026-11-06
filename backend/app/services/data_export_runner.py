@@ -2,13 +2,13 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 import zipfile
 from datetime import datetime
 from pathlib import Path
 from uuid import UUID
 
-import asyncio
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -31,12 +31,16 @@ def _serialize_dt(value: datetime | None) -> str | None:
     return value.isoformat()
 
 
-async def _export_events(db: AsyncSession, company_id: UUID, filters: dict | None) -> list[dict]:
+async def _export_events(
+    db: AsyncSession, company_id: UUID, filters: dict | None
+) -> list[dict]:
     query = select(Event).where(Event.company_id == company_id)
     status = (filters or {}).get("status")
     if status:
         query = query.where(Event.status == status)
-    result = await db.execute(query.order_by(Event.created_at.desc()).limit(MAX_EVENTS_ROWS))
+    result = await db.execute(
+        query.order_by(Event.created_at.desc()).limit(MAX_EVENTS_ROWS)
+    )
     rows = []
     for ev in result.scalars().all():
         rows.append(

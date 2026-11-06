@@ -23,7 +23,6 @@ from datetime import datetime
 from typing import Any
 from uuid import UUID
 
-
 logger = logging.getLogger(__name__)
 
 
@@ -43,7 +42,9 @@ def _get_client() -> Any:
     try:
         import clickhouse_connect  # type: ignore
     except Exception as e:
-        logger.warning("clickhouse-connect not installed: %s — disable ClickHouse analytics", e)
+        logger.warning(
+            "clickhouse-connect not installed: %s — disable ClickHouse analytics", e
+        )
         return None
     try:
         _client_singleton = clickhouse_connect.get_client(
@@ -91,6 +92,8 @@ def query_heatmap_long_range(
         params["ed"] = end_date.date()
 
     where_clause = " AND ".join(where_parts) if where_parts else "1"
+    # S608: only static, code-owned predicates are interpolated; every value is
+    # passed through ClickHouse server-side `{name:Type}` bound parameters.
     sql = f"""
         SELECT
             col,
@@ -100,7 +103,7 @@ def query_heatmap_long_range(
         WHERE {where_clause}
         GROUP BY col, row_idx
         ORDER BY cnt DESC
-    """
+    """  # noqa: S608
 
     try:
         result = client.query(sql, parameters=params)
@@ -109,10 +112,7 @@ def query_heatmap_long_range(
         logger.exception("ClickHouse heatmap query failed")
         return None
 
-    cells = [
-        {"col": int(r[0]), "row": int(r[1]), "count": int(r[2])}
-        for r in rows
-    ]
+    cells = [{"col": int(r[0]), "row": int(r[1]), "count": int(r[2])} for r in rows]
     max_count = max((c["count"] for c in cells), default=0)
     return {
         "grid_size": 20,

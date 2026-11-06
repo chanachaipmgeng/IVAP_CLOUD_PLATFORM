@@ -1,8 +1,8 @@
 # Enterprise Schema Migration Plan
 
-> **อัปเดต:** มิ.ย. 2569 · Alembic head: **`040_company_sound_registry`** (ดู `docs/data-integration-blueprint.md` สำหรับ migrations 031–036; `037` company profile, `038` audit immutability, `039` user UI preferences, `040` company sound registry)
+> **อัปเดต:** ส.ค. 2569 · Alembic head: **`044_geo_coordinates`** (031–036 data integration; `037` company profile; `038` audit immutability; `039` UI preferences; `040` sound registry; `041` MFA TOTP; `042` tenant RLS; `043` security policy; `044` geo lat/lng)
 
-แผนนี้อ้างอิงการวิเคราะห์ schema สำหรับ IVAP Multi-Tenant SaaS — แบ่งเป็น 5 phase ตามผลกระทบและความเสี่ยง
+แผนนี้อ้างอิงการวิเคราะห์ schema สำหรับ IVAP Multi-Tenant SaaS — แบ่งเป็น 5 phase ตามผลกระทบและความเสี่ยง (P1–P5b ปิดแล้ว; 041–044 เป็น hardening ต่อเนื่อง)
 
 ---
 
@@ -16,6 +16,10 @@
 | **P4** | `027_enterprise_event_trace` | ✅ | Event traceability + `notification_deliveries` |
 | **P5** | `028_enterprise_governance` | ✅ | RBAC / SSO / `data_export_jobs` / `saved_views` / `worker_nodes` |
 | **P5b** | `029_rbac_backfill` | ✅ | Marker + `scripts/backfill_rbac` (data backfill) |
+| **MFA** | `041_user_mfa_totp` | ✅ | TOTP columns บน `users` |
+| **RLS** | `042_tenant_rls` | ✅ | FORCE RLS `ivap_tenant_isolation` |
+| **Security policy** | `043_company_security_policy` | ✅ | MFA required roles ต่อ tenant |
+| **Geo** | `044_geo_coordinates` | ✅ | lat/lng บน locations/cameras (Command Center) |
 
 ---
 
@@ -39,7 +43,7 @@
 |---------|------|-------------|
 | `retention_policy` | `JSONB` NULL | `{ "events_days": 30, "clips_days": 30, "snapshots_days": 30, "recordings_days": 30, "playground_days": 7, "exports_days": 30, "camera_streams_days": 90, "floor_plans_days": 365 }` |
 
-**พฤติกรรม:** ถ้า `retention_policy` เป็น NULL → worker ใช้ `DATA_RETENTION_DAYS` (env global). ถ้ามีค่า → cleanup แยกตาม `company_id`. Worker (`retention_policy.py`) ลบ event/recordings ตาม `events_days` / `recordings_days`, **strip media** ตาม `snapshots_days` / `clips_days` (รวม `_thumb.jpg`), **orphan sweep** ใน `SNAPSHOTS_DIR` / `CLIPS_DIR`, **playground sweep** (`PLAYGROUND_DIR`), **export cleanup** (`EXPORTS_DIR`), และ **orphan-only** สำหรับ `CAMERA_STREAMS_DIR` / `FLOOR_PLAN_DIR` (ไฟล์ที่ไม่ถูกอ้างอิงใน `cameras.stream_url` / `locations.map_image_url`)
+**พฤติกรรม:** ถ้า `retention_policy` เป็น NULL → ใช้ `DATA_RETENTION_DAYS` (env global). ถ้ามีค่า → cleanup แยกตาม `company_id`. Enforcement อยู่ที่ **API** (`app/services/retention_policy.py`, leader-gated ใน lifespan) — ไม่ใช่ AI worker: ลบ event/recordings ตาม `events_days` / `recordings_days`, **strip media** ตาม `snapshots_days` / `clips_days` (รวม `_thumb.jpg`), **orphan sweep** ใน `SNAPSHOTS_DIR` / `CLIPS_DIR`, **playground sweep** (`PLAYGROUND_DIR`), **export cleanup** (`EXPORTS_DIR`), และ **orphan-only** สำหรับ `CAMERA_STREAMS_DIR` / `FLOOR_PLAN_DIR` / **`CAMERA_PREVIEW_DIR`** (ไฟล์ที่ไม่ถูกอ้างอิงใน `cameras.stream_url` / `locations.map_image_url` / `cameras.preview_image_url`; previews ใช้ cutoff จาก `snapshots_days`) — **datasets ไม่ถูก age-delete**
 
 **Enforcement (API):**
 

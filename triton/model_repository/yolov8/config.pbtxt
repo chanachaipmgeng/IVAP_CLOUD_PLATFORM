@@ -12,7 +12,10 @@ output [
   {
     name: "output0"
     data_type: TYPE_FP32
-    dims: [ -1, -1 ]
+    # (4 bbox + 80 classes, anchors) — ONNX ที่ export จาก yolov8n ประกาศ [-1, 84, -1]
+    # Triton ไม่ยอมให้ config หลวมกว่าโมเดล จึงต้อง fix 84 ให้ตรง; ถ้าใช้ weight
+    # ที่จำนวนคลาสต่างไป ต้องแก้เลขนี้ตาม
+    dims: [ 84, -1 ]
   }
 ]
 dynamic_batching {

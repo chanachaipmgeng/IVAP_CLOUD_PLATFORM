@@ -76,6 +76,8 @@ import {
 } from '@app/shared/components/ivap-form-field/ivap-form-field.constants';
 import { DateRangePreset, parseIsoDateRange } from '@app/core/utils/date-range';
 import { PageHeaderComponent } from '@app/shared/components/page-header/page-header.component';
+import { ViewToggleComponent } from '@app/shared/components/view-toggle/view-toggle.component';
+import { IVAP_VIEW_CARDS_TABLE_EVENTS } from '@app/shared/components/view-toggle/view-toggle.presets';
 
 /** Readable pipeline label for filters (camera + model, not raw UUID). */
 function pipelineSelectLabel(p: PipelineResponse): string {
@@ -120,6 +122,7 @@ function pipelineSelectLabel(p: PipelineResponse): string {
     MatFormFieldModule,
     IvapFormFieldDirective,
     PageHeaderComponent,
+    ViewToggleComponent,
   ],
   templateUrl: './event-list.component.html',
   styleUrl: './event-list.component.scss',
@@ -130,6 +133,7 @@ export class EventListComponent implements OnInit {
   readonly fieldWidthXs = IVAP_FIELD_WIDTH_FILTER_XS;
   readonly fieldWidthSearchFlex = IVAP_FIELD_WIDTH_FILTER_SEARCH_FLEX;
   readonly fieldWidthSavedView = IVAP_FIELD_WIDTH_SAVED_VIEW;
+  readonly layoutToggleOptions = IVAP_VIEW_CARDS_TABLE_EVENTS;
 
   private eventService = inject(EventService);
   private exportService = inject(ExportService);
@@ -583,6 +587,12 @@ export class EventListComponent implements OnInit {
     this.loadEvents(0);
   }
 
+  onLayoutModeChange(mode: string): void {
+    if (mode === 'cards' || mode === 'table') {
+      this.layoutMode.set(mode);
+    }
+  }
+
   onFilterChange(): void {
     this.currentSkip = 0;
     this.pageIndex.set(0);
@@ -741,7 +751,7 @@ export class EventListComponent implements OnInit {
         this.selectedIds.set(new Set());
         this.loading.set(false);
       },
-      error: (err: any) => {
+      error: (err: { error?: { detail?: string } }) => {
         this.loading.set(false);
         this.loadError.set(true);
         this.toastr.error(err.error?.detail || this.translate.instant('TOAST.ERROR'), this.translate.instant('TOAST.ERROR'));
@@ -985,7 +995,7 @@ export class EventListComponent implements OnInit {
   }
 
   async viewDetail(event: EventResponse): Promise<void> {
-    const { EventDetailDialogComponent } = await import('./event-detail-dialog.component');
+    const { EventDetailDialogComponent } = await import('@app/shared/components/event-detail/event-detail-dialog.component');
     this.dialog.open(EventDetailDialogComponent, {
       ...APP_M3_DIALOG_DEFAULTS,
       data: event,

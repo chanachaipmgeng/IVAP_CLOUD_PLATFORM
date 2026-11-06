@@ -1,18 +1,21 @@
 import re
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from uuid import UUID
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.exceptions import BadRequestException, ConflictException, NotFoundException
+from app.core.exceptions import (
+    BadRequestException,
+    ConflictException,
+    NotFoundException,
+)
 from app.models.event import Event
 from app.models.setting import CompanySetting
 from app.models.tenant import Company
 from app.models.vision import AIModel, Camera, Pipeline
-from app.utils.model_files import MODEL_WEIGHT_SUFFIXES, get_models_store_dir, is_ai_model_visible_in_ui
 from app.schemas.vision_schema import (
     AIModelCreate,
     AIModelSuperadminListItem,
@@ -23,14 +26,19 @@ from app.schemas.vision_schema import (
     CompanyUpdate,
     CompanyUsageStatsResponse,
 )
+from app.utils.model_files import (
+    MODEL_WEIGHT_SUFFIXES,
+    get_models_store_dir,
+    is_ai_model_visible_in_ui,
+)
 
 
 async def create_company(db: AsyncSession, data: CompanyCreate) -> Company:
-    existing = await db.execute(
-        select(Company).where(Company.slug == data.slug)
-    )
+    existing = await db.execute(select(Company).where(Company.slug == data.slug))
     if existing.scalar_one_or_none():
-        raise ConflictException(detail=f"Company with slug '{data.slug}' already exists")
+        raise ConflictException(
+            detail=f"Company with slug '{data.slug}' already exists"
+        )
 
     company = Company(
         name=data.name,
@@ -39,6 +47,11 @@ async def create_company(db: AsyncSession, data: CompanyCreate) -> Company:
         plan_tier=data.plan_tier,
         max_cameras=data.max_cameras,
     )
+    for field, value in data.model_dump(
+        exclude={"name", "slug", "description", "plan_tier", "max_cameras"},
+        exclude_unset=True,
+    ).items():
+        setattr(company, field, value)
     db.add(company)
     await db.flush()
 
@@ -46,8 +59,7 @@ async def create_company(db: AsyncSession, data: CompanyCreate) -> Company:
     db.add(settings)
     await db.flush()
 
-    from app.services import rbac_service
-    from app.services import tenant_provision_service
+    from app.services import rbac_service, tenant_provision_service
 
     await rbac_service.ensure_system_roles(db, company.id)
     await tenant_provision_service.provision_starter_models(db, company.id)
@@ -57,9 +69,7 @@ async def create_company(db: AsyncSession, data: CompanyCreate) -> Company:
 
 
 async def get_company(db: AsyncSession, company_id: UUID) -> Company:
-    result = await db.execute(
-        select(Company).where(Company.id == company_id)
-    )
+    result = await db.execute(select(Company).where(Company.id == company_id))
     company = result.scalar_one_or_none()
     if company is None:
         raise NotFoundException(detail="Company not found")
@@ -81,7 +91,7 @@ async def get_company_usage_stats(
         .where(Camera.company_id == company_id)
     )
     pipeline_count = int(pipe_row.scalar_one() or 0)
-    since = datetime.now(timezone.utc) - timedelta(days=30)
+    since = datetime.now(UTC) - timedelta(days=30)
     ev_row = await db.execute(
         select(func.count())
         .select_from(Event)
@@ -131,7 +141,9 @@ async def update_company(
     return company
 
 
-async def create_global_ai_model(db: AsyncSession, data: AIModelCreate) -> list[AIModel]:
+async def create_global_ai_model(
+    db: AsyncSession, data: AIModelCreate
+) -> list[AIModel]:
     """สร้าง 1 แถว (ระบุ ``company_id``) หรือหลายแถว — 1 รายต่อ 1 บริษัท เมื่อ ``company_id`` ไม่ระบุ."""
     if data.company_id is not None:
         m = AIModel(
@@ -141,6 +153,7 @@ async def create_global_ai_model(db: AsyncSession, data: AIModelCreate) -> list[
             file_path=data.file_path,
             version=data.version,
             config=data.config,
+            algorithm_code=data.algorithm_code,
         )
         db.add(m)
         await db.flush()
@@ -162,6 +175,7 @@ async def create_global_ai_model(db: AsyncSession, data: AIModelCreate) -> list[
             file_path=data.file_path,
             version=data.version,
             config=data.config,
+            algorithm_code=data.algorithm_code,
         )
         db.add(m)
         out.append(m)
@@ -195,7 +209,9 @@ async def list_all_ai_models(
 
 
 async def update_global_ai_model(
-    db: AsyncSession, model_id: UUID, data: AIModelUpdate,
+    db: AsyncSession,
+    model_id: UUID,
+    data: AIModelUpdate,
     user_id: UUID | None = None,
 ) -> AIModel:
     from app.services.ai_model_versioning import (
@@ -203,9 +219,7 @@ async def update_global_ai_model(
         record_version_row,
     )
 
-    result = await db.execute(
-        select(AIModel).where(AIModel.id == model_id)
-    )
+    result = await db.execute(select(AIModel).where(AIModel.id == model_id))
     model = result.scalar_one_or_none()
     if model is None:
         raise NotFoundException(detail="AI Model not found")
@@ -248,14 +262,16 @@ async def get_global_ai_model(db: AsyncSession, model_id: UUID) -> AIModel:
     return model
 
 
-async def get_global_ai_model_versions(db: AsyncSession, model_id: UUID) -> AIModelVersionsResponse:
+async def get_global_ai_model_versions(
+    db: AsyncSession, model_id: UUID
+) -> AIModelVersionsResponse:
+    from app.schemas.vision_schema import AIModelVersionEntry
     from app.services.ai_model_versioning import (
         _normalize_entry,
         check_file_exists,
         file_sha256,
         file_size_bytes,
     )
-    from app.schemas.vision_schema import AIModelVersionEntry
 
     model = await get_global_ai_model(db, model_id)
     cfg = model.config if isinstance(model.config, dict) else {}
@@ -272,15 +288,17 @@ async def get_global_ai_model_versions(db: AsyncSession, model_id: UUID) -> AIMo
 
     version_list: list[AIModelVersionEntry] = []
     for e in entries:
-        version_list.append(AIModelVersionEntry(
-            path=e["path"],
-            changed_at=e.get("changed_at"),
-            changed_by=e.get("changed_by"),
-            label=e.get("label"),
-            file_exists=check_file_exists(e["path"]),
-            file_size_bytes=file_size_bytes(e["path"]),
-            file_sha256=file_sha256(e["path"]),
-        ))
+        version_list.append(
+            AIModelVersionEntry(
+                path=e["path"],
+                changed_at=e.get("changed_at"),
+                changed_by=e.get("changed_by"),
+                label=e.get("label"),
+                file_exists=check_file_exists(e["path"]),
+                file_size_bytes=file_size_bytes(e["path"]),
+                file_sha256=file_sha256(e["path"]),
+            )
+        )
 
     return AIModelVersionsResponse(
         model_id=model.id,
@@ -323,7 +341,9 @@ async def upload_global_model_weight(
     return AIModelUploadWeightResponse(file_path=fp, original_filename=safe)
 
 
-async def clone_pipelines_from_template(db: AsyncSession, target_company_id: UUID, template_company_id: UUID) -> int:
+async def clone_pipelines_from_template(
+    db: AsyncSession, target_company_id: UUID, template_company_id: UUID
+) -> int:
     """Clone all cameras and pipelines from a template company to a target company."""
     # Ensure both companies exist
     await get_company(db, target_company_id)
@@ -341,17 +361,15 @@ async def clone_pipelines_from_template(db: AsyncSession, target_company_id: UUI
             stream_url=cam.stream_url,
             protocol=cam.protocol,
             description=cam.description,
-            is_active=False, # Draft/Disabled by default
-            connectivity_status="unknown"
+            is_active=False,  # Draft/Disabled by default
+            connectivity_status="unknown",
         )
         db.add(new_cam)
         await db.flush()
         camera_map[cam.id] = new_cam.id
 
     # 2. Get all pipelines from template
-    stmt = select(Pipeline).where(
-        Pipeline.company_id == template_company_id
-    )
+    stmt = select(Pipeline).where(Pipeline.company_id == template_company_id)
     result = await db.execute(stmt)
     template_pipelines = result.scalars().all()
 
@@ -365,7 +383,9 @@ async def clone_pipelines_from_template(db: AsyncSession, target_company_id: UUI
     target_models_by_path = {m.file_path: m for m in target_models if m.file_path}
 
     # 4. Get all AIModels from template company
-    stmt_template_models = select(AIModel).where(AIModel.company_id == template_company_id)
+    stmt_template_models = select(AIModel).where(
+        AIModel.company_id == template_company_id
+    )
     template_models_result = await db.execute(stmt_template_models)
     template_models = template_models_result.scalars().all()
     template_models_by_id = {m.id: m for m in template_models}
@@ -381,13 +401,15 @@ async def clone_pipelines_from_template(db: AsyncSession, target_company_id: UUI
                 target_model_id = matched.id
 
         if not target_model_id:
-            raise BadRequestException(f"Cannot clone pipeline '{p.name}': Target company is missing AI Model with path '{tpl_model.file_path if tpl_model else 'unknown'}'")
+            raise BadRequestException(
+                f"Cannot clone pipeline '{p.name}': Target company is missing AI Model with path '{tpl_model.file_path if tpl_model else 'unknown'}'"
+            )
 
         # Clone pipeline (only fields that exist on the Pipeline model)
         new_p = Pipeline(
             name=f"{p.name} (Clone)",
             company_id=target_company_id,
-            camera_id=camera_map.get(p.camera_id), # Mapped camera
+            camera_id=camera_map.get(p.camera_id),  # Mapped camera
             model_id=target_model_id,
             ai_config=p.ai_config,
             status="draft",

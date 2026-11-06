@@ -2,7 +2,11 @@
 
 import numpy as np
 
-from worker.utils import crop_frame_around_bbox, offset_detection_bboxes, pick_best_bbox_for_crop
+from worker.utils import (
+    crop_frame_around_bbox,
+    offset_detection_bboxes,
+    pick_best_bbox_for_crop,
+)
 
 
 def test_pick_best_bbox_prefers_higher_confidence() -> None:

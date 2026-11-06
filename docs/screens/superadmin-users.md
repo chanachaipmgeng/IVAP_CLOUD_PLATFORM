@@ -95,7 +95,13 @@ Filter wrap; table horizontal scroll
 
 ## 12. Screenshots
 
-`superadmin-users.png`
+
+| ไฟล์ | Viewport | หมายเหตุ |
+|------|----------|----------|
+| `superadmin-users.png` | ~1184×814 (#main-content) | — |
+
+**มาตรฐานแคป:** ดู [README.md](./README.md#มาตรฐาน-screenshot) · `..\..\scripts\capture-product-hub-screenshots.ps1 -Light` (จาก repo root)
+
 
 ---
 

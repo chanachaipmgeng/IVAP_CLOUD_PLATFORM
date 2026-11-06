@@ -99,7 +99,15 @@ def _parse_float(cell: str | None) -> float | None:
     if cell is None:
         return None
     s = str(cell).strip()
-    if not s or s.lower() in {"nan", "none", "", "inf", "-inf", "infinity", "-infinity"}:
+    if not s or s.lower() in {
+        "nan",
+        "none",
+        "",
+        "inf",
+        "-inf",
+        "infinity",
+        "-infinity",
+    }:
         return None
     try:
         value = float(s)
@@ -138,7 +146,9 @@ def parse_results_csv(path: str) -> dict[str, Any] | None:
         for col_key, label in _CURVE_COLUMN_CANDIDATES:
             if col_key not in sample:
                 continue
-            values: list[float | None] = [_parse_float(row.get(col_key)) for row in rows]
+            values: list[float | None] = [
+                _parse_float(row.get(col_key)) for row in rows
+            ]
             if not any(v is not None for v in values):
                 continue
             series.append({"name": label, "key": col_key, "values": values})

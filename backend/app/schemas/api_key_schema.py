@@ -24,6 +24,7 @@ class ApiKeyResponse(BaseModel):
 
 class ApiKeyCreatedResponse(ApiKeyResponse):
     """Returned only on creation — includes the raw key (shown once)."""
+
     raw_key: str
 
 

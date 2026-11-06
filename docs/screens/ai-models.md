@@ -106,7 +106,13 @@ Cards grid responsive; table scroll mobile
 
 ## 12. Screenshots
 
-`ai-models.png`
+
+| ไฟล์ | Viewport | หมายเหตุ |
+|------|----------|----------|
+| `ai-models.png` | ~1184×814 (#main-content) | — |
+
+**มาตรฐานแคป:** ดู [README.md](./README.md#มาตรฐาน-screenshot) · `..\..\scripts\capture-product-hub-screenshots.ps1 -Light` (จาก repo root)
+
 
 ---
 

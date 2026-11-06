@@ -1,5 +1,4 @@
 import base64
-import io
 import logging
 import os
 import re
@@ -41,18 +40,21 @@ def frame_to_base64(frame: np.ndarray) -> str:
     return base64.b64encode(frame_to_bytes(frame)).decode("utf-8")
 
 
-def _pick_box_color(det: dict[str, Any], default: tuple[int, int, int]) -> tuple[int, int, int]:
+def _pick_box_color(
+    det: dict[str, Any], default: tuple[int, int, int]
+) -> tuple[int, int, int]:
     """Green for known faces, red for unknown, default for other detections."""
     label = det.get("label", "")
     if not label.startswith("face"):
         return default
     if det.get("matched_user"):
-        return (0, 220, 0)   # green – known
-    return (0, 0, 220)       # red – unknown
+        return (0, 220, 0)  # green – known
+    return (0, 0, 220)  # red – unknown
 
 
 def _box_color_for_det(
-    det: dict[str, Any], default: tuple[int, int, int],
+    det: dict[str, Any],
+    default: tuple[int, int, int],
 ) -> tuple[int, int, int]:
     """
     Face detections always use known/unknown face colors. Other classes may use
@@ -71,7 +73,8 @@ def _box_color_for_det(
 
 
 def apply_annotation_overrides(
-    detections: list[dict[str, Any]], ai_config: dict[str, Any] | None,
+    detections: list[dict[str, Any]],
+    ai_config: dict[str, Any] | None,
 ) -> list[dict[str, Any]]:
     """
     Copy detections and apply ``ai_config.annotation_style`` (by_algorithm_code, by_label).
@@ -133,7 +136,7 @@ def _annotation_font(
     m = min(frame_h, frame_w) if frame_h > 0 and frame_w > 0 else 640
     scale = 0.38 * (m / 256.0)
     font_scale = max(0.55, min(1.25, float(scale)))
-    font_thickness = max(1, min(3, int(round(font_scale * 1.6))))
+    font_thickness = max(1, min(3, round(font_scale * 1.6)))
     pad = max(4, int(3 + font_scale * 2))
     return font_scale, font_thickness, pad
 
@@ -146,10 +149,10 @@ def draw_bounding_boxes(
 ) -> np.ndarray:
     if not detections:
         return frame.copy()
-        
+
     fh, fw = int(frame.shape[0]), int(frame.shape[1])
     font_scale, _, vpad = _annotation_font(fh, fw)
-    
+
     # วาดเฉพาะกรอบด้วย cv2 เพราะเร็วและเส้นคมชัดกว่า
     annotated = frame.copy()
     line_type = cv2.LINE_AA
@@ -160,12 +163,14 @@ def draw_bounding_boxes(
         x1, y1, x2, y2 = [int(c) for c in bbox]
         x1, y1, x2, y2 = max(0, x1), max(0, y1), min(fw - 1, x2), min(fh - 1, y2)
         color = _box_color_for_det(det, box_color)
-        cv2.rectangle(annotated, (x1, y1), (x2, y2), color, thickness, lineType=line_type)
+        cv2.rectangle(
+            annotated, (x1, y1), (x2, y2), color, thickness, lineType=line_type
+        )
 
     # เปลี่ยน array เป็น PIL Image (RGB) เพื่อใช้วาด Text ภาษาไทย
     image = Image.fromarray(cv2.cvtColor(annotated, cv2.COLOR_BGR2RGB))
     draw = ImageDraw.Draw(image)
-    
+
     # โหลดฟอนต์ (ขนาดประมาณ 14-24 ตามขนาด frame)
     font_size = max(14, int(22 * font_scale))
     font_path = os.path.join(os.path.dirname(__file__), "NotoSansThai-Regular.ttf")
@@ -179,21 +184,21 @@ def draw_bounding_boxes(
 
         if not label:
             continue
-            
+
         bbox = det.get("bbox", [])
         if len(bbox) != 4:
             continue
         x1, y1, x2, y2 = [int(c) for c in bbox]
         x1, y1, x2, y2 = max(0, x1), max(0, y1), min(fw - 1, x2), min(fh - 1, y2)
         color = _box_color_for_det(det, box_color)
-        
+
         # PIL ใช้สีแบบ RGB (โค้ดเดิม cv2 ใช้ BGR)
         color_rgb = (color[2], color[1], color[0])
-        
+
         text_bbox = draw.textbbox((0, 0), label, font=font)
         tw = text_bbox[2] - text_bbox[0]
         th = text_bbox[3] - text_bbox[1]
-        
+
         label_h = th + vpad * 2
         if y1 >= label_h:
             bg_y1, bg_y2 = y1 - label_h, y1
@@ -201,18 +206,18 @@ def draw_bounding_boxes(
         else:
             bg_y1, bg_y2 = y2, y2 + label_h
             text_y = y2 + vpad - 1
-            
+
         x_text = min(max(0, x1 + 2), max(0, fw - 3))
         bg_x2 = min(fw - 1, x1 + tw + 2 * vpad)
         bg_y1 = max(0, min(bg_y1, fh - 1))
         bg_y2 = max(0, min(bg_y2, fh - 1))
-        
+
         if bg_y2 < bg_y1:
             bg_y1, bg_y2 = bg_y2, bg_y1
-            
+
         # วาดพื้นหลังป้าย
         draw.rectangle([x1, bg_y1, bg_x2, bg_y2], fill=color_rgb)
-        
+
         # วาดขอบดำบางๆ รอบตัวหนังสือ (Stroke text)
         for ox, oy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
             draw.text((x_text + ox, text_y + oy), label, fill=(0, 0, 0), font=font)
@@ -232,7 +237,9 @@ def derive_non_face_event_type(
     """Use algorithm_code from the strongest non-face detection when safe; else ``{model_type}_detection``."""
     if not detections:
         return f"{model_type}_detection"
-    non_face = [d for d in detections if not str(d.get("label") or "").startswith("face")]
+    non_face = [
+        d for d in detections if not str(d.get("label") or "").startswith("face")
+    ]
     pool = non_face if non_face else detections
     best = max(pool, key=lambda d: float(d.get("confidence") or 0))
     code = best.get("algorithm_code")
@@ -256,9 +263,7 @@ def filter_detections_by_labels(
     if not allowed:
         return detections
     return [
-        d
-        for d in detections
-        if _event_label_key(str(d.get("label") or "")) in allowed
+        d for d in detections if _event_label_key(str(d.get("label") or "")) in allowed
     ]
 
 
@@ -281,7 +286,9 @@ def _per_algorithm_event_thresholds(ai_config: dict[str, Any]) -> dict[str, floa
     return out
 
 
-def _bbox_center_normalized(bbox: list[Any], frame_w: int, frame_h: int) -> tuple[float, float] | None:
+def _bbox_center_normalized(
+    bbox: list[Any], frame_w: int, frame_h: int
+) -> tuple[float, float] | None:
     if len(bbox) != 4 or frame_w <= 0 or frame_h <= 0:
         return None
     x1, y1, x2, y2 = (float(bbox[0]), float(bbox[1]), float(bbox[2]), float(bbox[3]))
@@ -370,7 +377,9 @@ def point_in_polygon(px: float, py: float, vertices: list[tuple[float, float]]) 
     for i in range(n):
         xi, yi = vertices[i]
         xj, yj = vertices[j]
-        if (yi > py) != (yj > py) and px < (xj - xi) * (py - yi) / (yj - yi + 1e-18) + xi:
+        if (yi > py) != (yj > py) and px < (xj - xi) * (py - yi) / (
+            yj - yi + 1e-18
+        ) + xi:
             inside = not inside
         j = i
     return inside
@@ -574,7 +583,9 @@ def _normalize_clip_frames(frames: list[np.ndarray]) -> list[np.ndarray] | None:
         elif g.shape[2] == 4:
             g = cv2.cvtColor(g, cv2.COLOR_BGRA2BGR)
         elif g.shape[2] != 3:
-            logger.warning("write_clip: skip unsupported channels=%s at index=%s", g.shape[2], i)
+            logger.warning(
+                "write_clip: skip unsupported channels=%s at index=%s", g.shape[2], i
+            )
             continue
         h, w = g.shape[:2]
         if h < 2 or w < 2:
@@ -596,10 +607,14 @@ def _write_clip_ffmpeg(frames: list[np.ndarray], part_path: str, fps: int) -> bo
     """Encode BGR frames to MP4 via ffmpeg CLI (OpenCV VideoWriter often has no codec in headless images)."""
     ff = shutil.which("ffmpeg")
     if not ff:
-        logger.warning("write_clip: ffmpeg not found in PATH; cannot encode clip %s", part_path)
+        logger.warning(
+            "write_clip: ffmpeg not found in PATH; cannot encode clip %s", part_path
+        )
         return False
     h, w = frames[0].shape[:2]
-    frame_bytes = b"".join(np.ascontiguousarray(f, dtype=np.uint8).tobytes() for f in frames)
+    frame_bytes = b"".join(
+        np.ascontiguousarray(f, dtype=np.uint8).tobytes() for f in frames
+    )
     exp_len = len(frames) * w * h * 3
     if len(frame_bytes) != exp_len:
         logger.warning(
@@ -659,7 +674,9 @@ def _write_clip_ffmpeg(frames: list[np.ndarray], part_path: str, fps: int) -> bo
             part_path,
         ]
         try:
-            r = subprocess.run(
+            # S603: argv list, no shell; cmd is built from code constants, frame
+            # geometry and a server-generated output path.
+            r = subprocess.run(  # noqa: S603
                 cmd,
                 input=frame_bytes,
                 capture_output=True,
@@ -667,7 +684,9 @@ def _write_clip_ffmpeg(frames: list[np.ndarray], part_path: str, fps: int) -> bo
                 check=False,
             )
         except subprocess.TimeoutExpired:
-            logger.warning("write_clip: ffmpeg timeout encoder=%s path=%s", name, part_path)
+            logger.warning(
+                "write_clip: ffmpeg timeout encoder=%s path=%s", name, part_path
+            )
             try:
                 if os.path.isfile(part_path):
                     os.unlink(part_path)
@@ -675,15 +694,26 @@ def _write_clip_ffmpeg(frames: list[np.ndarray], part_path: str, fps: int) -> bo
                 pass
             continue
         except Exception:
-            logger.exception("write_clip: ffmpeg run failed encoder=%s path=%s", name, part_path)
+            logger.exception(
+                "write_clip: ffmpeg run failed encoder=%s path=%s", name, part_path
+            )
             try:
                 if os.path.isfile(part_path):
                     os.unlink(part_path)
             except OSError:
                 pass
             continue
-        if r.returncode == 0 and os.path.isfile(part_path) and os.path.getsize(part_path) > 0:
-            logger.debug("write_clip: ffmpeg ok encoder=%s path=%s bytes=%d", name, part_path, len(frame_bytes))
+        if (
+            r.returncode == 0
+            and os.path.isfile(part_path)
+            and os.path.getsize(part_path) > 0
+        ):
+            logger.debug(
+                "write_clip: ffmpeg ok encoder=%s path=%s bytes=%d",
+                name,
+                part_path,
+                len(frame_bytes),
+            )
             return True
         err = (r.stderr or b"").decode(errors="replace").strip()
         logger.info(
@@ -708,7 +738,11 @@ def write_clip(frames: list[np.ndarray], path: str, fps: int = 10) -> bool:
         return False
     normalized = _normalize_clip_frames(frames)
     if not normalized:
-        logger.warning("write_clip: no valid frames after normalize path=%s (input_len=%d)", path, len(frames))
+        logger.warning(
+            "write_clip: no valid frames after normalize path=%s (input_len=%d)",
+            path,
+            len(frames),
+        )
         return False
 
     part_path = f"{path}.part"
@@ -787,9 +821,19 @@ def write_clip(frames: list[np.ndarray], path: str, fps: int = 10) -> bool:
             pass
         return False
     if opened_with is None:
-        logger.info("write_clip: ok (ffmpeg) path=%s frames=%d fps=%d", path, len(normalized), fps)
+        logger.info(
+            "write_clip: ok (ffmpeg) path=%s frames=%d fps=%d",
+            path,
+            len(normalized),
+            fps,
+        )
     else:
-        logger.debug("write_clip: ok path=%s fourcc=%s frames=%d", path, opened_with, len(normalized))
+        logger.debug(
+            "write_clip: ok path=%s fourcc=%s frames=%d",
+            path,
+            opened_with,
+            len(normalized),
+        )
     return True
 
 

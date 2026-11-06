@@ -24,6 +24,26 @@ const SVC_NAME_KEYS: Record<ServiceKey, string> = {
   metrics: 'SYSTEM_LOGS.SVC_METRICS',
 };
 
+interface HealthComponentStatus {
+  status?: string;
+  message?: string;
+  error?: string;
+  response_time_ms?: number;
+  device_name?: string;
+  device_count?: number;
+  [key: string]: unknown;
+}
+
+interface HealthDetailedResponse {
+  status?: string;
+  check_duration_ms?: number;
+  components?: {
+    database?: HealthComponentStatus;
+    redis?: HealthComponentStatus;
+    gpu?: HealthComponentStatus;
+  };
+}
+
 @Component({
   selector: 'app-system-logs',
   standalone: true,
@@ -110,7 +130,7 @@ export class SystemLogsComponent implements OnInit {
       { key: 'metrics', icon: 'analytics', status: 'checking', detail: checking },
     ]);
 
-    this.http.get<any>(`${base}/health/detailed`).subscribe({
+    this.http.get<HealthDetailedResponse>(`${base}/health/detailed`).subscribe({
       next: (res) => {
         this.updateService(
           'api',
@@ -128,7 +148,7 @@ export class SystemLogsComponent implements OnInit {
             db.status === 'healthy' ? 'online' : 'offline',
             db.response_time_ms
               ? `${db.response_time_ms}ms`
-              : db.message || db.error || db.status,
+              : db.message || db.error || db.status || '',
           );
         }
 
@@ -139,7 +159,7 @@ export class SystemLogsComponent implements OnInit {
             redis.status === 'healthy' ? 'online' : 'offline',
             redis.response_time_ms
               ? `${redis.response_time_ms}ms`
-              : redis.message || redis.error || redis.status,
+              : redis.message || redis.error || redis.status || '',
           );
         }
 
@@ -154,7 +174,7 @@ export class SystemLogsComponent implements OnInit {
                   name: gpu.device_name,
                   count: gpu.device_count,
                 })
-              : gpu.status,
+              : gpu.status || '',
           );
         }
       },

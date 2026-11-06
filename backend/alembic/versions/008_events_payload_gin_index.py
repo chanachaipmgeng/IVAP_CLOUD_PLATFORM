@@ -11,9 +11,9 @@ Revises: 6605a96a7e30
 Create Date: 2026-05-19
 """
 
-from alembic import op
 from sqlalchemy import text
 
+from alembic import op
 
 revision = "008_events_payload_gin"
 down_revision = "6605a96a7e30"

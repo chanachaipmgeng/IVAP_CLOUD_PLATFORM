@@ -11,10 +11,10 @@ Revises: 013_drift_alerts
 Create Date: 2026-05-19
 """
 
-from alembic import op
 import sqlalchemy as sa
 from sqlalchemy.dialects.postgresql import JSONB
 
+from alembic import op
 
 revision = "014_algorithm_config_schema"
 down_revision = "013_drift_alerts"

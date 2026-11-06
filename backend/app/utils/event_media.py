@@ -1,4 +1,5 @@
 """Resolve event snapshot/clip URLs to on-disk paths and remove files safely."""
+
 from __future__ import annotations
 
 import logging

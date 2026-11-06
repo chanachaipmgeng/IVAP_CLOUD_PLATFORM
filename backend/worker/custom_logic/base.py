@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 import logging
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
-from typing import Any, Callable, Iterable
+from typing import Any
 
 import numpy as np
 
@@ -81,7 +82,9 @@ def evaluate(
         return []
     handler, _ = entry
     try:
-        return handler(frame, list(previous_detections or []), state, dict(config or {}))
+        return handler(
+            frame, list(previous_detections or []), state, dict(config or {})
+        )
     except Exception:  # pragma: no cover - never crash the pipeline on a plug-in
         logger.exception("custom_logic plug-in %s failed", algorithm_code)
         return []

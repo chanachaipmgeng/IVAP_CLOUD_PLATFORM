@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { Observable, timer, Subject } from 'rxjs';
+import { Observable, Subscriber, timer, Subject } from 'rxjs';
 import { filter, retry, shareReplay } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
 import { TokenService } from './token.service';
@@ -22,7 +22,7 @@ export class WebSocketService {
   private _wasDisconnected = false;
 
   private createWebSocketObservable<T>(urlFactory: () => string, binaryType?: BinaryType): Observable<T> {
-    return new Observable<T>((subscriber: any) => {
+    return new Observable<T>((subscriber: Subscriber<T>) => {
       const url = urlFactory();
       const ws = new WebSocket(url);
       if (binaryType) ws.binaryType = binaryType;
@@ -68,9 +68,9 @@ export class WebSocketService {
     }).pipe(
       retry({
         count: environment.wsMaxRetries ?? 10,
-        delay: (error: any, retryCount: number) => {
+        delay: (error: unknown, retryCount: number) => {
           const cap = environment.wsMaxRetries ?? 10;
-          console.warn(`WebSocket retry ${retryCount}/${cap} after error:`, error?.message ?? error);
+          console.warn(`WebSocket retry ${retryCount}/${cap} after error:`, error instanceof Error ? error.message : error);
           // Exponential backoff with jitter (avoids reconnect stampede on restart).
           return timer(wsBackoffDelayMs(retryCount));
         },

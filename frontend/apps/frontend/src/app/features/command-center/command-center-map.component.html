@@ -1,0 +1,354 @@
+@if (store.loading()) {
+  <div class="cg-loading">{{ 'COMMAND_CENTER.LOADING' | translate }}</div>
+} @else {
+  <main class="cg-main">
+    <aside class="cg-sidebar cg-sidebar--left">
+      <section class="cg-panel">
+        <div class="cg-panel__header">
+          <span class="material-icons">monitor_heart</span>
+          <h2>{{ 'COMMAND_CENTER.OVERVIEW' | translate }}</h2>
+        </div>
+        <div class="cg-stats-grid">
+          <div class="cg-stat">
+            <span class="material-icons">videocam</span>
+            <div>
+              <div class="cg-stat__value">
+                {{ store.health().camerasOnline }}/{{ store.health().camerasTotal }}
+              </div>
+              <div class="cg-stat__label">{{ 'COMMAND_CENTER.STAT_CAMERAS_ONLINE' | translate }}</div>
+            </div>
+          </div>
+          <div class="cg-stat">
+            <span class="material-icons">play_circle</span>
+            <div>
+              <div class="cg-stat__value">{{ store.health().pipelinesRunning }}</div>
+              <div class="cg-stat__label">{{ 'COMMAND_CENTER.STAT_PIPELINES_RUNNING' | translate }}</div>
+            </div>
+          </div>
+          <div class="cg-stat" [class.is-alert]="store.health().pendingEvents > 0">
+            <span class="material-icons">notifications_active</span>
+            <div>
+              <div class="cg-stat__value">{{ store.health().pendingEvents }}</div>
+              <div class="cg-stat__label">{{ 'COMMAND_CENTER.STAT_PENDING_EVENTS' | translate }}</div>
+            </div>
+          </div>
+          <div class="cg-stat" [class.is-alert]="store.health().pipelinesError > 0">
+            <span class="material-icons">report</span>
+            <div>
+              <div class="cg-stat__value">{{ store.health().pipelinesError }}</div>
+              <div class="cg-stat__label">{{ 'COMMAND_CENTER.STAT_PIPELINES_ERROR' | translate }}</div>
+            </div>
+          </div>
+        </div>
+        <div class="cg-link-row">
+          <a class="cg-panel-link" routerLink="/app/events">
+            <span class="material-icons">open_in_new</span>
+            {{ 'COMMAND_CENTER.OPEN_EVENTS' | translate }}
+          </a>
+          <a class="cg-panel-link" routerLink="/app/command-center/wall">
+            <span class="material-icons">grid_view</span>
+            {{ 'NAV.VIDEO_WALL' | translate }}
+          </a>
+          <a class="cg-panel-link" routerLink="/app/live/playback">
+            <span class="material-icons">history</span>
+            {{ 'NAV.PLAYBACK' | translate }}
+          </a>
+          <a class="cg-panel-link" routerLink="/app/pipelines">
+            <span class="material-icons">account_tree</span>
+            {{ 'NAV.PIPELINES' | translate }}
+          </a>
+        </div>
+      </section>
+
+      @if (store.unpinnedCameras().length) {
+        <section class="cg-panel">
+          <div class="cg-panel__header">
+            <span class="material-icons">pin_drop</span>
+            <h2>{{ 'COMMAND_CENTER.UNPINNED_TITLE' | translate }}</h2>
+          </div>
+          <div class="cg-unpin-list">
+            @for (cam of store.unpinnedCameras(); track cam.id) {
+              <div class="cg-unpin-row">
+                <span>{{ cam.name }}</span>
+                @if (store.placingCameraId() === cam.id) {
+                  <button type="button" mat-stroked-button (click)="store.cancelPlacing()">
+                    {{ 'COMMAND_CENTER.PLACE_CANCEL' | translate }}
+                  </button>
+                } @else {
+                  <button type="button" mat-stroked-button (click)="store.startPlacing(cam.id)">
+                    {{ 'COMMAND_CENTER.PLACE_MODE' | translate }}
+                  </button>
+                }
+              </div>
+            }
+          </div>
+        </section>
+      }
+
+      <section class="cg-panel cg-panel--grow">
+        <div class="cg-panel__header">
+          <span class="material-icons">crisis_alert</span>
+          <h2>{{ 'COMMAND_CENTER.ALERTS_TITLE' | translate }}</h2>
+          <span class="cg-badge">{{ store.filteredAlerts().length }}</span>
+        </div>
+        <div class="cg-filter-row">
+          @for (f of severityFilters; track f.id) {
+            <button
+              type="button"
+              class="cg-filter-chip"
+              [class.active]="store.severityFilter() === f.id"
+              (click)="store.setSeverityFilter(f.id)"
+            >
+              {{ f.labelKey | translate }}
+            </button>
+          }
+        </div>
+        <div class="cg-alert-list">
+          @for (alert of store.filteredAlerts(); track alert.id) {
+            <button
+              type="button"
+              class="cg-alert-item"
+              [attr.data-severity]="alert.severity"
+              [class.is-resolved]="alert.status !== 'pending'"
+              (click)="store.selectAlert(alert)"
+            >
+              <span class="material-icons">{{ severityIcon(alert.severity) }}</span>
+              <div class="cg-alert-item__body">
+                <div class="cg-alert-item__title">{{ alert.title }}</div>
+                <div class="cg-alert-item__desc">{{ alert.desc }}</div>
+              </div>
+              <span class="cg-alert-item__time">{{ alert.time }}</span>
+              @if (alert.raw) {
+                <span
+                  class="material-icons cg-alert-item__detail"
+                  role="button"
+                  tabindex="0"
+                  [attr.aria-label]="'COMMAND_CENTER.ALERT_DETAIL' | translate"
+                  [attr.title]="'COMMAND_CENTER.ALERT_DETAIL' | translate"
+                  (click)="openAlertDetail(alert, $event)"
+                  (keydown.enter)="openAlertDetail(alert, $event)"
+                >info_outline</span>
+              }
+            </button>
+          } @empty {
+            <div class="cg-empty">{{ 'COMMAND_CENTER.NO_ALERTS' | translate }}</div>
+          }
+        </div>
+      </section>
+    </aside>
+
+    <div class="cg-map-wrapper">
+      @if (store.planLocations().length) {
+        <div class="cg-map-view-toggle" role="tablist">
+          <button
+            type="button"
+            role="tab"
+            [class.active]="store.mapView() === 'geo'"
+            [attr.aria-selected]="store.mapView() === 'geo'"
+            (click)="store.setMapView('geo')"
+          >
+            <span class="material-icons">public</span>
+            {{ 'COMMAND_CENTER.MAP_GEO' | translate }}
+          </button>
+          <button
+            type="button"
+            role="tab"
+            [class.active]="store.mapView() === 'plan'"
+            [attr.aria-selected]="store.mapView() === 'plan'"
+            (click)="store.setMapView('plan')"
+          >
+            <span class="material-icons">apartment</span>
+            {{ 'COMMAND_CENTER.MAP_PLAN' | translate }}
+          </button>
+        </div>
+      }
+
+      @if (store.mapView() === 'plan' && store.activePlanLocation(); as planLoc) {
+        <div class="cg-floor-plan">
+          <div class="cg-plan-toolbar">
+            @for (loc of store.planLocations(); track loc.id) {
+              <button
+                type="button"
+                class="cg-filter-chip"
+                [class.active]="planLoc.id === loc.id"
+                (click)="store.selectPlanLocation(loc.id)"
+              >
+                {{ loc.name }}
+              </button>
+            }
+          </div>
+          @if (planImageUrl(planLoc); as planSrc) {
+            <div class="cg-plan-stage">
+              <img [src]="planSrc" [alt]="planLoc.name" />
+              @for (cam of store.planCameras(); track cam.id) {
+                <button
+                  type="button"
+                  class="cg-plan-dot"
+                  [class.is-live]="planCameraOnline(cam)"
+                  [style.left.%]="cam.map_pos_x!"
+                  [style.top.%]="cam.map_pos_y!"
+                  [attr.title]="cam.name"
+                  [attr.aria-label]="cam.name"
+                  (click)="openPlanCamera(cam)"
+                ></button>
+              }
+            </div>
+            <p class="cg-plan-hint">{{ 'COMMAND_CENTER.PLAN_HINT' | translate }}</p>
+          }
+        </div>
+      } @else {
+        <app-cg-map
+          [mode]="store.mode()"
+          [cameras]="store.mapCameras()"
+          [locations]="store.mapLocations()"
+          [riskZones]="store.riskZones()"
+          [layerToggles]="store.layerToggles()"
+          [flyTo]="store.flyTo()"
+          [placingCameraId]="store.placingCameraId()"
+          [showIncidentPopup]="store.showIncidentPopup()"
+          [activeIncident]="store.activeIncident()"
+          [mapCenter]="store.mapCenter()"
+          [handlingIncident]="store.handlingIncident()"
+          (placeAt)="store.placeCameraAt($event.lat, $event.lng)"
+          (closeIncident)="store.closeIncidentPopup()"
+          (openFocus)="store.openFocusOverlay()"
+          (resolveIncident)="store.resolveIncident($event)"
+          (layerToggle)="store.toggleLayer($event)"
+          (flyToConsumed)="store.clearFlyTo()"
+        />
+      }
+    </div>
+
+    <aside class="cg-sidebar cg-sidebar--right">
+      <section class="cg-panel cg-panel--grow">
+        <div class="cg-panel__header">
+          <span class="material-icons">grid_view</span>
+          <h2>{{ 'COMMAND_CENTER.LIVE_CAMERAS' | translate }}</h2>
+        </div>
+        <div class="cg-camera-grid">
+          @for (cam of liveThumbCameras(); track cam.id) {
+            <a
+              class="cg-cam-card transition-transform duration-300 hover:-translate-y-1 hover:shadow-lg"
+              [routerLink]="cam.pipelineId ? ['/app/live', cam.pipelineId] : ['/app/cameras']"
+              [attr.title]="'COMMAND_CENTER.OPEN_LIVE' | translate"
+            >
+              <div class="m3-chrome-bar">
+                <span class="m3-chrome-dot"></span>
+                <span class="m3-chrome-dot"></span>
+                <span class="m3-chrome-dot"></span>
+                <span class="cg-cam-card__name">{{ cam.name }}</span>
+              </div>
+              <div class="cg-cam-card__video">
+                @if (cam.pipelineId && livePlayerPipelineIds().has(cam.pipelineId)) {
+                  <app-wall-slot-player
+                    [pipelineId]="cam.pipelineId"
+                    [pipeline]="pipelineById(cam.pipelineId)"
+                  />
+                } @else if (mediaUrl(cam.previewUrl); as src) {
+                  <img [src]="src" [alt]="cam.name" />
+                } @else {
+                  <div class="cg-video-placeholder">
+                    <span class="material-icons">videocam</span>
+                  </div>
+                }
+                <span class="cg-live-badge" [class.offline]="!cam.online">
+                  ● {{ (cam.online ? 'COMMAND_CENTER.CAMERA_ONLINE' : 'COMMAND_CENTER.CAMERA_OFFLINE') | translate }}
+                </span>
+              </div>
+            </a>
+          } @empty {
+            <div class="cg-empty">{{ 'COMMAND_CENTER.NO_GEO' | translate }}</div>
+          }
+        </div>
+      </section>
+
+      @if (store.mode() === 'incident' && store.activeIncident(); as inc) {
+        <section class="cg-panel">
+          <div class="cg-panel__header">
+            <span class="material-icons">assignment_turned_in</span>
+            <h2>{{ 'COMMAND_CENTER.RESPONSE_TITLE' | translate }}</h2>
+          </div>
+          <div class="cg-response-body">
+            <div class="cg-response-row">
+              <span>{{ 'COMMAND_CENTER.INCIDENT_TYPE' | translate }}</span>
+              <strong class="text-red">{{ inc.title }}</strong>
+            </div>
+            <div class="cg-response-row">
+              <span>{{ 'COMMAND_CENTER.INCIDENT_LOCATION' | translate }}</span>
+              <strong>{{ inc.desc }}</strong>
+            </div>
+            <div class="cg-response-row">
+              <span>{{ 'COMMAND_CENTER.INCIDENT_STATUS' | translate }}</span>
+              <strong>{{ inc.status }}</strong>
+            </div>
+            <div class="cg-response-actions">
+              <button type="button" class="cg-btn cg-btn--amber" (click)="store.openFocusOverlay()">
+                <span class="material-icons">fullscreen</span>
+                {{ 'COMMAND_CENTER.FOCUS' | translate }}
+              </button>
+              @if (inc.status === 'pending') {
+                <button
+                  type="button"
+                  class="cg-btn cg-btn--success"
+                  [disabled]="store.handlingIncident()"
+                  (click)="store.resolveIncident('handled')"
+                >
+                  <span class="material-icons">task_alt</span>
+                  {{ 'COMMAND_CENTER.HANDLE' | translate }}
+                </button>
+                <button
+                  type="button"
+                  class="cg-btn cg-btn--muted"
+                  [disabled]="store.handlingIncident()"
+                  (click)="store.resolveIncident('dismissed')"
+                >
+                  <span class="material-icons">block</span>
+                  {{ 'COMMAND_CENTER.DISMISS' | translate }}
+                </button>
+              }
+              @if (inc.cameraId) {
+                <a
+                  class="cg-btn cg-btn--muted"
+                  routerLink="/app/live/playback"
+                  [queryParams]="playbackQueryParams(inc)"
+                >
+                  <span class="material-icons">history</span>
+                  {{ 'NAV.PLAYBACK' | translate }}
+                </a>
+              }
+              <a class="cg-btn cg-btn--muted" routerLink="/app/events">
+                <span class="material-icons">open_in_new</span>
+                {{ 'COMMAND_CENTER.OPEN_EVENTS' | translate }}
+              </a>
+            </div>
+          </div>
+        </section>
+      }
+    </aside>
+  </main>
+}
+
+@if (store.showFocusOverlay() && store.activeIncident()) {
+  <div class="cg-focus-overlay">
+    <div class="cg-focus-video">
+      @if (store.incidentPipelineId(); as pid) {
+        <app-wall-slot-player
+          [pipelineId]="pid"
+          [pipeline]="pipelineById(pid)"
+        />
+        <div class="cg-live-badge focus">● {{ 'LIVE.CONNECTED' | translate }}</div>
+      } @else if (store.activeIncident()?.snapshotUrl; as snap) {
+        <img [src]="mediaUrl(snap)!" alt="" />
+        <div class="cg-live-badge focus snapshot">{{ 'COMMAND_CENTER.SNAPSHOT' | translate }}</div>
+      } @else {
+        <div class="cg-video-placeholder large">
+          <span class="material-icons">videocam</span>
+        </div>
+      }
+      <button type="button" class="cg-btn cg-btn--danger cg-focus-close" (click)="store.closeFocusOverlay()">
+        <span class="material-icons">close</span>
+        {{ 'COMMAND_CENTER.FOCUS_CLOSE' | translate }}
+      </button>
+    </div>
+  </div>
+}

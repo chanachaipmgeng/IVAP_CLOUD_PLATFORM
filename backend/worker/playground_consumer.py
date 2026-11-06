@@ -13,7 +13,6 @@ import os
 import redis.asyncio as aioredis
 
 from app.constants.playground_queue import PLAYGROUND_QUEUE_KEY, playground_result_key
-
 from worker.playground_runner import run_playground_inference_sync
 from worker.worker_activity import playground_job_enter, playground_job_exit
 
@@ -31,7 +30,9 @@ async def process_playground_queue(redis_client: aioredis.Redis) -> None:
             if popped is None:
                 continue
             _, raw_payload = popped
-            payload_s = raw_payload.decode() if isinstance(raw_payload, bytes) else raw_payload
+            payload_s = (
+                raw_payload.decode() if isinstance(raw_payload, bytes) else raw_payload
+            )
             try:
                 task = json.loads(payload_s)
             except json.JSONDecodeError:
@@ -69,7 +70,9 @@ async def process_playground_queue(redis_client: aioredis.Redis) -> None:
                     "demo_message": None,
                     "error": f"Could not read pending image: {read_err}",
                 }
-                await redis_client.set(rkey, json.dumps(err_body).encode("utf-8"), ex=RESULT_TTL_SEC)
+                await redis_client.set(
+                    rkey, json.dumps(err_body).encode("utf-8"), ex=RESULT_TTL_SEC
+                )
                 continue
 
             playground_job_enter()
@@ -82,7 +85,9 @@ async def process_playground_queue(redis_client: aioredis.Redis) -> None:
                         task.get("model_path"),
                         company_id=task.get("company_id"),
                     )
-                    await redis_client.set(rkey, json.dumps(out).encode("utf-8"), ex=RESULT_TTL_SEC)
+                    await redis_client.set(
+                        rkey, json.dumps(out).encode("utf-8"), ex=RESULT_TTL_SEC
+                    )
                 except Exception as exc:
                     logger.exception("Playground inference failed job_id=%s", job_id)
                     err_body = {
@@ -93,7 +98,9 @@ async def process_playground_queue(redis_client: aioredis.Redis) -> None:
                         "demo_message": None,
                         "error": str(exc),
                     }
-                    await redis_client.set(rkey, json.dumps(err_body).encode("utf-8"), ex=RESULT_TTL_SEC)
+                    await redis_client.set(
+                        rkey, json.dumps(err_body).encode("utf-8"), ex=RESULT_TTL_SEC
+                    )
             finally:
                 playground_job_exit()
 

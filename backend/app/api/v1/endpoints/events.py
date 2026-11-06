@@ -3,27 +3,33 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query
 
-from app.core.dependencies import CurrentUser, DBSession, require_permission, resolve_tenant_company_id as _resolve
+from app.core.dependencies import CurrentUser, DBSession, require_permission
+from app.core.dependencies import resolve_tenant_company_id as _resolve
 from app.core.exceptions import BadRequestException
 from app.models.user import User
-from app.schemas.event_schema import (
-    BulkDeleteEventsRequest,
-    BulkDeleteEventsResponse,
-    BulkHandleRequest,
-    BulkHandleResponse,
-    EventHandleRequest,
-    EventListResponse,
-    EventResponse,
-)
+from app.schemas.enterprise_governance_schema import NotificationDeliveryResponse
 from app.schemas.event_feedback_schema import (
     FeedbackCreate,
     FeedbackResponse,
     SendEventToDatasetRequest,
     SendEventToDatasetResponse,
 )
-from app.services import event_feedback_service, event_service
-from app.services import notification_delivery_service
-from app.schemas.enterprise_governance_schema import NotificationDeliveryResponse
+from app.schemas.event_schema import (
+    BulkDeleteEventsRequest,
+    BulkDeleteEventsResponse,
+    BulkHandleRequest,
+    BulkHandleResponse,
+    EventCameraStats,
+    EventCameraStatsResponse,
+    EventHandleRequest,
+    EventListResponse,
+    EventResponse,
+)
+from app.services import (
+    event_feedback_service,
+    event_service,
+    notification_delivery_service,
+)
 
 router = APIRouter(prefix="/events", tags=["Events"])
 
@@ -39,7 +45,9 @@ async def list_events(
     status: str | None = Query(default=None),
     start_date: datetime | None = Query(default=None),
     end_date: datetime | None = Query(default=None),
-    q: str | None = Query(default=None, description="Keyword: matches event_type or payload (JSON) text"),
+    q: str | None = Query(
+        default=None, description="Keyword: matches event_type or payload (JSON) text"
+    ),
     skip: int = Query(default=0, ge=0),
     limit: int = Query(default=50, ge=1, le=200),
 ):
@@ -70,7 +78,9 @@ async def list_face_events(
     status: str | None = Query(default=None),
     start_date: datetime | None = Query(default=None),
     end_date: datetime | None = Query(default=None),
-    q: str | None = Query(default=None, description="Keyword: matches event_type or payload text"),
+    q: str | None = Query(
+        default=None, description="Keyword: matches event_type or payload text"
+    ),
     skip: int = Query(default=0, ge=0),
     limit: int = Query(default=50, ge=1, le=200),
 ):
@@ -97,6 +107,21 @@ async def get_pending_count(db: DBSession, current_user: CurrentUser):
     resolved = _resolve(current_user)
     count = await event_service.count_pending_events(db, resolved)
     return {"count": count}
+
+
+@router.get("/stats/by-camera", response_model=EventCameraStatsResponse)
+async def get_event_stats_by_camera(
+    db: DBSession,
+    current_user: CurrentUser,
+    company_id: UUID | None = Query(default=None),
+    hours: int = Query(default=24, ge=1, le=168),
+):
+    """Per-camera event aggregation (severity buckets) — Command Center risk map."""
+    resolved = _resolve(current_user, company_id)
+    rows = await event_service.get_event_stats_by_camera(db, resolved, hours=hours)
+    return EventCameraStatsResponse(
+        items=[EventCameraStats(**row) for row in rows], hours=hours
+    )
 
 
 @router.post("/bulk-delete", response_model=BulkDeleteEventsResponse)
@@ -134,14 +159,20 @@ async def bulk_handle_events(
     """Bulk update status ของ events หลายรายการพร้อมกัน (เฉพาะ pending events เท่านั้น)."""
     resolved = _resolve(current_user, company_id)
     updated = await event_service.bulk_handle_events(
-        db, data.event_ids, data.status, resolved, current_user,
+        db,
+        data.event_ids,
+        data.status,
+        resolved,
+        current_user,
     )
     return BulkHandleResponse(updated=updated, status=data.status)
 
 
 @router.get("/{event_id}", response_model=EventResponse)
 async def get_event(
-    event_id: UUID, db: DBSession, current_user: CurrentUser,
+    event_id: UUID,
+    db: DBSession,
+    current_user: CurrentUser,
     company_id: UUID | None = Query(default=None),
 ):
     resolved = _resolve(current_user, company_id)
@@ -168,13 +199,19 @@ async def list_event_notification_deliveries(
 
 @router.put("/{event_id}/handle", response_model=EventResponse)
 async def handle_event(
-    event_id: UUID, data: EventHandleRequest, db: DBSession,
+    event_id: UUID,
+    data: EventHandleRequest,
+    db: DBSession,
     current_user: User = Depends(require_permission("events:write")),
     company_id: UUID | None = Query(default=None),
 ):
     resolved = _resolve(current_user, company_id)
     return await event_service.handle_event(
-        db, event_id, resolved, data.status, current_user,
+        db,
+        event_id,
+        resolved,
+        data.status,
+        current_user,
     )
 
 
@@ -202,7 +239,7 @@ async def submit_event_feedback(
             notes=data.notes,
         )
     except ValueError as exc:
-        raise BadRequestException(detail=str(exc))
+        raise BadRequestException(detail=str(exc)) from exc
     return FeedbackResponse.model_validate(row)
 
 
@@ -243,7 +280,7 @@ async def send_event_to_dataset_endpoint(
             use_corrected_labels=body.use_corrected_labels,
         )
     except ValueError as exc:
-        raise BadRequestException(detail=str(exc))
+        raise BadRequestException(detail=str(exc)) from exc
     return SendEventToDatasetResponse(
         dataset_image_id=img.id, annotations_written=written
     )

@@ -5,9 +5,9 @@ Revises: 021_train_job_snapshots
 Create Date: 2026-05-20
 """
 
-from alembic import op
 import sqlalchemy as sa
 
+from alembic import op
 
 revision = "022_ai_model_algorithm_code"
 down_revision = "021_train_job_snapshots"

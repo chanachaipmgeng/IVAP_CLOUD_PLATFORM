@@ -53,6 +53,10 @@ jsonschema==4.23.0
 # Integration S3 media delivery — opt-in via ENABLE_INTEGRATION_S3_MEDIA=1
 boto3==1.35.99
 
+# TOTP enrollment QR codes (pure-python, no C deps, no image libs — emits
+# inline SVG so the API returns a self-contained QR with no extra asset route)
+segno==1.6.1
+
 # WebSocket
 websockets==14.1
 
@@ -61,3 +65,6 @@ pytest==8.3.4
 pytest-asyncio==0.25.0
 pytest-cov==6.0.0
 aiosqlite==0.20.0
+# Contract tests (property-based against the OpenAPI schema). Pinned <4 because
+# schemathesis 4.x requires pytest 9, which collides with pytest-asyncio.
+schemathesis>=3.39,<4

@@ -13,13 +13,31 @@ async def test_flush_event_batch_persists_by_default():
     payloads = ['{"pipeline_id":"p","company_id":"c","event_type":"detection"}']
     batch = list(payloads)
 
-    with patch.object(ec, "_try_persist_and_notify_batch", new_callable=AsyncMock) as persist:
+    with patch.object(
+        ec, "_try_persist_and_notify_batch", new_callable=AsyncMock
+    ) as persist:
         await ec._flush_event_batch(batch, redis, persist=True)
 
     persist.assert_awaited_once()
     assert persist.await_args.args[0] == payloads
     assert persist.await_args.args[1] is redis
     assert batch == []
+
+
+@pytest.mark.asyncio
+async def test_prepare_ingest_persist_skips_when_peer_still_processing():
+    redis = AsyncMock()
+    redis.set = AsyncMock(return_value=False)
+    redis.get = AsyncMock(return_value=ec.INGEST_STATUS_PROCESSING)
+
+    event = {
+        "ingest_id": "abc-123",
+        "pipeline_id": "p",
+        "company_id": "c",
+        "event_type": "detection",
+    }
+
+    assert await ec._prepare_ingest_persist(redis, event) is False
 
 
 @pytest.mark.asyncio
@@ -49,7 +67,9 @@ async def test_try_persist_and_notify_skips_when_dedupe_done():
     )
     redis = AsyncMock()
 
-    with patch.object(ec, "_prepare_ingest_persist", new_callable=AsyncMock, return_value=False):
+    with patch.object(
+        ec, "_prepare_ingest_persist", new_callable=AsyncMock, return_value=False
+    ):
         with patch(
             "app.services.event_service.create_event",
             new_callable=AsyncMock,
@@ -68,8 +88,12 @@ async def test_try_persist_and_notify_releases_dedupe_on_db_failure():
     )
     redis = AsyncMock()
 
-    with patch.object(ec, "_prepare_ingest_persist", new_callable=AsyncMock, return_value=True):
-        with patch.object(ec, "_release_ingest_slot", new_callable=AsyncMock) as release:
+    with patch.object(
+        ec, "_prepare_ingest_persist", new_callable=AsyncMock, return_value=True
+    ):
+        with patch.object(
+            ec, "_release_ingest_slot", new_callable=AsyncMock
+        ) as release:
             with patch(
                 "app.services.event_service.create_event",
                 new_callable=AsyncMock,
@@ -95,8 +119,12 @@ async def test_try_persist_and_notify_dlq_uses_skip_dedupe():
                 "app.services.event_service.create_event",
                 new_callable=AsyncMock,
             ):
-                with patch("app.services.event_consumer.notify_event", new_callable=AsyncMock):
-                    with patch("app.services.event_consumer.AsyncSessionLocal") as session_cls:
+                with patch(
+                    "app.services.event_consumer.notify_event", new_callable=AsyncMock
+                ):
+                    with patch(
+                        "app.services.event_consumer.AsyncSessionLocal"
+                    ) as session_cls:
                         session = AsyncMock()
                         session.__aenter__ = AsyncMock(return_value=session)
                         session.__aexit__ = AsyncMock(return_value=None)
@@ -117,7 +145,9 @@ async def test_flush_event_batch_skips_persist_when_disabled():
     redis = AsyncMock()
     batch = ['{"pipeline_id":"p","company_id":"c","event_type":"detection"}']
 
-    with patch.object(ec, "_try_persist_and_notify_batch", new_callable=AsyncMock) as persist:
+    with patch.object(
+        ec, "_try_persist_and_notify_batch", new_callable=AsyncMock
+    ) as persist:
         await ec._flush_event_batch(batch, redis, persist=False)
 
     persist.assert_not_called()

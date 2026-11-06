@@ -6,7 +6,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { TranslateModule } from '@ngx-translate/core';
 import { SettingsPageService } from './settings-page.service';
-import { SettingsSectionHeaderComponent } from './settings-section-header.component';
+import { SettingsSectionHeaderComponent } from '@app/shared/components/settings-section-header/settings-section-header.component';
 import { IvapFormFieldDirective } from '@app/shared/components/ivap-form-field/ivap-form-field.directive';
 
 @Component({

@@ -22,7 +22,9 @@ def test_computed_fields_merge_with_field_map():
     profile = {
         "field_map": {"eventId": "event.id"},
         "computed_fields": {
-            "label": {"concat": [{"from": "event.type"}, {"const": ":"}, {"from": "event.id"}]}
+            "label": {
+                "concat": [{"from": "event.type"}, {"const": ":"}, {"from": "event.id"}]
+            }
         },
     }
     out = integration_mapper.apply_mapping_profile(canonical, profile)

@@ -28,7 +28,10 @@ def test_health_flags_missing_weight(monkeypatch, tmp_path):
     monkeypatch.setattr(
         health_mod,
         "PLATFORM_MODEL_CATALOG",
-        [_catalog_entry("present", str(present)), _catalog_entry("missing", str(missing))],
+        [
+            _catalog_entry("present", str(present)),
+            _catalog_entry("missing", str(missing)),
+        ],
     )
 
     summary = health_mod.check_platform_models_health()

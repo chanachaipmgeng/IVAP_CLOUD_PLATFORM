@@ -8,9 +8,9 @@
 
 **เอกสารภาษาไทย (ชุดครบ):** [docs/README.md](docs/README.md) — สถาปัตยกรรม ติดตั้ง/ดีพลอย คู่มือผู้ดูแล แก้ปัญหา **+ อ้างอิง API/WebSocket ฉบับเต็ม หน้า Frontend ฐานข้อมูล Env/Redis Worker ความปลอดภัย/Ops และแผนที่ repo**
 
-**Product Hub (HTML):** [docs/product-hub/ivap-product-overview.html](docs/product-hub/ivap-product-overview.html) — Overview, Architecture, Tech Stack, 29 หน้าจอ + hover (purpose/usage); แคป `scripts/capture-product-hub-screenshots.ps1` · [Plan Kanban](docs/plan-hub/ivap-plan-kanban.html)
+**Product Hub (HTML):** [docs/product-hub/ivap-product-overview.html](docs/product-hub/ivap-product-overview.html) — Overview, Architecture, Tech Stack, **~50 หน้าจอ** + hover (purpose/usage); แคป `scripts/capture-product-hub-screenshots.ps1` · [Plan Kanban](docs/plan-hub/ivap-plan-kanban.html)
 
-**Sync กับโค้ดล่าสุด (EN/สรุป roadmap):** [gap_analysis.md](gap_analysis.md) — สถานะฟีเจอร์ที่ทำแล้ว / ช่องว่าง / priority matrix (อัปเดตเดียวกับ `.cursor/rules/project-overview.mdc` + `angular-frontend.mdc`)
+**งานที่ยังไม่ทำ (ops / โมเดล / เอกสารลูกค้า):** [docs/สถานะงานที่เหลือ.md](docs/สถานะงานที่เหลือ.md) — แหล่งความจริงเดียวของ backlog go-live
 
 ## Architecture
 
@@ -52,12 +52,12 @@
 | Durable Broker | **Kafka 3.7 KRaft** via `aiokafka` — optional, `ENABLE_KAFKA_BROKER=1` |
 | OLAP        | **ClickHouse 24.10** subscribe `ai_vision.events` via Kafka Engine — optional, `ENABLE_CLICKHOUSE_ANALYTICS=1` |
 | AI Runtime  | PyTorch nightly (CUDA 12.8), OpenCV, Ultralytics YOLO, InsightFace; **PyAV+NVDEC** (`ENABLE_HW_DECODE=1`) |
-| Inference Server | **NVIDIA Triton 24.10** (optional, `INFERENCE_BACKEND=triton`) |
+| Inference Server | **NVIDIA Triton 25.02** (optional profile `triton`, `INFERENCE_BACKEND=triton`; Blackwell/RTX 50xx ต้อง ≥25.01) |
 | Streaming Gateway | **MediaMTX** — worker push annotated frames via `ffmpeg/h264_nvenc` (`ENABLE_MEDIAMTX_PUBLISH=1`) |
 | GPU         | NVIDIA CUDA 12.8 + cuDNN (nvidia/cuda base image)                 |
-| Security    | JWT (python-jose) + bcrypt + slowapi (Rate Limiting) |
+| Security    | JWT (PyJWT, `kid` key rotation) + bcrypt + slowapi (Rate Limiting) |
 | ORM         | SQLAlchemy 2.0 (Async + asyncpg)               |
-| Migration   | Alembic (Async) — head **`038_audit_logs_immutable`** (001–038; `037` company profile, `038` audit append-only) |
+| Migration   | Alembic (Async) — head **`044_geo_coordinates`** (001–044; RLS `042`, MFA policy `043`, geo lat/lng `044`) |
 | Monitoring  | Prometheus + Grafana (docker-compose)          |
 | Deploy      | Docker Compose + NVIDIA Container Toolkit (GPU worker)             |
 
@@ -65,19 +65,20 @@
 
 ```
 IVAP_CLOUD_PLATFORM/
-├── frontend/                         # Angular 21 application (Zoneless + Signals)
+├── frontend/                         # Angular 21 **Nx monorepo** (`apps/frontend`) — Zoneless + Signals
 │   ├── src/app/
 │   │   ├── core/                     # Shared core module
 │   │   │   ├── models/               #   TypeScript interfaces (7 model files incl. ai-studio)
 │   │   │   ├── services/             #   API services (auth, users/face, events, websocket, ai-studio, api-key, rbac, enterprise, superadmin-platform, …)
 │   │   │   ├── guards/               #   Route guards (auth, superadmin, tenant, permission, companyAdmin)
 │   │   │   └── interceptors/         #   HTTP interceptor (JWT Bearer)
-│   │   ├── layouts/                  # Page layouts (Cyber Dark theme)
+│   │   ├── layouts/                  # Page layouts (M3 app shell — Clean SaaS)
 │   │   │   ├── superadmin-layout/    #   SOC-style dark with purple accents
-│   │   │   └── tenant-layout/        #   Dark with cyan accents + signal-based alerts
+│   │   │   └── tenant-layout/        #   Cool slate + teal + signal-based alerts
 │   │   ├── features/                 # Feature modules (lazy-loaded, all use Signals)
 │   │   │   ├── login/                #   Login page
-│   │   │   ├── dashboard/            #   Command center with ECharts
+│   │   │   ├── dashboard/            #   Dashboard with ECharts
+│   │   │   ├── command-center/       #   Map | Wall hub (`/app/command-center/map` · `/wall`)
 │   │   │   ├── superadmin/           #   Companies, **platform-users**, global models, system health, observability, audit-logs, feature-flags
 │   │   │   ├── locations/            #   Location management + E-Map (`emap-location`, `/app/locations/:id/map`)
 │   │   │   ├── cameras/              #   Camera management; **grid** — พรีวิวทุกการ์ด: **http(s)** + **HLS** (hls.js) เล่นพร้อมกัน, RTSP แตะเปิด worker preview; `file`/`browser`; ingest `/app/cameras/ingest/:feedId`
@@ -88,7 +89,7 @@ IVAP_CLOUD_PLATFORM/
 │   │   │   ├── live-stream/          #   `/app/live/:pipelineId` — `app-media-player` WS + route snapshot id + browser offscreen ingest
 │   │   │   ├── algorithms/           #   AI Algorithm Store (marketplace)
 │   │   │   ├── settings/             #   Notifications, AI thresholds, API Keys, Enterprise/RBAC tab
-│   │   │   ├── video-wall/           #   Layout 1×1 / 2×2 / 3×3 + `WallSlotPlayerComponent` (WS เหมือน Live + browser `chromeless` ในช่อง)
+│   │   │   ├── video-wall/           #   Layout 1×1 / 2×2 / 3×3 + `WallSlotPlayerComponent` (ที่ `/app/command-center/wall`)
 │   │   │   ├── playback/             #   `GET /cameras/.../recordings`, `resolveApiMediaUrl`, i18n `PLAYBACK.*`, paginator, link to `/app/events`
 │   │   │   └── ai-studio/            #   AI Studio (Playground image+video, Datasets, Training)
 │   ├── .postcssrc.json               # PostCSS config for TailwindCSS v4
@@ -132,15 +133,37 @@ IVAP_CLOUD_PLATFORM/
 │   ├── requirements.txt              # API dependencies
 │   ├── requirements.worker.txt       # Worker local dependencies (torch, ultralytics, GPU)
 │   ├── requirements.worker.gpu.txt   # Worker Docker GPU deps (torch installed separately)
-│   └── requirements.worker.docker.txt # Worker Docker CPU deps (onnxruntime CPU)
+│   ├── requirements.worker.docker.txt # Worker Docker CPU deps (onnxruntime CPU)
+│   ├── .python-version               # Python 3.12 (pyenv/uv) — matches Dockerfiles + CI
+│   └── docker-compose.yml            # Backend-only dev stack (api+worker+pg+pgbouncer+redis) — see "Compose files" below
 │
 ├── docker-compose.yml                # Full-stack with GPU worker + healthchecks + env var secrets
+├── docker-compose.dev.yml            # Override: mount backend/tests + alembic into the api container
 ├── docker-compose.worker-cpu.yml     # Override: worker + training-worker CPU mode (no GPU needed)
+├── docker-compose.https.yml          # Override: LAN HTTPS via mkcert certs (browser getUserMedia)
+├── docker-compose.external-db.yml    # Override: use a managed/external PostgreSQL
 ├── .env.example                      # Environment variables template for production
+├── .pre-commit-config.yaml           # Local hooks: ruff, prettier, gitleaks, large-file/private-key checks
 ├── .github/workflows/ci.yml          # CI pipeline (lint, test, build)
+├── .github/CODEOWNERS                # Review ownership
+├── LICENSE · SECURITY.md · CONTRIBUTING.md · CHANGELOG.md
 ├── scripts/backup.sh                 # Database + media volume backup
 ├── scripts/restore.sh                # Restore from backup
 ```
+
+> **Archived code:** the pre-platform `legacy/` tree (old `ivap-project` + `ivap-ai-service`) and the
+> `cityguard/` static demo were removed from the active branches on 2026-11-07. They are frozen on the
+> [`archive/legacy-2026`](https://github.com/chanachaipmgeng/IVAP_CLOUD_PLATFORM/tree/archive/legacy-2026)
+> branch (see its `ARCHIVE.md`).
+
+### Compose files — which one to use
+
+| File | Run from | Use when |
+|------|----------|----------|
+| `docker-compose.yml` (+ overrides above) | repo root | **Default.** Full stack incl. frontend, monitoring, `db-init` (migrations + seed), the non-superuser `ivap_app` DB role that makes Row-Level Security effective, and optional profiles (`triton`, `media-s3`, …). |
+| `backend/docker-compose.yml` | `backend/` | Backend-only inner loop (API + GPU worker + Postgres/PgBouncer/Redis, source bind-mounted). No frontend, no monitoring, no `db-init`, and it connects as the Postgres **superuser** (`POSTGRES_USER`) rather than the `ivap_app` runtime role, so RLS is bypassed — fine for quick API/worker iteration, **not** for tenant-isolation testing. |
+
+Everything in the Quick Start sections below uses the root compose file.
 
 ## Quick Start (Docker - Recommended)
 
@@ -201,8 +224,8 @@ docker compose exec worker nvidia-smi
 
 ### Prerequisites
 
-- Node.js 20+ and npm
-- Python 3.12+
+- Node.js 20.x and npm ≥ 10 (`frontend/.nvmrc`; `engines` in `frontend/package.json` — Node 21+ is not supported by the pinned toolchain)
+- Python 3.12 (`backend/.python-version`)
 - Docker (for PostgreSQL + Redis only)
 
 ### 1. Start Database + Redis
@@ -480,7 +503,7 @@ Color accents by context: cyan (general), purple (admin/AI), green (active/succe
 | `WORKER_DEVICE`                | Inference device                | `cuda:0` (Docker GPU), `cpu` |
 | `DEFAULT_CONFIDENCE_THRESHOLD` | AI detection threshold          | `0.5`                      |
 | `SPATIAL_HEATMAP_CACHE_TTL_SECONDS` | Redis cache TTL สำหรับ spatial heatmap / dwell-time | `60` |
-| `ENABLE_HW_DECODE`             | PyAV + NVDEC สำหรับ RTSP        | `0` (off)                  |
+| `ENABLE_HW_DECODE`             | PyAV + NVDEC สำหรับ RTSP        | `1` (GPU compose; `0` on worker-cpu) |
 | `ENABLE_MEDIAMTX_PUBLISH`      | Worker push annotated stream ผ่าน ffmpeg → MediaMTX | `0` (off) |
 | `INFERENCE_BACKEND`            | `local` / `triton` (gRPC)      | `local`                    |
 | `ENABLE_KAFKA_BROKER`          | เปิด Kafka producer/consumer (mirror events) | `0` (off) |
@@ -489,6 +512,13 @@ Color accents by context: cyan (general), purple (admin/AI), green (active/succe
 | `ENABLE_EVENTS_PARTITION_MAINTENANCE` | Auto-create monthly partition | `1` (on) |
 | `ENABLE_HEATMAP_MV_REFRESH`    | Refresh MV `events_heatmap_daily` periodic | `1` (on) |
 
+## Contributing & security
+
+- [`CONTRIBUTING.md`](CONTRIBUTING.md) — dev setup, branch naming, Conventional Commits, PR checklist, how to run backend `pytest`/`ruff` and frontend lint/Vitest/Playwright.
+- [`SECURITY.md`](SECURITY.md) — how to report a vulnerability (private, not via public issues).
+- [`CHANGELOG.md`](CHANGELOG.md) — Keep a Changelog; add an **Unreleased** entry for user-visible changes.
+- [`.github/CODEOWNERS`](.github/CODEOWNERS) — review ownership; [`.pre-commit-config.yaml`](.pre-commit-config.yaml) — optional local hooks (`pip install pre-commit && pre-commit install`).
+
 ## License
 
-Proprietary -- All rights reserved.
+Proprietary -- Copyright (c) 2026 chanachaipmgeng / IVAP. All rights reserved. See [`LICENSE`](LICENSE). Third-party components keep their own licenses — notably Ultralytics YOLO is AGPL-3.0, which carries source-disclosure obligations for network use unless an Ultralytics Enterprise License is held.

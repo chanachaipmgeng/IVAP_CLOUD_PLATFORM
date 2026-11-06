@@ -1,6 +1,6 @@
 """
 Refcounted cache for heavy ML models (YOLO, InsightFace) shared across pipelines,
-playground, and face enroll. InsightFace inference is serialized with a process-wide lock
+playground, and face enroll. InsightFace inference is serialized per cached instance
 so the thread-pool enroll path can safely share the same FaceAnalysis instance as pipelines.
 Optional warmup holds one ref until worker shutdown.
 """
@@ -22,8 +22,6 @@ from worker.torch_device import effective_yolo_device
 logger = logging.getLogger(__name__)
 
 _lock = threading.RLock()
-# InsightFace / ONNX is not safe for concurrent get() from multiple threads.
-_face_infer_lock = threading.Lock()
 
 
 @dataclass
@@ -33,26 +31,32 @@ class _RefEntry:
 
 
 class ThreadSafeFaceWrapper:
-    """Delegates to FaceRecognizer; serializes predict/get_embedding for cache sharing."""
+    """Delegates to FaceRecognizer; serializes predict/get_embedding per instance.
 
-    __slots__ = ("_inner",)
+    InsightFace / ONNX is not safe for concurrent get() on the same FaceAnalysis.
+    Lock is per wrapper so distinct cache keys (device/bundle/det_size) do not
+    serialize against each other.
+    """
+
+    __slots__ = ("_infer_lock", "_inner")
 
     def __init__(self, inner: FaceRecognizer) -> None:
         self._inner = inner
+        self._infer_lock = threading.Lock()
 
     def predict(self, frame: Any) -> Any:
-        with _face_infer_lock:
+        with self._infer_lock:
             return self._inner.predict(frame)
 
     def predict_batch(self, frames: Any) -> Any:
         # Exposed so worker.inference_batcher takes its batch path instead of the
         # per-frame fallback (1 lock + 1 thread hop for the whole batch rather
-        # than N). InsightFace ONNX isn't thread-safe, hence the single lock.
-        with _face_infer_lock:
+        # than N). InsightFace ONNX isn't thread-safe, hence the per-instance lock.
+        with self._infer_lock:
             return self._inner.predict_batch(frames)
 
     def get_embedding(self, frame: Any) -> Any:
-        with _face_infer_lock:
+        with self._infer_lock:
             return self._inner.get_embedding(frame)
 
 
@@ -100,7 +104,9 @@ def _release_face(key: tuple[Any, ...]) -> None:
             logger.info("model_cache face evicted key=%s", key)
 
 
-def acquire_yolo(device: str, model_path: str | None) -> tuple[YOLODetector, Callable[[], None]]:
+def acquire_yolo(
+    device: str, model_path: str | None
+) -> tuple[YOLODetector, Callable[[], None]]:
     """Share one loaded YOLO per (device, weights file). Thresholds are passed per ``predict()``."""
     yolo_dev = effective_yolo_device(device)
     eff = canonical_yolo_weights_path(model_path)
@@ -154,9 +160,12 @@ def warm_models_on_startup(settings: WorkerSettings) -> None:
     tokens = {p.strip() for p in raw.split(",") if p.strip()}
     dev = (settings.WORKER_DEVICE or "cpu").strip() or "cpu"
     if "insightface" in tokens or "face" in tokens:
+        # acquire_face → FaceRecognizer.load() runs a dummy infer to prime CUDA.
         _, rel = acquire_face(dev, None, (640, 640))
         _warmup_releases.append(rel)
-        logger.info("Warmup: InsightFace cached on %s (ref held until worker exit)", dev)
+        logger.info(
+            "Warmup: InsightFace cached on %s (ref held until worker exit)", dev
+        )
     if "yolo" in tokens:
         _, rel = acquire_yolo(dev, None)
         _warmup_releases.append(rel)
@@ -210,7 +219,9 @@ def hot_reload_models_if_idle(
 ) -> str:
     """ล้างแคชแล้ว warm ใหม่ — ข้ามถ้ายังมี pipeline / preview / enroll / playground ที่อาจถือโมเดลอยู่."""
     if active_pipelines > 0:
-        logger.warning("hot_reload_models skipped: active_pipelines=%d", active_pipelines)
+        logger.warning(
+            "hot_reload_models skipped: active_pipelines=%d", active_pipelines
+        )
         return "skipped_pipelines"
     if active_previews > 0:
         logger.warning("hot_reload_models skipped: active_previews=%d", active_previews)

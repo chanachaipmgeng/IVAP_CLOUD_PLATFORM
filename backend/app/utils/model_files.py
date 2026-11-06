@@ -20,6 +20,7 @@ def get_models_store_dir() -> Path:
     """โฟลเดอร์จริงสำหรับเขียนไฟล์น้ำหนัก — override ด้วย ``MODELS_STORE_DIR`` ในเทส."""
     return Path(os.environ.get("MODELS_STORE_DIR", str(_CONTAINERS_STORE))).resolve()
 
+
 _FACE_LIKE_TYPES = frozenset({"insightface", "face_recognition", "face"})
 
 # น้ำหนัก YOLO / object — ต้องมีไฟล์บน disc ถึงจะโชว์
@@ -127,6 +128,8 @@ def is_ai_model_visible_in_ui(
     fp = (file_path or "").strip()
     if not fp:
         return False
-    if Path(fp).suffix.lower() in MODEL_WEIGHT_SUFFIXES and not weight_file_exists_resolvable(fp):
+    if Path(
+        fp
+    ).suffix.lower() in MODEL_WEIGHT_SUFFIXES and not weight_file_exists_resolvable(fp):
         return False
     return True

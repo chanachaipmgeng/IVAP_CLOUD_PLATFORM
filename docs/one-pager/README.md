@@ -2,7 +2,7 @@
 
 ไฟล์ **`ivap-platform-one-pager.html`** ออกแบบให้พิมพ์ **หน้าเดียว A4** (พื้นหลังเข้ม + accent cyan/purple) สำหรับแจกในการนำเสนอ
 
-**ทางเลือกที่อัปเดตกว่า:** [Product Hub](../product-hub/ivap-product-overview.html) — 29 หน้าจอ + architecture + hover purpose/usage
+**ทางเลือกที่อัปเดตกว่า:** [Product Hub](../product-hub/ivap-product-overview.html) — ~50 หน้าจอ + architecture + hover purpose/usage
 
 ## วิธีได้ไฟล์ PDF
 

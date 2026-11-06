@@ -18,6 +18,7 @@ Task payload (JSON):
     "confidence_threshold": 0.35
   }
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -37,14 +38,18 @@ AUTO_LABEL_QUEUE_KEY = "ai_vision:auto_label_queue"
 PROGRESS_PREFIX = "ai_vision:auto_label_progress:"
 
 
-async def _set_progress(redis_client: aioredis.Redis, job_id: str, payload: dict[str, Any]) -> None:
+async def _set_progress(
+    redis_client: aioredis.Redis, job_id: str, payload: dict[str, Any]
+) -> None:
     try:
         await redis_client.set(PROGRESS_PREFIX + job_id, json.dumps(payload), ex=3600)
     except Exception:
         logger.exception("Failed to set auto-label progress")
 
 
-def _write_yolo_txt(image_path: str, dets: list[dict[str, Any]], class_to_id: dict[str, int]) -> int:
+def _write_yolo_txt(
+    image_path: str, dets: list[dict[str, Any]], class_to_id: dict[str, int]
+) -> int:
     """Write YOLO-format ``.txt`` next to ``image_path`` from detections.
 
     Returns the number of labels written. ``dets`` items expected to have
@@ -103,7 +108,11 @@ async def _process_one_job(task: dict[str, Any], redis_client: aioredis.Redis) -
         await _set_progress(
             redis_client,
             job_id,
-            {"job_id": job_id, "status": "failed", "error": f"model file not found: {model_path}"},
+            {
+                "job_id": job_id,
+                "status": "failed",
+                "error": f"model file not found: {model_path}",
+            },
         )
         return
 
@@ -111,7 +120,7 @@ async def _process_one_job(task: dict[str, Any], redis_client: aioredis.Redis) -
     device = settings.WORKER_DEVICE or "cpu"
 
     try:
-        from ultralytics import YOLO  # noqa: WPS433 (lazy import — heavy)
+        from ultralytics import YOLO
 
         model = YOLO(model_path)
     except Exception as exc:
@@ -151,7 +160,13 @@ async def _process_one_job(task: dict[str, Any], redis_client: aioredis.Redis) -
     await _set_progress(
         redis_client,
         job_id,
-        {"job_id": job_id, "status": "running", "total": total, "done": 0, "labeled": 0},
+        {
+            "job_id": job_id,
+            "status": "running",
+            "total": total,
+            "done": 0,
+            "labeled": 0,
+        },
     )
 
     for row in rows:
@@ -165,24 +180,42 @@ async def _process_one_job(task: dict[str, Any], redis_client: aioredis.Redis) -
                 done += 1
                 continue
             h, w = img.shape[:2]
-            results = model.predict(img, conf=confidence_threshold, device=device, verbose=False)
+            results = model.predict(
+                img, conf=confidence_threshold, device=device, verbose=False
+            )
             dets: list[dict[str, Any]] = []
             for r in results or []:
                 boxes = getattr(r, "boxes", None)
                 if boxes is None:
                     continue
-                xyxy = boxes.xyxy.cpu().numpy() if hasattr(boxes.xyxy, "cpu") else boxes.xyxy
-                cls_arr = boxes.cls.cpu().numpy() if hasattr(boxes.cls, "cpu") else boxes.cls
-                conf_arr = boxes.conf.cpu().numpy() if hasattr(boxes.conf, "cpu") else boxes.conf
+                xyxy = (
+                    boxes.xyxy.cpu().numpy()
+                    if hasattr(boxes.xyxy, "cpu")
+                    else boxes.xyxy
+                )
+                cls_arr = (
+                    boxes.cls.cpu().numpy() if hasattr(boxes.cls, "cpu") else boxes.cls
+                )
+                conf_arr = (
+                    boxes.conf.cpu().numpy()
+                    if hasattr(boxes.conf, "cpu")
+                    else boxes.conf
+                )
                 for i in range(len(xyxy)):
                     x1, y1, x2, y2 = [float(v) for v in xyxy[i]]
                     cls_idx = int(cls_arr[i])
-                    cls_name = (model.names or {}).get(cls_idx, f"class_{cls_idx}") if hasattr(model, "names") else f"class_{cls_idx}"
-                    dets.append({
-                        "label": str(cls_name),
-                        "confidence": float(conf_arr[i]),
-                        "bbox": [x1 / w, y1 / h, x2 / w, y2 / h],
-                    })
+                    cls_name = (
+                        (model.names or {}).get(cls_idx, f"class_{cls_idx}")
+                        if hasattr(model, "names")
+                        else f"class_{cls_idx}"
+                    )
+                    dets.append(
+                        {
+                            "label": str(cls_name),
+                            "confidence": float(conf_arr[i]),
+                            "bbox": [x1 / w, y1 / h, x2 / w, y2 / h],
+                        }
+                    )
 
             count = _write_yolo_txt(path, dets, class_to_id)
             if dets:

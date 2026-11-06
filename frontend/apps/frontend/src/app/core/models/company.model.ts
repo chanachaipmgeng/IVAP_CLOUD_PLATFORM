@@ -1,18 +1,28 @@
 export interface CompanyCreate {
   name: string;
   slug: string;
-  description?: string;
+  description?: string | null;
+  plan_tier?: string;
+  max_cameras?: number | null;
+  max_pipelines?: number | null;
+  max_concurrent_running_pipelines?: number | null;
+  max_storage_bytes?: number | null;
+  default_timezone?: string;
+  legal_name?: string | null;
+  contact_email?: string | null;
+  contact_phone?: string | null;
+  locale?: 'th' | 'en';
 }
 
 export interface CompanyUpdate {
   name?: string;
-  description?: string;
+  description?: string | null;
   is_active?: boolean;
   plan_tier?: string;
-  max_cameras?: number;
-  max_pipelines?: number;
-  max_concurrent_running_pipelines?: number;
-  max_storage_bytes?: number;
+  max_cameras?: number | null;
+  max_pipelines?: number | null;
+  max_concurrent_running_pipelines?: number | null;
+  max_storage_bytes?: number | null;
   default_timezone?: string;
   legal_name?: string | null;
   contact_email?: string | null;

@@ -104,6 +104,18 @@ class SystemFeaturesResponse(BaseModel):
     sso_login: bool = False
     """OIDC SSO discover / callback login is enabled."""
 
+    ai_studio: bool = True
+    """AI Studio routes are enabled (``ENABLE_AI_STUDIO`` — backend FeatureFlag)."""
+
+    face_recognition: bool = True
+    """Face recognition features (``ENABLE_FACE_RECOGNITION``)."""
+
+    training: bool = True
+    """Model training jobs (``ENABLE_TRAINING``)."""
+
+    sms_gateway: bool = False
+    """Real SMS gateway configured (stub always off until ENABLE_SMS_GATEWAY=1)."""
+
     rbac_auth: bool = True
     """Authorization reads ``user_role_assignments`` (strict; no legacy fallback)."""
 
@@ -162,10 +174,16 @@ def build_system_features() -> SystemFeaturesResponse:
         data_integration=_env_truthy("ENABLE_DATA_INTEGRATION", "1"),
         integration_s3_media=_integration_s3_media_enabled(),
         sso_login=_env_truthy("ENABLE_SSO_LOGIN", "0"),
+        ai_studio=_env_truthy("ENABLE_AI_STUDIO", "1"),
+        face_recognition=_env_truthy("ENABLE_FACE_RECOGNITION", "1"),
+        training=_env_truthy("ENABLE_TRAINING", "1"),
+        sms_gateway=_env_truthy("ENABLE_SMS_GATEWAY", "0"),
         rbac_auth=_env_truthy("ENABLE_RBAC_AUTH", "1"),
         access_token_expire_minutes=max(1, cfg.ACCESS_TOKEN_EXPIRE_MINUTES),
         refresh_token_enabled=_env_truthy("ENABLE_REFRESH_TOKEN", "1"),
-        default_session_idle_timeout_minutes=max(5, min(480, cfg.SESSION_IDLE_TIMEOUT_MINUTES)),
+        default_session_idle_timeout_minutes=max(
+            5, min(480, cfg.SESSION_IDLE_TIMEOUT_MINUTES)
+        ),
         default_session_idle_warning_lead_minutes=max(
             1, min(60, cfg.SESSION_IDLE_WARNING_LEAD_MINUTES)
         ),

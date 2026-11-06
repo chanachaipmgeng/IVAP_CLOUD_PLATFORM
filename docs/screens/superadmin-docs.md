@@ -142,9 +142,13 @@ Static assets จาก dev server / nginx — **ไม่เรียก REST A
 
 ## 12. Screenshots
 
+
 | ไฟล์ | Viewport | หมายเหตุ |
 |------|----------|----------|
-| `superadmin-docs.png` | 1440×900 | product-overview iframe |
+| `superadmin-docs.png` | ~1184×814 (#main-content) | product-overview iframe |
+
+**มาตรฐานแคป:** ดู [README.md](./README.md#มาตรฐาน-screenshot) · `..\..\scripts\capture-product-hub-screenshots.ps1 -Light` (จาก repo root)
+
 
 ---
 

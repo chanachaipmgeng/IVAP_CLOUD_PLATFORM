@@ -1,7 +1,7 @@
 import { Component } from '@angular/core';
 import { TranslateModule } from '@ngx-translate/core';
-import { CompanyProfilePanelComponent } from '../company/company-profile-panel.component';
-import { SettingsSectionHeaderComponent } from './settings-section-header.component';
+import { CompanyProfilePanelComponent } from '@app/shared/components/company-profile-panel/company-profile-panel.component';
+import { SettingsSectionHeaderComponent } from '@app/shared/components/settings-section-header/settings-section-header.component';
 
 /** @deprecated Prefer `/app/company` — kept for deep links from Settings rail. */
 @Component({

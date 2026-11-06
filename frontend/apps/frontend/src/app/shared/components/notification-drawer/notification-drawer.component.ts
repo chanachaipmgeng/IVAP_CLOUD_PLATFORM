@@ -37,7 +37,7 @@ import { resolveApiMediaUrl } from '../../../core/utils/api-media-url';
       <div
         class="fixed inset-0 z-[900]"
         style="background: var(--overlay-scrim);"
-        (click)="close.emit()"
+        (click)="closed.emit()"
         aria-hidden="true"
       ></div>
       <aside
@@ -66,7 +66,7 @@ import { resolveApiMediaUrl } from '../../../core/utils/api-media-url';
           <button
             mat-icon-button
             type="button"
-            (click)="close.emit()"
+            (click)="closed.emit()"
             [attr.aria-label]="'COMMON.CLOSE' | translate"
           >
             <mat-icon aria-hidden="true">close</mat-icon>
@@ -173,7 +173,7 @@ export class NotificationDrawerComponent {
   private eventDetail = inject(EventDetailLauncherService);
 
   readonly open = input(false);
-  readonly close = output<void>();
+  readonly closed = output<void>();
 
   protected filter = signal<'all' | 'pending'>('all');
 
@@ -184,12 +184,12 @@ export class NotificationDrawerComponent {
   }
 
   openRow(row: AlarmRowItem): void {
-    this.close.emit();
+    this.closed.emit();
     this.eventDetail.openFromAlarmRow(row);
   }
 
   goEvents(): void {
-    this.close.emit();
+    this.closed.emit();
     void this.router.navigate(['/app/events']);
   }
 
@@ -204,6 +204,6 @@ export class NotificationDrawerComponent {
 
   @HostListener('document:keydown.escape')
   onEscape(): void {
-    if (this.open()) this.close.emit();
+    if (this.open()) this.closed.emit();
   }
 }

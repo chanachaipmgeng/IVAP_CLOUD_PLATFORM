@@ -37,18 +37,30 @@ def test_non_object_rejected():
 
 
 def test_wrong_optional_types_rejected():
-    assert validate_event_envelope(
-        {"pipeline_id": "p1", "company_id": "c1", "confidence": "high"}
-    )[0] is False
-    assert validate_event_envelope(
-        {"pipeline_id": "p1", "company_id": "c1", "snapshot_url": 123}
-    )[0] is False
+    assert (
+        validate_event_envelope(
+            {"pipeline_id": "p1", "company_id": "c1", "confidence": "high"}
+        )[0]
+        is False
+    )
+    assert (
+        validate_event_envelope(
+            {"pipeline_id": "p1", "company_id": "c1", "snapshot_url": 123}
+        )[0]
+        is False
+    )
 
 
 def test_payload_accepts_dict_or_list():
-    assert validate_event_envelope(
-        {"pipeline_id": "p1", "company_id": "c1", "payload": {"a": 1}}
-    )[0] is True
-    assert validate_event_envelope(
-        {"pipeline_id": "p1", "company_id": "c1", "payload": [1, 2]}
-    )[0] is True
+    assert (
+        validate_event_envelope(
+            {"pipeline_id": "p1", "company_id": "c1", "payload": {"a": 1}}
+        )[0]
+        is True
+    )
+    assert (
+        validate_event_envelope(
+            {"pipeline_id": "p1", "company_id": "c1", "payload": [1, 2]}
+        )[0]
+        is True
+    )

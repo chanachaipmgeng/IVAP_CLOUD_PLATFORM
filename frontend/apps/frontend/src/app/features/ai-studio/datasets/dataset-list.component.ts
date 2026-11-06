@@ -15,7 +15,7 @@ import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { DatasetResponse } from '@app/core/models';
 // Dataset/training dialogs are dynamically imported at their open sites so they
 // don't weigh down the dataset-list page chunk (only types stay at compile time).
-import type { TrainingCreateDialogData } from '../training/training-create-dialog.component';
+import type { TrainingCreateDialogData } from '@app/features/ai-studio/training/training-create-dialog.component';
 import { ConfirmDialogComponent, ConfirmDialogData } from '@app/shared/components/confirm-dialog/confirm-dialog.component';
 import { SkeletonLoaderComponent } from '@app/shared/components/skeleton-loader/skeleton-loader.component';
 import { EmptyStateComponent } from '@app/shared/components/empty-state/empty-state.component';
@@ -29,7 +29,7 @@ import {
   DatasetDropUploadError,
   uploadFilesToDataset,
 } from './dataset-drop-upload';
-import { AiStudioSectionHeaderComponent } from '../ai-studio-section-header.component';
+import { AiStudioSectionHeaderComponent } from '@app/features/ai-studio/ai-studio-section-header.component';
 import { IvapFormFieldDirective } from '@app/shared/components/ivap-form-field/ivap-form-field.directive';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { IVAP_FIELD_WIDTH_FILTER_SEARCH_MAX_MD } from '@app/shared/components/ivap-form-field/ivap-form-field.constants';
@@ -290,7 +290,7 @@ export class DatasetListComponent implements OnInit {
 
   async openTrainingDialog(dataset: DatasetResponse): Promise<void> {
     const data: TrainingCreateDialogData = { datasetId: dataset.id };
-    const { TrainingCreateDialogComponent } = await import('../training/training-create-dialog.component');
+    const { TrainingCreateDialogComponent } = await import('@app/features/ai-studio/training/training-create-dialog.component');
     this.dialog
       .open(TrainingCreateDialogComponent, {
         ...APP_M3_DIALOG_DEFAULTS,

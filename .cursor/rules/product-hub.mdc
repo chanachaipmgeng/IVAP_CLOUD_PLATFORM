@@ -10,7 +10,7 @@ globs: ["docs/product-hub/ivap-product-overview.html"]
    - อัปเดตตัวแปร `SCREENS` ในไฟล์ `docs/product-hub/ivap-product-overview.html` เสมอเมื่อมี Route หรือหน้าจอใหม่
    - อย่าแยกคำอธิบายหน้าจอไปไว้หลายที่ — `SCREENS` เป็นแหล่งความจริงสำหรับสรุป; รายละเอียดเต็มอยู่ที่ `docs/screens/{id}.md`
    - ระบุข้อมูลให้ครบถ้วน: `id`, `name`, `route`, `desc`, `features` (ถ้ามี), `purpose`, `usage[]`
-   - อัปเดต `docs/screens/{id}.md` และ `docs/audit-หน้าจอทั้งระบบ.md` เมื่อ UI/API เปลี่ยนอย่างมีนัยสำคัญ
+   - อัปเดต `docs/screens/{id}.md` เมื่อ UI/API เปลี่ยนอย่างมีนัยสำคัญ (อย่าแยก audit รวมซ้ำ — ใช้ Product Hub + screens)
 
 2. **อัปเดต Screenshot:**
    - หากมีการปรับเปลี่ยน UI อย่างมีนัยสำคัญ หรือเพิ่มหน้าจอใหม่ ให้รันสคริปต์เพื่อถ่ายภาพหน้าจอ (Snapshot) ใหม่
@@ -19,3 +19,9 @@ globs: ["docs/product-hub/ivap-product-overview.html"]
    - **ตัวเลือก:** `-Light` (ธีมสว่าง) · `-FullChrome` (รวม app shell เต็ม) · env `IVAP_THEME` / `IVAP_CONTENT_ONLY`
    - รูปภาพจะถูกบันทึกลงใน `docs/product-hub/screenshots/{id}.png` ตาม ID ที่ระบุไว้ในตัวแปร `SCREENS`
    - มาตรฐานแคปเต็ม: `docs/screens/README.md` § มาตรฐาน Screenshot · `docs/product-hub/README.md`
+
+3. **อัปเดต Screen Guide (walkthrough HTML):**
+   - อัปเดต `PAGES` ใน `scripts/screen-guide/build-html.mjs` เมื่อมี route ใหม่ หรือ hierarchy parent/child เปลี่ยน
+   - หลังแคป snapshot: รัน `.\scripts\refresh-screen-guide.ps1 -Light` (แคป light + content only → rebuild + verify)
+   - คู่มือ HTML: `docs/screen-guide/ivap-screen-guide.html` · คู่มือ: `docs/screen-guide/README.md`
+   - Product Hub = overview/catalog · Screen Guide = walkthrough หลัก (role filter + TOC)

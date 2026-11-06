@@ -31,6 +31,10 @@ schema_config:
         period: 24h
 
 limits_config:
+  # Log retention (PDPA data-minimisation): logs are deleted after this window.
+  # PII/secrets are also redacted at the source before shipping — see the API's
+  # LOG_PII_MASKING (app/utils/log_scrub.py) and SQL_ECHO (off) — so a leak can
+  # neither be logged nor outlive this period. Tune per compliance requirement.
   retention_period: 168h        # 7 days
   reject_old_samples: true
   reject_old_samples_max_age: 168h

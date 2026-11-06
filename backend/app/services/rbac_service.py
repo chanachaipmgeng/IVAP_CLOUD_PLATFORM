@@ -89,9 +89,7 @@ async def ensure_system_roles(db: AsyncSession, company_id: UUID) -> None:
         await db.flush()
 
 
-async def _role_for_code(
-    db: AsyncSession, company_id: UUID, code: str
-) -> Role | None:
+async def _role_for_code(db: AsyncSession, company_id: UUID, code: str) -> Role | None:
     result = await db.execute(
         select(Role).where(Role.company_id == company_id, Role.code == code)
     )
@@ -429,10 +427,12 @@ async def delete_custom_role(
     if role.is_system:
         raise ValueError("System roles cannot be deleted")
     assigned = await db.execute(
-        select(UserRoleAssignment.id).where(
+        select(UserRoleAssignment.id)
+        .where(
             UserRoleAssignment.role_id == role_id,
             UserRoleAssignment.company_id == company_id,
-        ).limit(1)
+        )
+        .limit(1)
     )
     if assigned.scalar_one_or_none() is not None:
         raise ValueError("Role is assigned to users; reassign them first")
@@ -484,10 +484,12 @@ async def get_user_assigned_role_id(
     db: AsyncSession, user_id: UUID, company_id: UUID
 ) -> UUID | None:
     result = await db.execute(
-        select(UserRoleAssignment.role_id).where(
+        select(UserRoleAssignment.role_id)
+        .where(
             UserRoleAssignment.user_id == user_id,
             UserRoleAssignment.company_id == company_id,
-        ).limit(1)
+        )
+        .limit(1)
     )
     row = result.scalar_one_or_none()
     return row

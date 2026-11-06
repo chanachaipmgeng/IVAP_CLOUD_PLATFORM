@@ -1,10 +1,14 @@
 import uuid
+from typing import TYPE_CHECKING
 
 from sqlalchemy import ForeignKey, String, Text
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, TimestampMixin, UUIDPrimaryKeyMixin
+
+if TYPE_CHECKING:
+    from app.models.tenant import Company
 
 
 class CompanySetting(UUIDPrimaryKeyMixin, TimestampMixin, Base):
@@ -25,7 +29,10 @@ class CompanySetting(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     ai_default_config: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
     retention_policy: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
     session_policy: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    #: Tenant security policy: {"mfa_required_roles": [role_code, ...]} — merged
+    #: on top of the MFA_REQUIRED_ROLES platform floor (mfa_policy_service).
+    security_policy: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
     #: Tenant-wide event-sound registry: {"default_sound": str, "by_type": {event_type: sound_id}}
     sound_registry: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
 
-    company: Mapped["Company"] = relationship(back_populates="settings")  # noqa: F821
+    company: Mapped["Company"] = relationship(back_populates="settings")

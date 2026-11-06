@@ -18,6 +18,11 @@ export const IVAP_VIEW_CARDS_TABLE: readonly ViewToggleOption<'cards' | 'table'>
   { value: 'table', icon: 'table_rows', labelKey: 'COMPANY_AI_MODELS.VIEW_TABLE' },
 ];
 
+export const IVAP_VIEW_CARDS_TABLE_EVENTS: readonly ViewToggleOption<'cards' | 'table'>[] = [
+  { value: 'cards', icon: 'grid_view', labelKey: 'EVENTS.VIEW_CARDS' },
+  { value: 'table', icon: 'table_rows', labelKey: 'EVENTS.VIEW_TABLE' },
+];
+
 export const IVAP_VIEW_CARDS_TABLE_DATASET: readonly ViewToggleOption<'cards' | 'table'>[] = [
   { value: 'cards', icon: 'grid_view', labelKey: 'AI_STUDIO.DATASET_VIEW_CARDS' },
   { value: 'table', icon: 'table_rows', labelKey: 'AI_STUDIO.DATASET_VIEW_TABLE' },

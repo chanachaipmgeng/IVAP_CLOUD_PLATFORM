@@ -21,7 +21,7 @@ import { PageEvent } from '@angular/material/paginator';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatDialog } from '@angular/material/dialog';
 import { APP_M3_DIALOG_DEFAULTS } from '@app/core/dialog/app-dialog-defaults';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ToastrService } from 'ngx-toastr';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -304,6 +304,8 @@ export class PlaybackComponent implements OnInit {
     };
   });
 
+  private readonly route = inject(ActivatedRoute);
+
   ngOnInit(): void {
     const today = new Date();
     this.filterForm.patchValue(
@@ -325,7 +327,7 @@ export class PlaybackComponent implements OnInit {
       next: (cams) => {
         this.cameras.set(cams);
         if (cams.length > 0) {
-          this.filterForm.patchValue({ cameraId: cams[0].id }, { emitEvent: false });
+          this.applyDeepLinkFilters(cams);
           this.loadRecordings();
         }
       },
@@ -372,6 +374,43 @@ export class PlaybackComponent implements OnInit {
       startDate: change.startDate,
       endDate: change.endDate,
     });
+  }
+
+  /** Prefill from Command Center incident: `?camera_id=&start_date=`. */
+  private applyDeepLinkFilters(cams: CameraResponse[]): void {
+    const qp = this.route.snapshot.queryParamMap;
+    const cameraId = qp.get('camera_id');
+    const startRaw = qp.get('start_date');
+
+    let selectedId = cams[0].id;
+    if (cameraId && cams.some((c) => c.id === cameraId)) {
+      selectedId = cameraId;
+    }
+
+    const patch: {
+      cameraId: string;
+      dateRange?: DateRangePreset;
+      startDate?: Date;
+      endDate?: Date;
+    } = { cameraId: selectedId };
+
+    if (startRaw) {
+      const anchor = new Date(startRaw);
+      if (!Number.isNaN(anchor.getTime())) {
+        const dayStart = new Date(anchor);
+        dayStart.setHours(0, 0, 0, 0);
+        const end = new Date();
+        end.setHours(23, 59, 59, 999);
+        this.datePreset.set('custom');
+        this.dateStart.set(dayStart);
+        this.dateEnd.set(end);
+        patch.dateRange = 'custom';
+        patch.startDate = dayStart;
+        patch.endDate = end;
+      }
+    }
+
+    this.filterForm.patchValue(patch, { emitEvent: false });
   }
 
   resolveRangeBounds(): { start: Date; end: Date } | null {
@@ -495,7 +534,7 @@ export class PlaybackComponent implements OnInit {
     const parent = v.closest('.video-wrapper') ?? v;
     if (!document.fullscreenElement) {
       parent.requestFullscreen().catch(() => {
-        v.requestFullscreen?.().catch(() => {});
+        v.requestFullscreen?.().catch(() => undefined);
       });
     } else {
       document.exitFullscreen();
@@ -820,7 +859,7 @@ export class PlaybackComponent implements OnInit {
         this.seekPreview.update((s) => (gen === this.seekPreviewGen ? { ...s, src } : s));
       } finally {
         v.currentTime = restore;
-        if (!wasPaused) void v.play().catch(() => {});
+        if (!wasPaused) void v.play().catch(() => undefined);
       }
     };
     v.addEventListener('seeked', onSeeked);

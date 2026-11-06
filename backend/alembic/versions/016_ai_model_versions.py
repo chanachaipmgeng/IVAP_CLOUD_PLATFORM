@@ -11,10 +11,10 @@ Revises: 015_dataset_versions
 Create Date: 2026-05-19
 """
 
-from alembic import op
 import sqlalchemy as sa
 from sqlalchemy.dialects.postgresql import UUID
 
+from alembic import op
 
 revision = "016_ai_model_versions"
 down_revision = "015_dataset_versions"

@@ -1,7 +1,7 @@
 import { Component } from '@angular/core';
 import { TranslateModule } from '@ngx-translate/core';
 import { WorkerModelReloadPanelComponent } from '@app/shared/components/worker-model-reload-panel/worker-model-reload-panel.component';
-import { SettingsSectionHeaderComponent } from './settings-section-header.component';
+import { SettingsSectionHeaderComponent } from '@app/shared/components/settings-section-header/settings-section-header.component';
 
 @Component({
   selector: 'app-settings-worker',

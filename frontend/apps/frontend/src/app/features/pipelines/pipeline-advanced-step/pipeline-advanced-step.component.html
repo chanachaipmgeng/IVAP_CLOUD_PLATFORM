@@ -1,0 +1,424 @@
+<div [formGroup]="advancedGroup()">
+  <app-pipeline-roi-editor
+    [advancedGroup]="advancedGroup()"
+    [cameraId]="cameraId()"
+    [cameras]="cameras()"
+    [initialExpanded]="focusRoiAfterOpen()"
+    [(polygonPoints)]="polygonPoints"
+  />
+
+  <mat-accordion class="pd-accordion" multi>
+    <mat-expansion-panel [expanded]="!focusRoiAfterOpen()">
+      <mat-expansion-panel-header>
+        <mat-panel-title>
+          <mat-icon class="!text-lg" style="color: var(--accent-cyan);">folder_special</mat-icon>
+          {{ 'PIPELINES.DIALOG.SECTION_EVENT_MEDIA' | translate }}
+        </mat-panel-title>
+        <mat-panel-description>
+          @if (advancedGroup().get('record_clip')?.value) {
+            {{ clipDurationHintSec() }}s
+          }
+        </mat-panel-description>
+      </mat-expansion-panel-header>
+      <p class="text-xs leading-relaxed m-0 mb-4" style="color: var(--text-muted);">
+        {{ 'PIPELINES.DIALOG.EVENT_MEDIA_HELP' | translate }}
+      </p>
+      <div class="flex flex-col sm:flex-row flex-wrap gap-4">
+        <mat-slide-toggle formControlName="record_snapshot" class="text-sm">
+          {{ 'PIPELINES.DIALOG.RECORD_SNAPSHOT' | translate }}
+        </mat-slide-toggle>
+        <mat-slide-toggle formControlName="record_clip" class="text-sm">
+          {{ 'PIPELINES.DIALOG.RECORD_CLIP' | translate }}
+        </mat-slide-toggle>
+      </div>
+      @if (advancedGroup().get('record_clip')?.value) {
+        <p class="text-xs leading-relaxed m-0 mt-4 mb-2" style="color: var(--text-muted);">
+          {{ 'PIPELINES.DIALOG.CLIP_BUFFER_HELP' | translate }}
+        </p>
+        <div class="pd-clip-timeline" [attr.aria-hidden]="true">
+          <div class="pd-clip-seg-pre" [style.flex-grow]="clipTimelineFlex().pre"></div>
+          <div class="pd-clip-seg-event"></div>
+          <div class="pd-clip-seg-post" [style.flex-grow]="clipTimelineFlex().post"></div>
+        </div>
+        <div class="flex justify-between text-[10px] mb-3" style="color: var(--text-muted);">
+          <span>{{ 'PIPELINES.DIALOG.LABEL_CLIP_PRE' | translate }}</span>
+          <span>{{ 'PIPELINES.DIALOG.CLIP_EVENT_MARKER' | translate }}</span>
+          <span>{{ 'PIPELINES.DIALOG.LABEL_CLIP_POST' | translate }}</span>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
+            <mat-label>{{ 'PIPELINES.DIALOG.LABEL_CLIP_PRE' | translate }}</mat-label>
+            <input
+              matInput
+              type="number"
+              formControlName="clip_pre_seconds"
+              min="0"
+              max="120"
+              step="1"
+            />
+            <span matSuffix class="text-[10px] pr-2" style="color: var(--text-muted);">s</span>
+            <mat-hint class="!text-xs">{{ 'PIPELINES.DIALOG.HINT_CLIP_PRE' | translate }}</mat-hint>
+          </mat-form-field>
+          <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
+            <mat-label>{{ 'PIPELINES.DIALOG.LABEL_CLIP_POST' | translate }}</mat-label>
+            <input
+              matInput
+              type="number"
+              formControlName="clip_post_seconds"
+              min="0"
+              max="120"
+              step="1"
+            />
+            <span matSuffix class="text-[10px] pr-2" style="color: var(--text-muted);">s</span>
+            <mat-hint class="!text-xs">{{ 'PIPELINES.DIALOG.HINT_CLIP_POST' | translate }}</mat-hint>
+          </mat-form-field>
+          <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
+            <mat-label>{{ 'PIPELINES.DIALOG.LABEL_CLIP_FPS' | translate }}</mat-label>
+            <input matInput type="number" formControlName="clip_fps" min="1" max="30" step="1" />
+            <mat-hint class="!text-xs">{{ 'PIPELINES.DIALOG.HINT_CLIP_FPS' | translate }}</mat-hint>
+          </mat-form-field>
+        </div>
+        <p
+          class="text-[11px] m-0 mt-2 px-2 py-1.5 rounded-lg"
+          style="color: var(--accent-cyan); background: rgba(6, 182, 212, 0.08);"
+        >
+          {{ 'PIPELINES.DIALOG.HINT_CLIP_DURATION' | translate: { sec: clipDurationHintSec() } }}
+        </p>
+      }
+    </mat-expansion-panel>
+
+    <mat-expansion-panel>
+      <mat-expansion-panel-header>
+        <mat-panel-title>
+          <mat-icon class="!text-lg" style="color: var(--accent-green);">notifications_active</mat-icon>
+          {{ 'PIPELINES.DIALOG.SECTION_ALERTS' | translate }}
+        </mat-panel-title>
+        <mat-panel-description>
+          @if (advancedGroup().get('notify_enabled')?.value) {
+            {{ 'PIPELINES.DIALOG.PANEL_ON' | translate }}
+          } @else {
+            {{ 'PIPELINES.DIALOG.PANEL_OFF' | translate }}
+          }
+        </mat-panel-description>
+      </mat-expansion-panel-header>
+      <p class="text-xs leading-relaxed m-0 mb-4" style="color: var(--text-muted);">
+        {{ 'PIPELINES.DIALOG.ALERTS_BODY' | translate }}
+      </p>
+      <div class="rounded-lg p-3 mb-4 border" style="border-color: var(--border-color); background: rgba(6, 182, 212, 0.04);">
+        <h5 class="text-xs font-semibold m-0 mb-2" style="color: var(--text-secondary);">
+          {{ 'PIPELINES.DIALOG.NOTIFY_GROUP_TITLE' | translate }}
+        </h5>
+        <p class="text-[11px] m-0 mb-3" style="color: var(--text-muted);">
+          {{ 'PIPELINES.DIALOG.NOTIFY_GROUP_HELP' | translate }}
+        </p>
+        <mat-slide-toggle formControlName="notify_enabled" class="text-sm mb-3 block">
+          {{ 'PIPELINES.DIALOG.NOTIFY_ENABLE' | translate }}
+        </mat-slide-toggle>
+        <mat-form-field
+          ivapField="form"
+          [class.opacity-50]="!advancedGroup().get('notify_enabled')?.value"
+          [class.pointer-events-none]="!advancedGroup().get('notify_enabled')?.value"
+          appearance="outline"
+          subscriptSizing="dynamic"
+          class="w-full mb-3"
+        >
+          <mat-label>{{ 'PIPELINES.DIALOG.NOTIFY_EVENT_TYPES' | translate }}</mat-label>
+          <textarea
+            matInput
+            formControlName="notify_for_event_types_text"
+            rows="3"
+            [placeholder]="'PIPELINES.DIALOG.NOTIFY_EVENT_TYPES_PH' | translate"
+          ></textarea>
+          <mat-hint class="!text-xs">{{ 'PIPELINES.DIALOG.NOTIFY_EVENT_TYPES_HINT' | translate }}</mat-hint>
+        </mat-form-field>
+        <p class="text-[10px] font-medium uppercase m-0 mb-2" style="color: var(--text-muted);">
+          {{ 'PIPELINES.DIALOG.NOTIFY_CHANNELS' | translate }}
+        </p>
+        <div
+          class="flex flex-wrap gap-x-4 gap-y-2"
+          [class.opacity-50]="!advancedGroup().get('notify_enabled')?.value"
+          [class.pointer-events-none]="!advancedGroup().get('notify_enabled')?.value"
+        >
+          <mat-checkbox formControlName="notify_ch_line" class="text-sm scale-90">{{
+            'PIPELINES.DIALOG.CH_LINE' | translate
+          }}</mat-checkbox>
+          <mat-checkbox formControlName="notify_ch_webhook" class="text-sm scale-90">{{
+            'PIPELINES.DIALOG.CH_WEBHOOK' | translate
+          }}</mat-checkbox>
+          <mat-checkbox formControlName="notify_ch_email" class="text-sm scale-90">{{
+            'PIPELINES.DIALOG.CH_EMAIL' | translate
+          }}</mat-checkbox>
+          <mat-checkbox formControlName="notify_ch_telegram" class="text-sm scale-90">{{
+            'PIPELINES.DIALOG.CH_TELEGRAM' | translate
+          }}</mat-checkbox>
+          <mat-checkbox formControlName="notify_ch_discord" class="text-sm scale-90">{{
+            'PIPELINES.DIALOG.CH_DISCORD' | translate
+          }}</mat-checkbox>
+        </div>
+        <p class="text-[10px] font-medium uppercase m-0 mt-3 mb-2" style="color: var(--text-muted);">
+          {{ 'PIPELINES.DIALOG.SOUND_OVERRIDE' | translate }}
+        </p>
+        <div class="flex items-center gap-2">
+          <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="flex-1">
+            <mat-label>{{ 'PIPELINES.DIALOG.SOUND_OVERRIDE' | translate }}</mat-label>
+            <mat-select formControlName="alert_sound">
+              <mat-option value="">{{ 'PIPELINES.DIALOG.SOUND_INHERIT' | translate }}</mat-option>
+              <mat-option value="none">{{ 'SETTINGS.SOUND_SILENT' | translate }}</mat-option>
+              @for (opt of soundCatalog; track opt.id) {
+                <mat-option [value]="opt.id">{{ opt.labelKey | translate }}</mat-option>
+              }
+              @for (c of alertSound.customSounds(); track c.id) {
+                <mat-option [value]="c.id">{{ c.label }}</mat-option>
+              }
+            </mat-select>
+            <mat-hint class="!text-xs">{{ 'PIPELINES.DIALOG.SOUND_OVERRIDE_HINT' | translate }}</mat-hint>
+          </mat-form-field>
+          <button
+            mat-icon-button
+            type="button"
+            [attr.aria-label]="'SETTINGS.SOUND_PREVIEW' | translate"
+            (click)="previewPipelineSound()"
+          >
+            <mat-icon>play_arrow</mat-icon>
+          </button>
+        </div>
+      </div>
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full lg:col-span-2">
+          <mat-label>{{ 'PIPELINES.DIALOG.LABEL_FACE_MODE' | translate }}</mat-label>
+          <mat-select formControlName="face_alert_mode">
+            <mat-option value="all">{{ 'PIPELINES.DIALOG.FACE_ALL' | translate }}</mat-option>
+            <mat-option value="unknown_only">{{ 'PIPELINES.DIALOG.FACE_UNKNOWN' | translate }}</mat-option>
+            <mat-option value="known_only">{{ 'PIPELINES.DIALOG.FACE_KNOWN' | translate }}</mat-option>
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full lg:col-span-2">
+          <mat-label>{{ 'PIPELINES.DIALOG.LABEL_EVENT_LABEL_MODE' | translate }}</mat-label>
+          <mat-select formControlName="event_label_mode">
+            <mat-option value="any">{{ 'PIPELINES.DIALOG.EVENT_LABEL_ANY' | translate }}</mat-option>
+            <mat-option value="include">{{ 'PIPELINES.DIALOG.EVENT_LABEL_INCLUDE' | translate }}</mat-option>
+            <mat-option value="exclude">{{ 'PIPELINES.DIALOG.EVENT_LABEL_EXCLUDE' | translate }}</mat-option>
+          </mat-select>
+          <mat-hint class="!text-xs">{{ 'PIPELINES.DIALOG.HINT_EVENT_LABEL_MODE' | translate }}</mat-hint>
+        </mat-form-field>
+        @if (
+          advancedGroup().get('event_label_mode')?.value === 'include' ||
+          advancedGroup().get('event_label_mode')?.value === 'exclude'
+        ) {
+          <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full lg:col-span-2">
+            <mat-label>{{ 'PIPELINES.DIALOG.LABEL_EVENT_LABELS' | translate }}</mat-label>
+            <textarea
+              matInput
+              formControlName="event_labels_text"
+              rows="4"
+              [placeholder]="'PIPELINES.DIALOG.PH_EVENT_LABELS' | translate"
+            ></textarea>
+            <mat-hint class="!text-xs">{{ 'PIPELINES.DIALOG.HINT_EVENT_LABELS' | translate }}</mat-hint>
+          </mat-form-field>
+        }
+        <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
+          <mat-label>{{ 'PIPELINES.DIALOG.LABEL_GLOBAL_EVT' | translate }}</mat-label>
+          <input matInput type="number" formControlName="event_threshold" min="0" max="1" step="0.05" />
+          <span matSuffix class="text-[10px] pr-2" style="color: var(--text-muted);">
+            {{ 'PIPELINES.DIALOG.HINT_GLOBAL_05' | translate }}
+          </span>
+        </mat-form-field>
+        <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
+          <mat-label>{{ 'PIPELINES.DIALOG.LABEL_FACE_MATCH' | translate }}</mat-label>
+          <input matInput type="number" formControlName="face_threshold" min="0" max="1" step="0.05" />
+          <span matSuffix class="text-[10px] pr-2" style="color: var(--text-muted);">
+            {{ 'PIPELINES.DIALOG.HINT_SIM' | translate }}
+          </span>
+        </mat-form-field>
+        <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full lg:col-span-2">
+          <mat-label>{{ 'PIPELINES.DIALOG.LABEL_COOLDOWN' | translate }}</mat-label>
+          <input matInput type="number" formControlName="event_cooldown_seconds" min="1" max="86400" step="1" />
+          <span matSuffix class="text-[10px] pr-2" style="color: var(--text-muted);">
+            {{ 'PIPELINES.DIALOG.HINT_PER_ID' | translate }}
+          </span>
+        </mat-form-field>
+      </div>
+    </mat-expansion-panel>
+
+    <mat-expansion-panel>
+      <mat-expansion-panel-header>
+        <mat-panel-title>
+          <mat-icon class="!text-lg" style="color: var(--accent-blue);">schedule</mat-icon>
+          {{ 'PIPELINES.DIALOG.SECTION_SCHEDULE' | translate }}
+        </mat-panel-title>
+        <mat-panel-description>
+          @if (advancedGroup().get('schedule_enabled')?.value) {
+            {{ 'PIPELINES.DIALOG.PANEL_ON' | translate }}
+          } @else {
+            {{ 'PIPELINES.DIALOG.PANEL_OFF' | translate }}
+          }
+        </mat-panel-description>
+      </mat-expansion-panel-header>
+      <p class="text-xs leading-relaxed m-0 mb-4" style="color: var(--text-muted);">
+        {{ 'PIPELINES.DIALOG.SCHEDULE_INTRO' | translate }}
+      </p>
+      <div class="flex flex-wrap items-center gap-3 mb-4">
+        <mat-slide-toggle formControlName="schedule_enabled">{{
+          'PIPELINES.DIALOG.SCHEDULE_ENABLE' | translate
+        }}</mat-slide-toggle>
+      </div>
+      @if (advancedGroup().get('schedule_enabled')?.value) {
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full lg:col-span-2">
+            <mat-label>{{ 'PIPELINES.DIALOG.LABEL_SCHEDULE_DAYS' | translate }}</mat-label>
+            <mat-select formControlName="schedule_days" multiple>
+              <mat-option value="Mon">{{ 'PIPELINES.DIALOG.DAY_MON' | translate }}</mat-option>
+              <mat-option value="Tue">{{ 'PIPELINES.DIALOG.DAY_TUE' | translate }}</mat-option>
+              <mat-option value="Wed">{{ 'PIPELINES.DIALOG.DAY_WED' | translate }}</mat-option>
+              <mat-option value="Thu">{{ 'PIPELINES.DIALOG.DAY_THU' | translate }}</mat-option>
+              <mat-option value="Fri">{{ 'PIPELINES.DIALOG.DAY_FRI' | translate }}</mat-option>
+              <mat-option value="Sat">{{ 'PIPELINES.DIALOG.DAY_SAT' | translate }}</mat-option>
+              <mat-option value="Sun">{{ 'PIPELINES.DIALOG.DAY_SUN' | translate }}</mat-option>
+            </mat-select>
+          </mat-form-field>
+          <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
+            <mat-label>{{ 'PIPELINES.DIALOG.LABEL_TIME_START' | translate }}</mat-label>
+            <input matInput [matTimepicker]="pickerStart" formControlName="schedule_time_start" />
+            <mat-timepicker-toggle matIconSuffix [for]="pickerStart"></mat-timepicker-toggle>
+            <mat-timepicker #pickerStart></mat-timepicker>
+          </mat-form-field>
+          <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
+            <mat-label>{{ 'PIPELINES.DIALOG.LABEL_TIME_END' | translate }}</mat-label>
+            <input matInput [matTimepicker]="pickerEnd" formControlName="schedule_time_end" />
+            <mat-timepicker-toggle matIconSuffix [for]="pickerEnd"></mat-timepicker-toggle>
+            <mat-timepicker #pickerEnd></mat-timepicker>
+          </mat-form-field>
+        </div>
+      }
+    </mat-expansion-panel>
+
+    <mat-expansion-panel>
+      <mat-expansion-panel-header>
+        <mat-panel-title>
+          <mat-icon class="!text-lg" style="color: var(--accent-green);">tune</mat-icon>
+          {{ 'PIPELINES.DIALOG.SECTION_PERFORMANCE' | translate }}
+        </mat-panel-title>
+        <mat-panel-description>
+          @if (advancedGroup().get('motion_skip_inference')?.value) {
+            {{ 'PIPELINES.DIALOG.PANEL_ON' | translate }}
+          } @else {
+            {{ 'PIPELINES.DIALOG.PANEL_OFF' | translate }}
+          }
+        </mat-panel-description>
+      </mat-expansion-panel-header>
+      <p class="text-xs leading-relaxed m-0 mb-4" style="color: var(--text-muted);">
+        {{ 'PIPELINES.DIALOG.PERFORMANCE_INTRO' | translate }}
+      </p>
+      <div class="flex flex-wrap items-center gap-3 mb-4">
+        <mat-slide-toggle formControlName="motion_skip_inference">
+          {{ 'PIPELINES.DIALOG.LABEL_MOTION_SKIP' | translate }}
+        </mat-slide-toggle>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
+          <mat-label>{{ 'PIPELINES.DIALOG.LABEL_MOTION_THRESHOLD' | translate }}</mat-label>
+          <input matInput type="number" min="0" max="255" step="0.1" formControlName="motion_skip_threshold" />
+        </mat-form-field>
+        <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
+          <mat-label>{{ 'PIPELINES.DIALOG.LABEL_STREAM_JPEG' | translate }}</mat-label>
+          <input matInput type="number" min="50" max="95" step="1" formControlName="stream_jpeg_quality" />
+        </mat-form-field>
+        <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
+          <mat-label>{{ 'PIPELINES.DIALOG.LABEL_NMS_THRESHOLD' | translate }}</mat-label>
+          <input matInput type="number" min="0" max="1" step="0.01" formControlName="nms_threshold" />
+        </mat-form-field>
+      </div>
+    </mat-expansion-panel>
+
+    <mat-expansion-panel>
+      <mat-expansion-panel-header>
+        <mat-panel-title>
+          <mat-icon class="!text-lg" style="color: var(--accent-orange);">palette</mat-icon>
+          {{ 'PIPELINES.DIALOG.SECTION_ANNOTATION' | translate }}
+        </mat-panel-title>
+        <mat-panel-description>{{ annotationMapRows.length }}</mat-panel-description>
+      </mat-expansion-panel-header>
+      <p class="text-xs m-0 mb-4" style="color: var(--text-muted);">
+        {{ 'PIPELINES.DIALOG.ANNOTATION_INTRO' | translate }}
+      </p>
+      <div class="space-y-3" formArrayName="annotationMapRows">
+        @for (row of annotationMapRows.controls; track $index; let i = $index) {
+          <div
+            [formGroupName]="i"
+            class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2 items-end rounded-lg p-2 border"
+            class="bg-surface-muted"
+            style="border-color: rgba(148, 163, 184, 0.2);"
+          >
+            <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full sm:col-span-2 lg:col-span-2">
+              <mat-label>{{ 'PIPELINES.DIALOG.ANN_MAP' | translate }}</mat-label>
+              <mat-select formControlName="map">
+                <mat-option value="by_label">{{ 'PIPELINES.DIALOG.ANN_BY_LABEL' | translate }}</mat-option>
+                <mat-option value="by_code">{{ 'PIPELINES.DIALOG.ANN_BY_ALGORITHM' | translate }}</mat-option>
+              </mat-select>
+            </mat-form-field>
+            <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full sm:col-span-2 lg:col-span-3">
+              <mat-label>{{ 'PIPELINES.DIALOG.ANN_KEY' | translate }}</mat-label>
+              <input matInput formControlName="key" />
+            </mat-form-field>
+            <div class="sm:col-span-2 lg:col-span-3 flex items-center gap-2">
+              <label
+                class="relative inline-flex items-center justify-center rounded-md w-9 h-9 cursor-pointer border"
+                style="border-color: rgba(148, 163, 184, 0.3);"
+                [style.background]="annotationRowSwatch(row)"
+                [matTooltip]="'PIPELINES.DIALOG.ANN_COLOR_HINT' | translate"
+              >
+                <input
+                  type="color"
+                  class="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                  [value]="annotationRowColorHex(row)"
+                  (change)="onAnnotationColorChange(row, $any($event.target).value)"
+                />
+              </label>
+              <div class="flex flex-col text-[10px] font-mono leading-tight" style="color: var(--text-muted);">
+                <span>{{ annotationRowColorHex(row) }}</span>
+                <span>
+                  BGR ({{ row.get('b')?.value }}, {{ row.get('g')?.value }}, {{ row.get('r')?.value }})
+                </span>
+              </div>
+            </div>
+            <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full sm:col-span-2 lg:col-span-3">
+              <mat-label>{{ 'PIPELINES.DIALOG.ANN_LABEL' | translate }}</mat-label>
+              <input matInput formControlName="displayLabel" />
+              <mat-hint class="!text-[10px]">{{ 'PIPELINES.DIALOG.ANN_LABEL_HINT' | translate }}</mat-hint>
+            </mat-form-field>
+            <div class="flex sm:col-span-2 lg:col-span-1 justify-end sm:justify-start pb-1">
+              <button
+                mat-icon-button
+                type="button"
+                (click)="removeAnnotationRow(i); $event.stopPropagation()"
+                [attr.aria-label]="'PIPELINES.DIALOG.ANN_REMOVE' | translate"
+              >
+                <mat-icon style="color: var(--text-muted);">close</mat-icon>
+              </button>
+            </div>
+          </div>
+        }
+      </div>
+      <button
+        mat-stroked-button
+        type="button"
+        (click)="addAnnotationRow(); $event.stopPropagation()"
+        class="!mt-3 !rounded-lg"
+        style="border-color: rgba(245, 158, 11, 0.4);"
+      >
+        <mat-icon class="!w-[18px] !h-[18px]">add</mat-icon>
+        {{ 'PIPELINES.DIALOG.ANN_ADD_ROW' | translate }}
+      </button>
+    </mat-expansion-panel>
+  </mat-accordion>
+</div>
+
+<div class="pd-step-footer">
+  <button mat-stroked-button matStepperPrevious type="button" class="pd-btn-back">
+    <mat-icon class="!align-middle !mr-1 !text-lg">chevron_left</mat-icon>
+    {{ 'PIPELINES.STEPPER.BACK' | translate }}
+  </button>
+  <span class="text-[10px] uppercase tracking-wider" style="color: var(--text-muted);">
+    {{ 'PIPELINES.STEPPER.STEP3_FOOTER' | translate }}
+  </span>
+</div>

@@ -29,6 +29,7 @@ def _serialize(user: User) -> str:
         "full_name": user.full_name,
         "role": user.role,
         "is_active": user.is_active,
+        "mfa_enabled": bool(user.mfa_enabled),
         "hashed_password": user.hashed_password,
         "has_face_enrolled": user.face_embedding is not None,
         "created_at": user.created_at.isoformat(),
@@ -72,12 +73,15 @@ def _deserialize(raw: str) -> User | None:
         full_name=data["full_name"],
         role=data["role"],
         is_active=bool(data["is_active"]),
+        mfa_enabled=bool(data.get("mfa_enabled")),
         hashed_password=data["hashed_password"],
         created_at=created_at,
         updated_at=updated_at,
     )
     # ``UserResponse.from_user`` — ไม่เก็บ vector ใน Redis
-    object.__setattr__(u, "_ai_vision_cached_face_enrolled", bool(data.get("has_face_enrolled")))
+    object.__setattr__(
+        u, "_ai_vision_cached_face_enrolled", bool(data.get("has_face_enrolled"))
+    )
     return u
 
 

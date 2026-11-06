@@ -131,9 +131,13 @@ Prefix `LOCATIONS.*` — `TITLE`, `ADD`, `COL_NAME`, `EMPTY_TITLE`, `ACTIVE` / `
 
 ## 12. Screenshots
 
-| ไฟล์ | หมายเหตุ |
-|------|----------|
-| `locations.png` | 1440×900, มีอย่างน้อย 1 row (seed) |
+
+| ไฟล์ | Viewport | หมายเหตุ |
+|------|----------|----------|
+| `locations.png` | ~1184×814 (#main-content) | มีอย่างน้อย 1 row (seed) |
+
+**มาตรฐานแคป:** ดู [README.md](./README.md#มาตรฐาน-screenshot) · `..\..\scripts\capture-product-hub-screenshots.ps1 -Light` (จาก repo root)
+
 
 ---
 

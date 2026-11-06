@@ -1,14 +1,14 @@
 import io
 import zipfile
+from uuid import uuid4
 
 import pytest
 from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
-from uuid import uuid4
 
-from app.models.user import User
 from app.models.ai_studio import Dataset, TrainingJob
 from app.models.tenant import Company
+from app.models.user import User
 from tests.conftest import get_auth_headers
 
 
@@ -29,6 +29,7 @@ async def _create_dataset(db_session: AsyncSession, company: Company) -> Dataset
 
 
 # ── Datasets ──
+
 
 @pytest.mark.asyncio
 async def test_create_dataset(client: AsyncClient, company_admin_user: User):
@@ -99,7 +100,9 @@ async def test_delete_dataset(
 ):
     ds = await _create_dataset(db_session, test_company)
     headers = get_auth_headers(company_admin_user)
-    response = await client.delete(f"/api/v1/ai-studio/datasets/{ds.id}", headers=headers)
+    response = await client.delete(
+        f"/api/v1/ai-studio/datasets/{ds.id}", headers=headers
+    )
     assert response.status_code == 204
 
 
@@ -124,7 +127,9 @@ async def test_delete_dataset_after_completed_training(
     await db_session.commit()
 
     headers = get_auth_headers(company_admin_user)
-    response = await client.delete(f"/api/v1/ai-studio/datasets/{ds.id}", headers=headers)
+    response = await client.delete(
+        f"/api/v1/ai-studio/datasets/{ds.id}", headers=headers
+    )
     assert response.status_code == 204
 
     list_jobs = await client.get("/api/v1/ai-studio/train", headers=headers)
@@ -268,7 +273,9 @@ async def test_delete_dataset_blocked_while_training_running(
     await db_session.commit()
 
     headers = get_auth_headers(company_admin_user)
-    response = await client.delete(f"/api/v1/ai-studio/datasets/{ds.id}", headers=headers)
+    response = await client.delete(
+        f"/api/v1/ai-studio/datasets/{ds.id}", headers=headers
+    )
     assert response.status_code == 400
     assert "queued or running" in response.json()["detail"].lower()
 
@@ -288,13 +295,12 @@ async def test_create_dataset_forbidden_for_normal_user(
 
 @pytest.mark.asyncio
 async def test_create_dataset_no_auth(client: AsyncClient):
-    response = await client.post(
-        "/api/v1/ai-studio/datasets", json={"name": "No Auth"}
-    )
+    response = await client.post("/api/v1/ai-studio/datasets", json={"name": "No Auth"})
     assert response.status_code == 401
 
 
 # ── Training Jobs ──
+
 
 @pytest.mark.asyncio
 async def test_list_training_jobs(client: AsyncClient, company_admin_user: User):
@@ -614,7 +620,9 @@ def test_split_training_job_metrics():
 
 
 @pytest.mark.asyncio
-async def test_playground_status_endpoint(client: AsyncClient, company_admin_user: User):
+async def test_playground_status_endpoint(
+    client: AsyncClient, company_admin_user: User
+):
     headers = get_auth_headers(company_admin_user)
     response = await client.get("/api/v1/ai-studio/playground/status", headers=headers)
     assert response.status_code == 200
@@ -638,7 +646,10 @@ async def test_playground_model_preview_default(
     assert response.status_code == 200
     body = response.json()
     assert body["model_used"]["is_default"] is True
-    assert "YOLO" in body["model_used"]["name"] or "yolov" in body["model_used"]["name"].lower()
+    assert (
+        "YOLO" in body["model_used"]["name"]
+        or "yolov" in body["model_used"]["name"].lower()
+    )
 
 
 def test_sanitize_train_extras_whitelist():

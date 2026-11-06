@@ -36,7 +36,7 @@ services:
         condition: service_healthy
     environment:
       # Override to use PgBouncer
-      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-ai_vision_user}:${POSTGRES_PASSWORD:-ai_vision_pass}@pgbouncer:5432/${POSTGRES_DB:-ai_vision_db}
+      DATABASE_URL: postgresql+asyncpg://${APP_DB_USER:-ivap_app}:${APP_DB_PASSWORD:-ai_vision_pass}@pgbouncer:5432/${POSTGRES_DB:-ai_vision_db}
       # ต้องตรงกับ volume `datasets` และกับ worker / training-worker (AI Studio เก็บชุดข้อมูล + ZIP YOLO)
       DATASETS_DIR: /app/datasets
       # AI Studio YOLO ZIP max upload (bytes); must match frontend nginx client_max_body_size
@@ -44,7 +44,7 @@ services:
       # Feature flags surfaced via GET /system/features — must mirror worker env so
       # the frontend can auto-pick WebRTC vs WebSocket etc. on the Live page.
       ENABLE_MEDIAMTX_PUBLISH: ${ENABLE_MEDIAMTX_PUBLISH:-0}
-      ENABLE_HW_DECODE: ${ENABLE_HW_DECODE:-0}
+      ENABLE_HW_DECODE: ${ENABLE_HW_DECODE:-1}
       INFERENCE_BACKEND: ${INFERENCE_BACKEND:-local}
       ENABLE_KAFKA_BROKER: ${ENABLE_KAFKA_BROKER:-0}
       # Schema Registry (event-envelope schema authority). Set to
@@ -66,6 +66,29 @@ services:
       AWS_REGION: ${AWS_REGION:-us-east-1}
       ENABLE_SSO_LOGIN: ${ENABLE_SSO_LOGIN:-0}
       ENABLE_RBAC_AUTH: ${ENABLE_RBAC_AUTH:-1}
+      # Roles that MUST enroll TOTP before the API answers anything but the
+      # enrollment endpoints (e.g. "superadmin,company_admin"). Empty by default
+      # so an existing deployment does not lock its admins out on upgrade — a
+      # tenant can still require more roles from Settings → Security.
+      MFA_REQUIRED_ROLES: ${MFA_REQUIRED_ROLES:-}
+      # Redact PII/secrets from logs before they reach Loki (default on). SQL echo
+      # off by default so bound parameters (emails, names) never hit the logs.
+      LOG_PII_MASKING: ${LOG_PII_MASKING:-1}
+      SQL_ECHO: ${SQL_ECHO:-0}
+      # Media store — "local" (default, disk volumes) or "s3" (MinIO/AWS). See
+      # docs/media-storage-s3.md and the `media-s3` compose profile.
+      MEDIA_STORAGE_BACKEND: ${MEDIA_STORAGE_BACKEND:-local}
+      MEDIA_S3_ENDPOINT: ${MEDIA_S3_ENDPOINT:-}
+      MEDIA_S3_BUCKET: ${MEDIA_S3_BUCKET:-}
+      MEDIA_S3_PREFIX: ${MEDIA_S3_PREFIX:-media}
+      MEDIA_S3_PRESIGN_TTL_SECONDS: ${MEDIA_S3_PRESIGN_TTL_SECONDS:-3600}
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
+      # JWT signing-key rotation (docs/runbooks/jwt-key-rotation.md). Leave unset
+      # for single-key signing with SECRET_KEY. To rotate: set JWT_SIGNING_KEYS
+      # to a JSON map {kid: secret} and point JWT_ACTIVE_KID at the new kid.
+      JWT_SIGNING_KEYS: ${JWT_SIGNING_KEYS:-}
+      JWT_ACTIVE_KID: ${JWT_ACTIVE_KID:-}
       # Distributed tracing — opt-in. Set OTEL_ENABLED=1 to ship spans to Jaeger
       # (UI at http://localhost:16686). No-op when 0 (see app/core/tracing.py).
       OTEL_ENABLED: ${OTEL_ENABLED:-0}
@@ -90,6 +113,7 @@ services:
       - model_artifacts:/app/model_artifacts
       - exports:/app/exports
       - company_logos:/app/company_logos
+      - user_avatars:/app/user_avatars
       - tenant_sounds:/app/tenant_sounds
     healthcheck:
       # python:3.12-slim ไม่ติด curl/wget มาด้วย — ใช้ python urllib แทนเพื่อไม่ต้องเพิ่ม layer
@@ -128,12 +152,15 @@ services:
       NVIDIA_DRIVER_CAPABILITIES: compute,utility,video
       WORKER_HEALTHCHECK_STRICT: "1"
       # Override to use PgBouncer
-      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-ai_vision_user}:${POSTGRES_PASSWORD:-ai_vision_pass}@pgbouncer:5432/${POSTGRES_DB:-ai_vision_db}
+      DATABASE_URL: postgresql+asyncpg://${APP_DB_USER:-ivap_app}:${APP_DB_PASSWORD:-ai_vision_pass}@pgbouncer:5432/${POSTGRES_DB:-ai_vision_db}
       # MediaMTX RTSP publisher (Phase 3 plan) — เปิดด้วย ENABLE_MEDIAMTX_PUBLISH=1
       ENABLE_MEDIAMTX_PUBLISH: ${ENABLE_MEDIAMTX_PUBLISH:-0}
       MEDIAMTX_RTSP_URL: rtsp://mediamtx:8554
       MEDIAMTX_ENCODER: ${MEDIAMTX_ENCODER:-auto}
       MEDIAMTX_BITRATE: ${MEDIAMTX_BITRATE:-2500k}
+      # PyAV + NVDEC for RTSP (default on GPU compose; override ENABLE_HW_DECODE=0 to disable)
+      ENABLE_HW_DECODE: ${ENABLE_HW_DECODE:-1}
+      HW_DECODE_DEVICE: ${HW_DECODE_DEVICE:-cuda}
       # Inference backend (Phase 4 plan): local (default) | triton
       INFERENCE_BACKEND: ${INFERENCE_BACKEND:-local}
       TRITON_URL: ${TRITON_URL:-triton:8001}
@@ -185,10 +212,14 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-ai_vision_user}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ai_vision_pass}
       POSTGRES_DB: ${POSTGRES_DB:-ai_vision_db}
+      # Runtime (non-superuser) role created by deploy/postgres-init on first init
+      APP_DB_USER: ${APP_DB_USER:-ivap_app}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:-ai_vision_pass}
     ports:
       - "5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
+      - ./deploy/postgres-init:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-ai_vision_user} -d ${POSTGRES_DB:-ai_vision_db}"]
       interval: 5s
@@ -220,7 +251,7 @@ services:
   pgbouncer:
     image: edoburu/pgbouncer:latest
     environment:
-      DATABASE_URL: postgres://${POSTGRES_USER:-ai_vision_user}:${POSTGRES_PASSWORD:-ai_vision_pass}@postgres:5432/${POSTGRES_DB:-ai_vision_db}
+      DATABASE_URL: postgres://${APP_DB_USER:-ivap_app}:${APP_DB_PASSWORD:-ai_vision_pass}@postgres:5432/${POSTGRES_DB:-ai_vision_db}
       # PostgreSQL 16 default password encryption คือ scram-sha-256 — ต้องตั้งให้ตรงไม่งั้น
       # client (asyncpg) จะได้ ProtocolViolationError "wrong password type"
       AUTH_TYPE: "scram-sha-256"
@@ -356,7 +387,9 @@ services:
   # จากโฟลเดอร์ ./triton/model_repository (ดู scripts/export_to_triton.py สำหรับการ export
   # YOLO/InsightFace → ONNX). Triton ทำ Dynamic Batching ระดับ engine — ดีกว่า batching ใน worker.
   triton:
-    image: nvcr.io/nvidia/tritonserver:24.10-py3
+    # 25.02+ = CUDA 12.8, รองรับ Blackwell (RTX 50xx / sm_120) — 24.10 จะ error
+    # "No supported GPU(s) detected" บนเครื่องพวกนี้
+    image: nvcr.io/nvidia/tritonserver:25.02-py3
     profiles:
       - triton
     command: ["tritonserver", "--model-repository=/models", "--strict-model-config=false", "--log-verbose=0"]
@@ -382,6 +415,46 @@ services:
     restart: unless-stopped
 
   # ── Cache / Message Broker (Redis) ──
+  # S3-compatible object store for media (opt-in). Enable with:
+  #   docker compose --profile media-s3 up -d minio minio-init
+  # then set MEDIA_STORAGE_BACKEND=s3, MEDIA_S3_ENDPOINT=http://minio:9000,
+  # MEDIA_S3_BUCKET=ivap-media, AWS_ACCESS_KEY_ID/SECRET on api + worker.
+  minio:
+    image: minio/minio:latest
+    profiles: ["media-s3"]
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin}
+    ports:
+      - "9000:9000"   # S3 API
+      - "9001:9001"   # web console
+    volumes:
+      - miniodata:/data
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # One-shot: create the media bucket, then exit.
+  minio-init:
+    image: minio/mc:latest
+    profiles: ["media-s3"]
+    depends_on:
+      minio:
+        condition: service_started
+    entrypoint: >
+      sh -c "
+      until mc alias set local http://minio:9000 $${MINIO_ROOT_USER:-minioadmin} $${MINIO_ROOT_PASSWORD:-minioadmin}; do sleep 2; done &&
+      mc mb --ignore-existing local/$${MEDIA_S3_BUCKET:-ivap-media} &&
+      echo 'media bucket ready'
+      "
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin}
+      MEDIA_S3_BUCKET: ${MEDIA_S3_BUCKET:-ivap-media}
+
   redis:
     image: redis:7-alpine
     command: >
@@ -425,7 +498,7 @@ services:
       TRAINING_YOLO_CACHE: ${TRAINING_YOLO_CACHE:-disk}
       TRAINING_YOLO_AMP: ${TRAINING_YOLO_AMP:-1}
       # Override to use PgBouncer
-      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-ai_vision_user}:${POSTGRES_PASSWORD:-ai_vision_pass}@pgbouncer:5432/${POSTGRES_DB:-ai_vision_db}
+      DATABASE_URL: postgresql+asyncpg://${APP_DB_USER:-ivap_app}:${APP_DB_PASSWORD:-ai_vision_pass}@pgbouncer:5432/${POSTGRES_DB:-ai_vision_db}
     # PyTorch DataLoader workers ใช้ shared memory ส่งภาพระหว่าง process —
     # 4GB รองรับ workers=8 บน YOLOv8 imgsz=640 ได้สบายและกัน Errno 28
     # ตอน batch ใหญ่. yolo_train_runner เลือกจำนวน workers ตามขนาด shm
@@ -472,7 +545,7 @@ services:
       - ./backend/scripts:/app/scripts
     environment:
       # Override to use PgBouncer
-      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-ai_vision_user}:${POSTGRES_PASSWORD:-ai_vision_pass}@pgbouncer:5432/${POSTGRES_DB:-ai_vision_db}
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-ai_vision_user}:${POSTGRES_PASSWORD:-ai_vision_pass}@postgres:5432/${POSTGRES_DB:-ai_vision_db}
     depends_on:
       pgbouncer:
         condition: service_healthy
@@ -574,6 +647,7 @@ services:
 volumes:
   pgdata:
   redisdata:
+  miniodata:
   snapshots:
   clips:
   datasets:
@@ -595,6 +669,7 @@ volumes:
   mlflow_artifacts:
   exports:
   company_logos:
+  user_avatars:
   tenant_sounds:
 
 # ── Secrets (production) ──────────────────────────────────────────────────────

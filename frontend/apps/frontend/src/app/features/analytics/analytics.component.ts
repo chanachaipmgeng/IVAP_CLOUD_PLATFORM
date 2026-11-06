@@ -34,7 +34,6 @@ import {
   HourlyDistribution,
   SpatialHeatmapResponse,
   DwellTimeCamera,
-  DwellTimeResponse,
 } from '@app/core/services/dashboard.service';
 import { CameraService } from '@app/core/services/camera.service';
 import { PipelineService } from '@app/core/services/pipeline.service';
@@ -157,6 +156,8 @@ export class AnalyticsComponent implements OnInit {
   dowHourHeatmapOptions = signal<EChartsOption>({});
   eventTypeBarOptions = signal<EChartsOption>({});
   stackedAreaOptions = signal<EChartsOption>({});
+  /** False when fewer than 3 daily datapoints — show chart empty-state instead of a sparse axis. */
+  stackedAreaTrendReady = signal(false);
   topPipelinesChartOptions = signal<EChartsOption>({});
   hourlyChartOptions = signal<EChartsOption>({});
   spatialHeatmapOptions = signal<EChartsOption>({});
@@ -643,6 +644,12 @@ export class AnalyticsComponent implements OnInit {
     typeData: EventsByType[],
     dayAndTypeData?: EventsByDayAndType[],
   ): void {
+    const trendReady = dailyData.length >= 3 && typeData.length > 0;
+    this.stackedAreaTrendReady.set(trendReady);
+    if (!trendReady) {
+      this.stackedAreaOptions.set({});
+      return;
+    }
     this.stackedAreaOptions.set(
       buildStackedAreaChartOptions(
         dailyData,
@@ -767,7 +774,7 @@ export class AnalyticsComponent implements OnInit {
       },
       series: [{
         type: 'bar',
-        data: values.map((v, i) => ({
+        data: values.map((v) => ({
           value: v,
           itemStyle: {
             color: {

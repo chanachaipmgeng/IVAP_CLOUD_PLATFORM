@@ -104,7 +104,13 @@ Chip wrap; card grid 1→2→3 cols
 
 ## 12. Screenshots
 
-`algorithms.png`
+
+| ไฟล์ | Viewport | หมายเหตุ |
+|------|----------|----------|
+| `algorithms.png` | ~1184×814 (#main-content) | — |
+
+**มาตรฐานแคป:** ดู [README.md](./README.md#มาตรฐาน-screenshot) · `..\..\scripts\capture-product-hub-screenshots.ps1 -Light` (จาก repo root)
+
 
 ---
 

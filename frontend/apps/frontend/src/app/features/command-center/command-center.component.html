@@ -1,0 +1,88 @@
+<div class="cg-page" [attr.data-mode]="store.mode()" [attr.data-workspace]="workspace()">
+  <header class="cg-header">
+    <div class="cg-header__brand">
+      <span class="material-icons cg-logo">shield</span>
+      <div>
+        <div class="cg-logo__name">{{ 'COMMAND_CENTER.TITLE' | translate }}</div>
+        <div class="cg-logo__sub">{{ 'COMMAND_CENTER.SUBTITLE' | translate }}</div>
+      </div>
+    </div>
+
+    <div class="cg-header__center">
+      <nav
+        class="cg-header__workspaces"
+        role="tablist"
+        [attr.aria-label]="'COMMAND_CENTER.VIEW_ARIA' | translate"
+      >
+        @for (w of workspaces; track w.id) {
+          <a
+            role="tab"
+            class="cg-mode-tab"
+            [class.active]="workspace() === w.id"
+            [attr.data-workspace]="w.id"
+            [attr.aria-selected]="workspace() === w.id"
+            [routerLink]="w.link"
+          >
+            <span class="material-icons">{{ w.icon }}</span>
+            <span class="cg-mode-tab__label">{{ w.labelKey | translate }}</span>
+            <span class="cg-mode-tab__sub">{{ w.subKey | translate }}</span>
+          </a>
+        }
+      </nav>
+
+      @if (workspace() === 'map') {
+        <nav class="cg-header__modes" role="tablist" [attr.aria-label]="'COMMAND_CENTER.TITLE' | translate">
+          @for (m of modes; track m.id) {
+            <button
+              type="button"
+              role="tab"
+              class="cg-mode-tab cg-mode-tab--compact"
+              [class.active]="store.mode() === m.id"
+              [attr.data-mode]="m.id"
+              [attr.aria-selected]="store.mode() === m.id"
+              (click)="setMode(m.id)"
+            >
+              <span class="material-icons">{{ m.icon }}</span>
+              <span class="cg-mode-tab__label">{{ m.labelKey | translate }}</span>
+            </button>
+          }
+        </nav>
+      }
+    </div>
+
+    <div class="cg-header__status">
+      <div class="cg-status-chip" [class.alerting]="store.health().pipelinesError > 0">
+        <span class="cg-status-chip__dot"></span>
+        {{ 'COMMAND_CENTER.SYSTEM_READY' | translate }}
+      </div>
+      <div class="cg-header__time">{{ store.clock() }}</div>
+      <div class="cg-header__user">
+        <span class="material-icons">account_circle</span>
+        <span>{{ operatorName }}</span>
+      </div>
+    </div>
+  </header>
+
+  <div class="cg-outlet" [class.cg-outlet--wall]="workspace() === 'wall'">
+    <router-outlet />
+  </div>
+
+  <footer class="cg-footer">
+    <div class="cg-footer__left">
+      <span class="material-icons">schedule</span>
+      <span>{{ store.clock() }}</span>
+    </div>
+    <div class="cg-footer__center">
+      <span
+        class="cg-pulse-dot"
+        [class.cg-pulse-dot--red]="workspace() === 'map' && store.mode() !== 'normal'"
+        [class.cg-pulse-dot--green]="workspace() === 'wall' || store.mode() === 'normal'"
+      ></span>
+      {{ footerModeKey() | translate }}
+    </div>
+    <div class="cg-footer__right">
+      <span class="material-icons">{{ workspace() === 'wall' ? 'grid_view' : 'map' }}</span>
+      {{ 'NAV.COMMAND_CENTER' | translate }}
+    </div>
+  </footer>
+</div>

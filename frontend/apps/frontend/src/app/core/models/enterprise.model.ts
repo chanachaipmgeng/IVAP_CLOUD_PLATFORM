@@ -78,6 +78,13 @@ export interface SsoProviderCreate {
   is_active?: boolean;
 }
 
+export interface SsoProviderUpdate {
+  provider_type?: 'oidc' | 'saml';
+  name?: string;
+  config?: Record<string, unknown>;
+  is_active?: boolean;
+}
+
 export interface RbacMeResponse {
   roles: string[];
   permissions: string[];

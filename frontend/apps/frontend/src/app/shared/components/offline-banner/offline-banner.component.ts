@@ -20,21 +20,25 @@ import { animate, style, transition, trigger } from '@angular/animations';
     ])
   ],
   template: `
-    <div *ngIf="!isOnline() && !showRestored()" @slideDown class="fixed top-0 left-0 right-0 z-[9999] flex items-center justify-center bg-red-600/90 text-white px-4 py-2 shadow-lg backdrop-blur-sm border-b border-red-500">
+    @if (!isOnline() && !showRestored()) {
+    <div @slideDown class="fixed top-0 left-0 right-0 z-[9999] flex items-center justify-center bg-red-600/90 text-white px-4 py-2 shadow-lg backdrop-blur-sm border-b border-red-500">
       <mat-icon class="mr-2 text-sm">wifi_off</mat-icon>
       <span class="text-sm font-medium">{{ 'OFFLINE.BANNER_MSG' | translate }}</span>
     </div>
+    }
 
-    <div *ngIf="showRestored()" @slideDown class="fixed top-0 left-0 right-0 z-[9999] flex items-center justify-center bg-emerald-600/90 text-white px-4 py-2 shadow-lg backdrop-blur-sm border-b border-emerald-500">
+    @if (showRestored()) {
+    <div @slideDown class="fixed top-0 left-0 right-0 z-[9999] flex items-center justify-center bg-emerald-600/90 text-white px-4 py-2 shadow-lg backdrop-blur-sm border-b border-emerald-500">
       <mat-icon class="mr-2 text-sm">wifi</mat-icon>
       <span class="text-sm font-medium">{{ 'OFFLINE.BANNER_RESTORED' | translate }}</span>
     </div>
+    }
   `
 })
 export class OfflineBannerComponent implements OnInit {
   isOnline = signal(true);
   showRestored = signal(false);
-  private restoredTimeout: any;
+  private restoredTimeout: ReturnType<typeof setTimeout> | undefined;
 
   ngOnInit() {
     // Initial check

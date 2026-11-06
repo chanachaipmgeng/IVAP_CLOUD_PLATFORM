@@ -4,7 +4,11 @@ from uuid import UUID, uuid4
 import redis.asyncio as aioredis
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.exceptions import BadRequestException, ForbiddenException, NotFoundException
+from app.core.exceptions import (
+    BadRequestException,
+    ForbiddenException,
+    NotFoundException,
+)
 from app.models.user import User, UserRole
 from app.services import stream_credential_service
 from app.services.redis_service import (
@@ -47,11 +51,13 @@ async def start_camera_preview(
     cid = _resolve_company_id(user, company_id)
     effective_url = stream_url
     if db is not None and camera_id is not None:
-        effective_url = await stream_credential_service.resolve_stream_url_with_credentials(
-            db,
-            company_id=cid,
-            stream_url=stream_url,
-            camera_id=camera_id,
+        effective_url = (
+            await stream_credential_service.resolve_stream_url_with_credentials(
+                db,
+                company_id=cid,
+                stream_url=stream_url,
+                camera_id=camera_id,
+            )
         )
     session_id = uuid4()
     meta = json.dumps({"company_id": str(cid)})
@@ -84,7 +90,9 @@ async def get_camera_preview_status(
 
     data = json.loads(raw.decode() if isinstance(raw, bytes) else raw)
     if data.get("company_id") != str(cid):
-        raise ForbiddenException(detail="Preview session does not belong to this company")
+        raise ForbiddenException(
+            detail="Preview session does not belong to this company"
+        )
 
     status = data.get("preview_status") or "active"
     return {
@@ -108,7 +116,9 @@ async def stop_camera_preview(
 
     data = json.loads(raw.decode() if isinstance(raw, bytes) else raw)
     if data.get("company_id") != str(cid):
-        raise ForbiddenException(detail="Preview session does not belong to this company")
+        raise ForbiddenException(
+            detail="Preview session does not belong to this company"
+        )
 
     await redis.delete(key)
     task = json.dumps(

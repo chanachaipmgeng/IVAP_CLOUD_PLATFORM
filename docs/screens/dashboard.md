@@ -195,11 +195,17 @@ Chart labels ผ่าน `translateEventType`, `translateDetectionLabel`
 
 ## 13. Screenshots
 
-`dashboard.png` — `#main-content` ~1184×814; แนะนำมี KPI + main grid + อย่างน้อย 1 chart
+
+| ไฟล์ | Viewport | หมายเหตุ |
+|------|----------|----------|
+| `dashboard.png` | ~1184×814 (#main-content) | แนะนำมี KPI + main grid + อย่างน้อย 1 chart |
 
 ```powershell
 .\scripts\capture-product-hub-screenshots.ps1 -Light
 ```
+
+**มาตรฐานแคป:** ดู [README.md](./README.md#มาตรฐาน-screenshot) · `..\..\scripts\capture-product-hub-screenshots.ps1 -Light` (จาก repo root)
+
 
 ---
 

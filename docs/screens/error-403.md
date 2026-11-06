@@ -70,7 +70,12 @@ Same as 404 pattern
 
 ## 12. Screenshots
 
-Optional `/error/403`
+| ไฟล์ | Viewport | หมายเหตุ |
+|------|----------|----------|
+| `error-403.png` | 1440×900 | full-page centered, ไม่มี app shell |
+
+**มาตรฐานแคป:** ดู [README.md](./README.md#มาตรฐาน-screenshot) · `..\..\scripts\capture-product-hub-screenshots.ps1 -Light` (จาก repo root)
+
 
 ---
 

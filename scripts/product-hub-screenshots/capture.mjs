@@ -11,6 +11,8 @@
  *   IVAP_BASE_URL=http://localhost:4200 node capture.mjs
  *   IVAP_CONTENT_ONLY=0 node capture.mjs   # include sidebar + header (full app shell)
  *   IVAP_THEME=light node capture.mjs      # light mode (default: dark)
+ *   IVAP_CAPTURE_ONLY=id1,id2 node capture.mjs  # capture subset only
+ *   IVAP_SKIP_SUPER=1 node capture.mjs
  */
 
 import { chromium } from 'playwright';
@@ -37,6 +39,18 @@ const SKIP_SUPER = process.env.IVAP_SKIP_SUPER === '1';
 /** When true (default), tenant/superadmin shots use #main-content (no sidebar/header). Set IVAP_CONTENT_ONLY=0 for full app shell. */
 const CONTENT_ONLY = process.env.IVAP_CONTENT_ONLY !== '0';
 const THEME = (process.env.IVAP_THEME || 'dark').toLowerCase() === 'light' ? 'light' : 'dark';
+/** Comma-separated screen ids to capture only (e.g. IVAP_CAPTURE_ONLY=ai-studio-dataset-detail,ai-studio-training-detail) */
+const CAPTURE_ONLY = new Set(
+  (process.env.IVAP_CAPTURE_ONLY || '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean),
+);
+
+function filterScreens(screens) {
+  if (!CAPTURE_ONLY.size) return screens;
+  return screens.filter((s) => CAPTURE_ONLY.has(s.id));
+}
 
 const PUBLIC_SCREENS = [
   { id: 'landing', path: '/', fullPage: true },
@@ -50,8 +64,9 @@ const TENANT_SCREENS = [
   { id: 'dashboard', path: '/app/dashboard' },
   { id: 'analytics', path: '/app/analytics' },
   { id: 'events', path: '/app/events' },
-  { id: 'live-overview', path: '/app/live/overview' },
-  { id: 'live-wall', path: '/app/live/wall' },
+  // Command Center hub (Map | Wall). Legacy /app/live/overview|/wall redirect here.
+  { id: 'command-center', path: '/app/command-center/map' },
+  { id: 'live-wall', path: '/app/command-center/wall' },
   { id: 'playback', path: '/app/live/playback' },
   { id: 'live-stream', dynamic: 'pipeline' },
   { id: 'face-monitor', path: '/app/face-monitor' },
@@ -68,7 +83,10 @@ const TENANT_SCREENS = [
   { id: 'camera-ingest', dynamic: 'browserIngest' },
   { id: 'ai-studio-playground', path: '/app/ai-studio/playground' },
   { id: 'ai-studio-datasets', path: '/app/ai-studio/datasets' },
+  { id: 'ai-studio-dataset-detail', dynamic: 'datasetDetail' },
+  { id: 'ai-studio-annotation-editor', dynamic: 'annotationEditor' },
   { id: 'ai-studio-training', path: '/app/ai-studio/training' },
+  { id: 'ai-studio-training-detail', dynamic: 'trainingDetail' },
   { id: 'ai-studio-drift-alerts', path: '/app/ai-studio/drift-alerts' },
   { id: 'settings-notifications', path: '/app/settings/notifications' },
   { id: 'settings-ai', path: '/app/settings/ai' },
@@ -154,6 +172,38 @@ async function resolveDynamicPath(kind, token) {
     const feedId = cam.stream_url.trim().slice('browser://'.length);
     return feedId ? `/app/cameras/ingest/${feedId}` : null;
   }
+  if (kind === 'datasetDetail') {
+    const data = await apiGet('/ai-studio/datasets', token);
+    const items = Array.isArray(data) ? data : data.items ?? [];
+    const ds = items.find((d) => d?.id) ?? items[0];
+    return ds?.id ? `/app/ai-studio/datasets/${ds.id}` : null;
+  }
+  if (kind === 'annotationEditor') {
+    const data = await apiGet('/ai-studio/datasets', token);
+    const items = Array.isArray(data) ? data : data.items ?? [];
+    for (const ds of items) {
+      if (!ds?.id) continue;
+      try {
+        const detail = await apiGet(`/ai-studio/datasets/${ds.id}`, token);
+        const images = detail.images;
+        const count = Array.isArray(images)
+          ? images.length
+          : Number(detail.image_count ?? 0);
+        if (count > 0) {
+          return `/app/ai-studio/datasets/${ds.id}/annotate/0`;
+        }
+      } catch {
+        /* try next dataset */
+      }
+    }
+    return null;
+  }
+  if (kind === 'trainingDetail') {
+    const data = await apiGet('/ai-studio/train', token);
+    const items = Array.isArray(data) ? data : data.items ?? [];
+    const job = items.find((j) => j?.id) ?? items[0];
+    return job?.id ? `/app/ai-studio/training/${job.id}` : null;
+  }
   return null;
 }
 
@@ -193,6 +243,7 @@ async function createBrowserContext(browser, { token = null } = {}) {
       localStorage.setItem('lang', 'th');
     }
     localStorage.setItem('ai_vision_theme', theme);
+    localStorage.setItem('ivap_welcome_seen', '1');
     const root = document.documentElement;
     root.dataset.theme = theme;
     root.classList.remove('ivap-theme-dark', 'ivap-theme-light');
@@ -206,6 +257,24 @@ async function createAuthenticatedContext(browser, token) {
   return createBrowserContext(browser, { token });
 }
 
+async function applyThemeOnPage(page) {
+  await page.evaluate((theme) => {
+    localStorage.setItem('ai_vision_theme', theme);
+    localStorage.setItem('ivap_welcome_seen', '1');
+    const root = document.documentElement;
+    root.dataset.theme = theme;
+    root.classList.remove('ivap-theme-dark', 'ivap-theme-light');
+    root.classList.add(theme === 'light' ? 'ivap-theme-light' : 'ivap-theme-dark');
+    root.style.colorScheme = theme === 'light' ? 'light' : 'dark';
+  }, THEME);
+  await page.waitForTimeout(250);
+}
+
+async function dismissOverlays(page) {
+  await page.locator('.cdk-overlay-backdrop').click({ timeout: 800 }).catch(() => {});
+  await page.keyboard.press('Escape').catch(() => {});
+}
+
 async function settlePage(page) {
   await page.waitForLoadState('domcontentloaded').catch(() => {});
   await page.waitForTimeout(WAIT_MS);
@@ -215,6 +284,8 @@ async function settlePage(page) {
     await skeletons.first().waitFor({ state: 'hidden', timeout: 15000 }).catch(() => {});
     await page.waitForTimeout(800);
   }
+  await applyThemeOnPage(page);
+  await dismissOverlays(page);
   await page.locator('.toast-container, #toast-container').evaluateAll((els) => {
     els.forEach((el) => { el.style.display = 'none'; });
   }).catch(() => {});
@@ -275,7 +346,7 @@ async function runPublicBatch(browser) {
   let ok = 0;
   let skip = 0;
 
-  for (const screen of PUBLIC_SCREENS) {
+  for (const screen of filterScreens(PUBLIC_SCREENS)) {
     try {
       if (await captureScreen(page, screen.id, screen.path, {
         fullPage: screen.fullPage,
@@ -300,7 +371,7 @@ async function runPublicBatchErrors(browser) {
   let ok = 0;
   let skip = 0;
 
-  for (const screen of ERROR_SCREENS) {
+  for (const screen of filterScreens(ERROR_SCREENS)) {
     try {
       if (await captureScreen(page, screen.id, screen.path)) ok += 1;
       else skip += 1;
@@ -398,13 +469,17 @@ async function main() {
 
   const browser = await chromium.launch({ headless: true });
 
+  if (CAPTURE_ONLY.size) {
+    console.log(`  Only:     ${[...CAPTURE_ONLY].join(', ')}`);
+  }
+
   const publicStats = await runPublicBatch(browser);
 
   const tenantStats = await runBatch(
     browser,
     'Tenant screens',
     tenantToken,
-    TENANT_SCREENS,
+    filterScreens(TENANT_SCREENS),
     (kind, token) => resolveDynamicPath(kind, token),
   );
 
@@ -412,7 +487,13 @@ async function main() {
 
   let superStats = { ok: 0, skip: 0 };
   if (superToken) {
-    superStats = await runBatch(browser, 'Superadmin screens', superToken, SUPER_SCREENS, async () => null);
+    superStats = await runBatch(
+      browser,
+      'Superadmin screens',
+      superToken,
+      filterScreens(SUPER_SCREENS),
+      async () => null,
+    );
   }
 
   await browser.close();

@@ -138,11 +138,15 @@ Body profile: `{ full_name }` · Body password: `{ old_password, new_password }`
 
 ## 12. Screenshots
 
+
 | ไฟล์ | Viewport | หมายเหตุ |
 |------|----------|----------|
-| `profile.png` | 1440×900 | tenant `/app/profile` (Hub id เดียว) |
+| `profile.png` | ~1184×814 (#main-content) | tenant `/app/profile` (Hub id เดียว) |
 
 Superadmin UI เหมือนกัน — ไม่แคปซ้ำ
+
+**มาตรฐานแคป:** ดู [README.md](./README.md#มาตรฐาน-screenshot) · `..\..\scripts\capture-product-hub-screenshots.ps1 -Light` (จาก repo root)
+
 
 ---
 

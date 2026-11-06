@@ -1,0 +1,52 @@
+IVAP — Intelligent Video Analytics Platform
+Copyright (c) 2026 chanachaipmgeng / IVAP. All rights reserved.
+
+PROPRIETARY SOFTWARE LICENSE
+
+This repository and all of its contents — including source code, build and
+deployment configuration, documentation, user-interface assets, datasets,
+trained model weights and any other material (together, the "Software") —
+are the proprietary and confidential property of the copyright holder.
+
+No part of the Software may be used, copied, reproduced, modified, merged,
+published, distributed, sublicensed, sold, hosted for third parties, or
+otherwise made available, in whole or in part, in source or binary form,
+without the prior written permission of the copyright holder. Access to
+this repository does not grant any license, express or implied, to the
+Software or to any patents, trademarks or trade secrets embodied in it.
+
+Authorised contributors and customers may use the Software solely under the
+terms of a separate written agreement (employment, contractor, subscription
+or service agreement) with the copyright holder. Any such use remains
+subject to this notice.
+
+THIRD-PARTY COMPONENTS
+
+Third-party components bundled with or depended on by the Software remain
+under their own licenses, which this notice does not alter. In particular:
+
+  * Ultralytics YOLO (the `ultralytics` Python package and the yolov8*/
+    yolo11* pretrained weights it downloads) is licensed under the GNU
+    Affero General Public License v3.0 (AGPL-3.0). Operating AGPL-licensed
+    code as part of a network service to users obliges the operator to make
+    the corresponding source available under AGPL-3.0 unless the operator
+    holds an Ultralytics Enterprise License. The copyright holder is
+    responsible for obtaining and maintaining the appropriate Ultralytics
+    license for commercial, closed-source deployment of IVAP
+    (https://www.ultralytics.com/license).
+  * InsightFace model packages (e.g. `buffalo_l`) are released by their
+    authors for non-commercial research use unless separately licensed.
+  * `models/qualcomm_PPE-Detection/` ships with its own LICENSE file.
+  * Python and npm dependencies are governed by the licenses declared by
+    each package (see `backend/requirements*.txt`, `frontend/package.json`
+    and the output of `pip-licenses` / `license-checker`).
+
+DISCLAIMER
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY ARISING
+FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
+IN THE SOFTWARE, EXCEPT AS EXPRESSLY PROVIDED IN A SEPARATE WRITTEN
+AGREEMENT.

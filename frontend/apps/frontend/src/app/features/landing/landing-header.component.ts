@@ -20,7 +20,7 @@ export class LandingHeaderComponent {
 
   readonly navGroups = LANDING_NAV_GROUPS;
 
-  /** Mobile dropdown nav (the inline links are hidden below 768px). */
+  /** Mobile dropdown nav (the inline links are hidden below 1024px). */
   readonly menuOpen = signal(false);
 
   /** Desktop "Platform" mega-menu (hover on desktop, click toggle for a11y). */

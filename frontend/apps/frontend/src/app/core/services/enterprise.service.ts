@@ -15,6 +15,7 @@ import {
   SavedViewResponse,
   SsoProviderCreate,
   SsoProviderResponse,
+  SsoProviderUpdate,
   RbacMeResponse,
   TenantRoleResponse,
   PermissionCatalogResponse,
@@ -162,6 +163,20 @@ export class EnterpriseService {
   createSsoProvider(body: SsoProviderCreate, companyId?: string): Observable<SsoProviderResponse> {
     const params = buildCompanyParams(companyId);
     return this.http.post<SsoProviderResponse>(`${this.baseUrl}/sso-providers`, body, { params });
+  }
+
+  updateSsoProvider(
+    providerId: string,
+    body: SsoProviderUpdate,
+    companyId?: string,
+  ): Observable<SsoProviderResponse> {
+    const params = buildCompanyParams(companyId);
+    return this.http.put<SsoProviderResponse>(`${this.baseUrl}/sso-providers/${providerId}`, body, { params });
+  }
+
+  deleteSsoProvider(providerId: string, companyId?: string): Observable<void> {
+    const params = buildCompanyParams(companyId);
+    return this.http.delete<void>(`${this.baseUrl}/sso-providers/${providerId}`, { params });
   }
 
   getRbacMe(): Observable<RbacMeResponse> {

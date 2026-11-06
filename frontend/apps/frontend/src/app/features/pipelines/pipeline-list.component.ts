@@ -28,6 +28,7 @@ import { CameraService, CameraPingResult } from '@app/core/services/camera.servi
 import { WebSocketService } from '@app/core/services/websocket.service';
 import { ExportService } from '@app/core/services/export.service';
 import { CameraResponse, LocationResponse, PipelineListSummary, PipelineResponse } from '@app/core/models';
+import { PipelinePreset } from '@app/core/services/pipeline.service';
 import { resolveApiMediaUrl } from '@app/core/utils/api-media-url';
 import { TokenService } from '@app/core/services/token.service';
 import { LocationService } from '@app/core/services/location.service';
@@ -224,7 +225,7 @@ export class PipelineListComponent implements OnInit {
   scheduleFilter = signal<PipelineTriFilter>('all');
   locations = signal<LocationResponse[]>([]);
   rowMenuContext = signal<PipelineResponse | null>(null);
-  presets = signal<any[]>([]);
+  presets = signal<PipelinePreset[]>([]);
   cameraFilterId = signal<string | null>(null);
   cameraFilterName = signal<string | null>(null);
   cameraFilterDetail = signal<CameraResponse | null>(null);
@@ -416,13 +417,18 @@ export class PipelineListComponent implements OnInit {
       }
       this.pipelineService.getHealth(id, companyId).subscribe({
         next: (h) => {
-          if (h.healthy) {
+          if (h.db_status === 'error') {
+            this.finishStartPoll(id, false);
+            return;
+          }
+          // Worker confirms ``running`` after the first frame (+ heartbeat).
+          if (h.db_status === 'running' && h.worker_heartbeat) {
             this.healthById.update((m) => ({ ...m, [id]: true }));
             this.finishStartPoll(id, true);
-          } else {
-            const timer = setTimeout(pollOnce, PipelineListComponent.START_HEALTH_POLL_MS);
-            this.startPollTimers.set(id, timer);
+            return;
           }
+          const timer = setTimeout(pollOnce, PipelineListComponent.START_HEALTH_POLL_MS);
+          this.startPollTimers.set(id, timer);
         },
         error: () => this.finishStartPoll(id, false),
       });
@@ -430,6 +436,32 @@ export class PipelineListComponent implements OnInit {
 
     const timer = setTimeout(pollOnce, PipelineListComponent.START_HEALTH_POLL_MS);
     this.startPollTimers.set(id, timer);
+  }
+
+  /**
+   * Browser cameras only produce frames while their Live page is open, and the
+   * worker flips ``starting`` → ``running`` on the first frame. Polling health
+   * would always time out, so prompt for the Live page instead.
+   */
+  private promptOpenLiveForBrowserCamera(id: string): void {
+    this.setTransition(id, null);
+    this.loadPipelines();
+    const data: ConfirmDialogData = {
+      title: this.translate.instant('PIPELINES.BROWSER_START_TITLE'),
+      message: this.translate.instant('PIPELINES.BROWSER_START_MSG'),
+      confirmText: this.translate.instant('PIPELINES.VIEW_LIVE'),
+      cancelText: this.translate.instant('CONFIRM_DIALOG.BTN_CANCEL'),
+      color: 'primary',
+      icon: 'photo_camera',
+    };
+    this.dialog
+      .open(ConfirmDialogComponent, { ...APP_M3_DIALOG_DEFAULTS, data })
+      .afterClosed()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((confirmed) => {
+        if (!confirmed) return;
+        void this.router.navigate(['/app', 'live', id], { queryParamsHandling: 'merge' });
+      });
   }
 
   private beginStart(id: string): void {
@@ -443,6 +475,15 @@ export class PipelineListComponent implements OnInit {
           this.translate.instant('TOAST.PIPELINE_START_SENT'),
           this.translate.instant('PIPELINES.TITLE'),
         );
+        const protocol = (
+          updated.camera_protocol ??
+          this.pipelines().find((p) => p.id === id)?.camera_protocol ??
+          ''
+        ).toLowerCase();
+        if (protocol === 'browser') {
+          this.promptOpenLiveForBrowserCamera(id);
+          return;
+        }
         this.pollUntilWorkerReady(id);
       },
       error: (err) => {
@@ -711,7 +752,14 @@ export class PipelineListComponent implements OnInit {
     }));
   }
 
-  openPresetDialog(preset: any) {
+  openPresetDialog(preset: PipelinePreset) {
+    if (preset.catalog_ready === false) {
+      this.toastr.warning(
+        this.translate.instant('PIPELINES.PRESET_NOT_READY'),
+        this.translate.instant('TOAST.WARNING'),
+      );
+      return;
+    }
     this.cameraService.list().subscribe({
       next: (camerasList) => {
         if (camerasList.length === 0) {

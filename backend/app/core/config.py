@@ -1,6 +1,7 @@
 import os
 from functools import lru_cache
 from pathlib import Path
+from typing import Any
 
 from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -31,12 +32,49 @@ class Settings(BaseSettings):
     # ต้องตรงกับ worker ``MODELS_DIR`` / compose mount ``./models:/app/models_store``
     MODELS_DIR: str = "/app/models_store"
 
+    # SQL echo logs statements + bound parameters (PII) — keep off outside local
+    # debugging. Decoupled from DEBUG so a DEBUG dev/staging box doesn't dump PII.
+    SQL_ECHO: bool = False
+
+    # Upload size caps (MB). Enforced per-category in app/utils/upload_validation.py;
+    # nginx client_max_body_size is the coarse transport limit above these.
+    MAX_UPLOAD_IMAGE_MB: int = 10
+    MAX_UPLOAD_AUDIO_MB: int = 5
+    MAX_UPLOAD_VIDEO_MB: int = 512
+
+    # Primary media store (app/services/media_storage.py). "local" = disk volumes
+    # served by StaticFiles (default); "s3" = S3-compatible object store (MinIO/
+    # AWS) with presigned GET URLs — needed for multi-node API. Separate from the
+    # outbound INTEGRATION_S3_* delivery feature.
+    MEDIA_STORAGE_BACKEND: str = "local"
+    MEDIA_S3_BUCKET: str = ""
+    MEDIA_S3_ENDPOINT: str = ""  # MinIO/custom endpoint; empty = AWS
+    MEDIA_S3_PREFIX: str = "media"  # key prefix inside the bucket
+    MEDIA_S3_PRESIGN_TTL_SECONDS: int = 3600
+
     SECRET_KEY: str
     ALGORITHM: str = "HS256"
+    # JWT signing-key rotation (see app/core/jwt_keys.py). JWT_SIGNING_KEYS is a
+    # JSON object {kid: secret} of rotation keys; SECRET_KEY is always available
+    # under kid "default". JWT_ACTIVE_KID picks which key signs new tokens (empty
+    # = "default"). Leave both unset for single-key behaviour.
+    JWT_SIGNING_KEYS: str = ""
+    JWT_ACTIVE_KID: str = ""
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
     REFRESH_TOKEN_EXPIRE_DAYS: int = 7
     SESSION_IDLE_TIMEOUT_MINUTES: int = 15
     SESSION_IDLE_WARNING_LEAD_MINUTES: int = 1
+
+    # Account lockout: หลัง login ผิดครบ N ครั้งในหน้าต่างเวลา จะล็อกชั่วคราว
+    LOGIN_MAX_FAILED_ATTEMPTS: int = 5
+    LOGIN_FAILED_WINDOW_MINUTES: int = 15
+    LOGIN_LOCKOUT_MINUTES: int = 15
+
+    # Deploy-wide MFA enrollment floor: comma-separated role codes that MUST have
+    # TOTP enabled (e.g. "superadmin,company_admin"). Empty = no platform floor.
+    # A tenant may raise this further via company_settings.security_policy, but
+    # never below the floor. See app/services/mfa_policy_service.py.
+    MFA_REQUIRED_ROLES: str = ""
 
     # TTL วินาทีสำหรับแคช Redis ของ get_current_user (0 = ปิดแคช)
     CURRENT_USER_CACHE_TTL_SECONDS: int = 120
@@ -68,7 +106,7 @@ class Settings(BaseSettings):
 
     @model_validator(mode="before")
     @classmethod
-    def _load_file_secrets(cls, data):
+    def _load_file_secrets(cls, data: Any) -> Any:
         """Docker/K8s secrets convention: for any field FOO, a ``FOO_FILE`` env
         var pointing at a file injects that file's (stripped) contents as FOO —
         so secrets are mounted as files, never baked into the image or env. A
@@ -104,13 +142,43 @@ class Settings(BaseSettings):
         problems: list[str] = []
 
         weak_secrets = {
-            "", "change-me", "changeme", "secret", "test",
-            "test-secret-key", "generate-a-strong-random-key",
+            "",
+            "change-me",
+            "changeme",
+            "secret",
+            "test",
+            "test-secret-key",
+            "generate-a-strong-random-key",
         }
         if self.SECRET_KEY.strip().lower() in weak_secrets or len(self.SECRET_KEY) < 32:
             problems.append(
                 "SECRET_KEY must be a strong, non-default value (>= 32 chars) in production"
             )
+        # Rotation keys get the same strength check + a resolvable active kid, so
+        # a fat-fingered rotation fails at startup rather than minting weakly
+        # signed tokens.
+        try:
+            import json as _json
+
+            rotation_keys = (
+                _json.loads(self.JWT_SIGNING_KEYS)
+                if self.JWT_SIGNING_KEYS.strip()
+                else {}
+            )
+        except ValueError:
+            rotation_keys = None
+            problems.append("JWT_SIGNING_KEYS must be valid JSON ({kid: secret})")
+        if isinstance(rotation_keys, dict):
+            for kid, secret in rotation_keys.items():
+                if not isinstance(secret, str) or len(secret) < 32:
+                    problems.append(
+                        f"JWT signing key '{kid}' must be >= 32 chars in production"
+                    )
+            active = self.JWT_ACTIVE_KID.strip()
+            if active and active != "default" and active not in rotation_keys:
+                problems.append(
+                    f"JWT_ACTIVE_KID '{active}' has no matching key in JWT_SIGNING_KEYS"
+                )
         if self.DEBUG:
             problems.append("DEBUG must be false in production")
         if any("localhost" in o or "127.0.0.1" in o for o in self.CORS_ORIGINS):

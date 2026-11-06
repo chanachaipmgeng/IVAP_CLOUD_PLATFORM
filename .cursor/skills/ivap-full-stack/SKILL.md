@@ -31,6 +31,7 @@ description: ทักษะสำหรับพัฒนา Full-stack (Angula
 - [ ] ใช้ `ivap-section-rail` ในการแสดงเมนูด้านซ้าย
 - [ ] สำหรับหน้า Settings ให้ใช้ `SettingsPageService` เพื่อจัดการ Child routes (`/app/settings/*`)
 - [ ] สำหรับหน้า Pipeline ให้ใช้ Sidebar ควบคู่กับ Pipeline stream
+- [ ] **Command Center** = ฮับ Map \| Wall (`/app/command-center/map` · `/wall`); Video Wall ไม่ใช่หน้า Live แยก (legacy `/app/live/wall` redirect); **Playback** คง `/app/live/playback` + deep link จาก incident (`camera_id`, `start_date`)
 
 ## 3. Data Integration Checklist
 
@@ -45,11 +46,12 @@ description: ทักษะสำหรับพัฒนา Full-stack (Angula
 - [ ] **ROI (Region of Interest)** ตั้งที่หน้า Pipelines / dialog ขั้น 3 เท่านั้น — ไม่มีปุ่ม ROI หน้ากล้อง
 - [ ] หน้ารายการ `/app/pipelines`: **`app-kpi-grid`** + **`app-statistics-card`** — KPI Running/Stopped/Error คลิกกรอง (`ivap-kpi-filter-btn`); อย่า hand-roll stat chips แบบเก่า
 - [ ] Toolbar แยก **`ivap-filter-toolbar`** (search, location, ROI, schedule, saved views) กับ **`ivap-page-toolbar`** (columns, export, preset, view toggle)
-- [ ] Start: **ไม่** optimistic `running` — poll **`GET /pipelines/{id}/health`** ทุก 3s สูงสุด 120s; toast `WORKER_READY` / timeout
+- [ ] Start/Stop lifecycle: API ตั้ง **`starting`/`stopping`** (ไม่ optimistic `running`/`stopped`) — worker confirm หลังเฟรมแรก / ใน `finally`; FE poll **`GET /pipelines/{id}/health`** ด้วย **`BYPASS_CACHE`** ทุก 3s สูงสุด 120s; ready = `db_status==='running' && worker_heartbeat`; toast `WORKER_READY` / timeout
+- [ ] Health monitor: auto-resume เมื่อ `running`/`starting` ไม่มี heartbeat (หลัง grace); **`stopping` ค้าง** >60s ไม่มี heartbeat → force `stopped` (`stop_force`) — อย่าปล่อย deadlock
 - [ ] แถว error: แสดง **`last_error_message`** + ปุ่ม **Restart**; Live click เฉพาะ **`isRowLiveReady()`**
 - [ ] Preset: **`PresetCameraSelectDialogComponent`** → `POST /from-preset` → **`openDialog(..., { focusRoi: true })`** — ห้าม `prompt()`
 - [ ] Bulk: start/stop/**duplicate**/delete — ปุ่ม **`ivap-bulk-action--success|muted|danger`**; select-all-by-filter สูงสุด 500 id
-- [ ] Grid: live WS thumb สูงสุด **4** running/หน้า; badge LIVE vs Snapshot + tooltip
+- [ ] Grid / Command Center: live WS thumb สูงสุด **4** running; CC เติมการ์ด preview นิ่งถึง 8 — ห้ามเปิด player ซ้ำ pipeline เดียวกัน (hover/incident ใช้ snapshot); ส่ง **`[pipeline]`** ให้ `app-wall-slot-player` (WHEP/timeout/browser ingest)
 - [ ] Row menu: **`#sharedPipeMenu`** + **`rowMenuContext`** signal (หนึ่ง mat-menu — แก้ ref collision ใน `@for`)
 - [ ] List API filters: `location_id`, `has_roi`, `has_schedule` (+ saved views)
 - [ ] Mobile ≤639px: default grid ถ้าไม่มี `localStorage` `pipeline_view_mode`
@@ -66,12 +68,50 @@ description: ทักษะสำหรับพัฒนา Full-stack (Angula
 - [ ] ตั้ง/แก้ override ที่ superadmin company dialog แบบ tri-state (Inherit/On/Off) → `PUT /superadmin/companies/{id}`
 - [ ] เพิ่ม feature ที่ override ได้: ต้องแก้ **ทั้ง** whitelist ฝั่ง backend และรายการใน dialog ให้ตรงกัน
 
+## 5.5 Data freshness & E2E (2026-07)
+
+- **Cache interceptor**: ทุก GET ถูกแคช 60s โดย `core/interceptors/cache.interceptor.ts` และ mutation สำเร็จจะ auto-evict `/api/v1/<resource>` family — ถ้า mutation กระทบ resource อื่นให้เรียก `evictHttpCache('/api/v1/<resource>')` เอง; ห้ามแก้อาการข้อมูลเก่าด้วย reload hack
+- **Health endpoints ห้ามแคช**: `PipelineService.getHealth` / `getHealthBatch` ต้องตั้ง **`BYPASS_CACHE`** (poll 3s vs cache 60s → timeout ปลอม)
+- **หลังสร้าง/แก้ข้อมูลแล้ว list ต้องอัปเดตทันที** — backend การันตี read-your-writes แล้ว (`DbSessionMiddleware` commit ก่อนส่ง response) ถ้าเจอ stale ให้สงสัยแคชฝั่ง FE ก่อน
+- **E2E**: `PLAYWRIGHT_BASE_URL=http://127.0.0.1:4250 npx playwright test business-flow` (รันกับ dev server); spec ใหม่ให้ใช้ pattern จาก `e2e/business-flow.spec.ts` — selector แบบ language-agnostic (`formControlName`/icon/data-testid), suppress welcome wizard (`ivap_welcome_seen`), `fillStable()` กัน dialog ล้างค่า, ลบข้อมูลที่สร้างผ่าน API ใน `afterAll` ด้วย unique run id
+
+## 5.6 Live / Pipeline / Events stability (2026-08)
+
+- **Stream first-frame timeout**: `ws-blob-canvas` retry backoff (อย่า `EMPTY` ถาวร); ส่ง `[pipeline]` เพื่อ WHEP / browser-ingest / timeout policy
+- **Browser camera**: ไม่มีเฟรม → worker publish `waiting_for_feed` — UI แสดงป้ายรอ (ไม่ใช่จอดำเงียบ); ingest ต้องเปิดหน้า Live ของกล้องนั้น
+- **Start browser pipeline จากรายการ**: อย่า poll health จน timeout — dialog ชวนเปิด Live (`PIPELINES.BROWSER_START_*`) แทน (ดู `pipeline-list.component.ts`)
+- **Events ingest**: worker `XADD ai_vision:events_stream` (+ PUBLISH สำหรับ `/ws/events`); API `event_consumer` = `XREADGROUP` + **XAUTOCLAIM** + reader/flusher แยก; cooldown ต่อ label ผ่าน Redis
+- **Live JPEG fanout**: `stream_fanout.py` — 1 Redis pubsub ต่อ channel ต่อ process (retry เมื่อ Redis blip)
+- **Metrics**: `ai_vision_events_stream_length` / `_pending` + alerts `EventsStreamBacklogHigh` / `EventsStreamPendingHigh`; auto-resume counter label `force_stopped`
+
+## 5.7 Inference performance (model cache + Triton)
+
+เมื่อแตะ worker inference / compose GPU:
+
+- [ ] **Shared cache**: YOLO + InsightFace ผ่าน `model_cache.acquire_*` (ref-count); face lock **ต่อ instance** ไม่ใช่ process-wide
+- [ ] **Device เดียว**: playground / enroll / pipeline / warmup ใช้ `WORKER_DEVICE` เดียวกัน
+- [ ] **NVDEC**: GPU compose `ENABLE_HW_DECODE=1` (default); `docker-compose.worker-cpu.yml` บังคับ `0`
+- [ ] **motion_skip**: preset `th_ppe_core` เปิด `motion_skip_inference` แล้ว — pipeline เก่าที่สร้างก่อนอัปเดตต้องแก้ `ai_config` เอง
+- [ ] **Triton** (`INFERENCE_BACKEND=triton` ใน `.env` + `docker compose --profile triton up -d triton`):
+  - InsightFace: detect local → embed ผ่าน Triton (`predict_face_embeddings_sync`); YOLO: เฉพาะ default weight (`yolo_eligible`)
+  - Export ใน worker แล้ว `docker cp` กลับ `./triton/model_repository` (worker ไม่ mount `/models`) — ดู `triton/model_repository/README.md`
+  - Blackwell (RTX 50xx): image ≥ `25.02-py3` — อย่าใช้ `24.10`
+  - Verify: log `Triton sync client connected` + counter `ai_vision_triton_face_embed_frames_total{backend="triton"}`
+- Rule ละเอียด: [[ai-worker]] · CLAUDE.md Optional Services
+
+## 5.8 Media storage & enterprise guards
+
+- [ ] Media ใหม่: `get_media_storage().save` + stable path ใน DB + `resolve_media_url` ตอนตอบ (S3) — [[enterprise-platform]] · `docs/media-storage-s3.md`
+- [ ] Tenant service queries: มี `company_id` หรือ `# noqa: company-id` — `python scripts/check_tenant_company_id.py`
+- [ ] Preset: เคารพ `catalog_ready` จาก `GET /pipelines/presets` (Plus disabled จนกว่า catalog+weights)
+- [ ] Feature flags FE อ่าน `SystemFeaturesService` — อย่า hardcode; SMS ไม่ใช่ช่องทางที่ “ส่งสำเร็จ” จนกว่า gateway จริง
+
 ## การอัปเดตแผนงาน
 เมื่อพัฒนาฟีเจอร์ใดๆ สำเร็จตามแผน Go-live อย่าลืมเข้าไปอัปเดตไฟล์ `docs/plan-hub/kanban-data.json` ด้วยการเปลี่ยนสถานะเป็น "done" และขยับค่า `_version` (Timestamp) เพื่อให้ Agent และผู้ใช้มีข้อมูลตรงกัน
 
 ## 6. SaaS PPE Go-Live Checklist (ลูกค้าแรก — ประเทศไทย)
 
-อ้างอิง: `docs/checklist-ก่อนลูกค้าเจ้าแรก-SaaS-PPE.md` · `docs/แนวทางเทรนโมเดล-SaaS-PPE.md` · rule [[saas-ppe-go-live]]
+อ้างอิง: `docs/สถานะงานที่เหลือ.md` · `docs/ops-go-live-checklist.md` · `docs/แนวทางเทรนโมเดล-SaaS-PPE.md` · rule [[saas-ppe-go-live]]
 
 ### 6.1 โมเดลและ bootstrap
 
@@ -84,7 +124,7 @@ description: ทักษะสำหรับพัฒนา Full-stack (Angula
 ### 6.2 Pipeline preset `th_ppe_core`
 
 - [ ] Preset JSON: `backend/app/data/pipeline_presets/th_ppe_core.json`
-- [ ] API: `GET /api/v1/pipelines/presets`, `POST /api/v1/pipelines/from-preset`
+- [ ] API: `GET /api/v1/pipelines/presets` (มี `catalog_ready`), `POST /api/v1/pipelines/from-preset` (400 ถ้ายังไม่ ready)
 - [ ] **`POST /from-preset` ต้องสร้าง `ai_config.models[]`** (worker cascade loop) — ไม่ใช่แค่ `cascade.models[]`:
   - `person_detection` → `yolov8n.pt`
   - `safety_helmet` + `condition: run_only_if_person_detected` → `ivap_th_ppe_core_v1.pt`
@@ -98,7 +138,7 @@ description: ทักษะสำหรับพัฒนา Full-stack (Angula
 docker compose exec api python -m scripts.smoke_go_live --url http://localhost:8000 --ppe-flow
 ```
 
-`--ppe-flow` ครอบคลุม: login tenant → สร้าง preset → start → ตรวจ `models[]` → **stop → restart** → poll events 30s
+`--ppe-flow` ครอบคลุม: login tenant → สร้าง preset → start (`status=starting`) → ตรวจ `models[]` → **stop (`stopping` → poll จน `stopped`) → restart (`starting`)** → poll events 30s
 
 **Manual ที่ยังต้องทำ:** เปิด `/app/live/:id` (กล้อง browser ต้องเปิด Live ถึงส่ง frame) · events จริง · LINE/Webhook · แก้ `stream_url`
 
@@ -107,35 +147,40 @@ docker compose exec api python -m scripts.smoke_go_live --url http://localhost:8
 - [ ] `frontend/nginx.conf` — `location ^~ /docs/` อนุญาต iframe (`X-Frame-Options: SAMEORIGIN`) สำหรับ `/superadmin/docs/*`
 - [ ] Rebuild frontend image หลังแก้ nginx
 
-## 7. Product Hub & Screen Specs (เอกสารหน้าจอ)
+## 7. Product Hub, Screen Guide & Screen Specs (เอกสารหน้าจอ)
 
 เมื่อเพิ่ม route หรือปรับ UI หน้าหลักอย่างมีนัยสำคัญ:
 
 | ชั้น | Path | เก็บอะไร |
 |------|------|----------|
+| **Walkthrough HTML** | `docs/screen-guide/ivap-screen-guide.html` → `PAGES[]` ใน `scripts/screen-guide/build-html.mjs` | hierarchy parent/child, role filter, แคป + purpose/usage — **คู่มือ HTML หลัก** |
 | **สรุป + snapshot** | `docs/product-hub/ivap-product-overview.html` → `SCREENS[]` | `id`, `title`, `route`, `desc`, `purpose`, `usage[]` — **อย่า copy เนื้อหายาวซ้ำ** |
 | **รายละเอียดเต็ม** | `docs/screens/{id}.md` | component map, flows, API, responsive, audit |
 | **ดัชนี** | `docs/screens/README.md` | ตารางหน้าจอ + วิธีเพิ่ม spec ใหม่ |
-| **Audit รวม** | `docs/audit-หน้าจอทั้งระบบ.md` | สรุป B/C sections ต่อกลุ่มหน้าจอ |
+| **งานค้าง** | `docs/สถานะงานที่เหลือ.md` | P0/P1/P2 go-live (ops / โมเดล / เอกสาร) |
 
 **Checklist หลังแก้หน้าจอ:**
 - [ ] อัปเดต `SCREENS` ใน Product Hub (สรุป 2–3 บรรทัด)
+- [ ] อัปเดต `PAGES` ใน `scripts/screen-guide/build-html.mjs` ถ้า route/hierarchy/role เปลี่ยน
 - [ ] อัปเดต `docs/screens/{id}.md` ถ้าโครงสร้าง UI / API / interactions เปลี่ยน
-- [ ] รัน `.\scripts\capture-product-hub-screenshots.ps1` เมื่อ layout เปลี่ยนชัดเจน (ค่าเริ่มต้น: content only + dark; ใช้ `-Light` ถ้าต้องการธีมสว่าง)
+- [ ] รัน `.\scripts\refresh-screen-guide.ps1 -Light` เมื่อ layout เปลี่ยนชัดเจน (แคป light + content only → rebuild HTML + verify PNG)
 - [ ] Toolbar หน้า list/dashboard: `ivap-filter-toolbar` + `ivapField="toolbar"`; ปุ่ม action → `ivap-page-toolbar` (ดู `docs/frontend-ui-chrome.md`)
 
 ### แคป Snapshot (Playwright)
 
 | ตัวเลือก | คำสั่ง / env | ผลลัพธ์ |
 |----------|--------------|---------|
+| **Screen Guide refresh** | `.\scripts\refresh-screen-guide.ps1 -Light` | แคป + `build-html.mjs` + `verify-shots.mjs` → `docs/screen-guide/ivap-screen-guide.html` |
 | **ค่าเริ่มต้น** | `.\scripts\capture-product-hub-screenshots.ps1` | `#main-content` สำหรับ `/app/*`, `/superadmin/*` · viewport 1440×900 · ธีม **dark** |
-| ธีมสว่าง | `-Light` หรือ `IVAP_THEME=light` | ตั้ง `localStorage.ai_vision_theme` + `ivap-theme-light` |
+| ธีมสว่าง (Screen Guide) | `-Light` หรือ `IVAP_THEME=light` | มาตรฐานคู่มือ HTML — ตั้ง `localStorage.ai_vision_theme` + `ivap-theme-light` |
 | App shell เต็ม | `-FullChrome` หรือ `IVAP_CONTENT_ONLY=0` | รวม sidebar + header |
 | ข้าม superadmin | `IVAP_SKIP_SUPER=1` | — |
 
 Public/auth/error: แคป viewport หรือ full-page (`landing`) — ไม่ใช้ `#main-content`
 
-Rule: `.cursor/rules/product-hub.mdc` · คู่มือ: `docs/product-hub/README.md`
+**Sync มาตรฐานใน `docs/screens/*.md`:** `cd scripts/product-hub-screenshots && npm run sync-screen-docs`
+
+Rule: `.cursor/rules/product-hub.mdc` · คู่มือ: `docs/product-hub/README.md` · Screen Guide: `docs/screen-guide/README.md`
 
 ## 8. Tenant form fields (UI ↔ DB)
 
@@ -156,4 +201,4 @@ Rule: `.cursor/rules/product-hub.mdc` · คู่มือ: `docs/product-hub/R
 
 **Profile — อย่า:** เรียก `UserService.update(id, …)` จาก `/app/profile` สำหรับ role `user` (403) — ใช้ `UserService.updateMe()`.
 
-**Verify:** `npm run i18n:check` · smoke ตาม checklist D.5 (test send + เคลียร์ channel) · `docs/checklist-ก่อนลูกค้าเจ้าแรก-SaaS-PPE.md` § E.1
+**Verify:** `npm run i18n:check` · smoke ตาม checklist notifications (test send + เคลียร์ channel) · `docs/สถานะงานที่เหลือ.md` · `docs/ops-go-live-checklist.md`

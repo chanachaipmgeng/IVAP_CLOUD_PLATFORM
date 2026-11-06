@@ -8,6 +8,8 @@ services:
       dockerfile: Dockerfile.worker.cpu
     environment:
       WORKER_DEVICE: cpu
+      # No NVDEC on CPU image — avoid PyAV hwaccel probe on every stream open
+      ENABLE_HW_DECODE: "0"
     deploy:
       resources:
         reservations:
@@ -19,6 +21,7 @@ services:
       dockerfile: Dockerfile.worker.cpu
     environment:
       WORKER_DEVICE: cpu
+      ENABLE_HW_DECODE: "0"
     shm_size: "1gb"
     deploy:
       resources:

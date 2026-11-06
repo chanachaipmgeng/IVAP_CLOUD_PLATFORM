@@ -136,7 +136,13 @@ Form full width; test buttons wrap; settings rail collapse บนมือถื
 
 ## 12. Screenshots
 
-`settings-notifications.png`
+
+| ไฟล์ | Viewport | หมายเหตุ |
+|------|----------|----------|
+| `settings-notifications.png` | ~1184×814 (#main-content) | — |
+
+**มาตรฐานแคป:** ดู [README.md](./README.md#มาตรฐาน-screenshot) · `..\..\scripts\capture-product-hub-screenshots.ps1 -Light` (จาก repo root)
+
 
 ---
 
@@ -156,4 +162,4 @@ Form full width; test buttons wrap; settings rail collapse บนมือถื
 ## 14. Known gaps / backlog
 
 - Telegram/Discord ตั้งใน UI แล้ว — ทดสอบ `POST /settings/test-notification` หลัง save/เคลียร์
-- Production checklist: LINE token ลูกค้า — ดู [checklist-ก่อนลูกค้าเจ้าแรก-SaaS-PPE.md](../checklist-ก่อนลูกค้าเจ้าแรก-SaaS-PPE.md) § D.5
+- Production checklist: LINE token ลูกค้า — ดู [ops-go-live-checklist.md](../ops-go-live-checklist.md) · [สถานะงานที่เหลือ.md](../สถานะงานที่เหลือ.md)

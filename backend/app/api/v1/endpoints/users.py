@@ -1,19 +1,29 @@
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query, Request, UploadFile, Response
+from fastapi import APIRouter, Depends, Query, Request, Response, UploadFile
 from fastapi.responses import JSONResponse
 
-from app.core.dependencies import CurrentUser, DBSession, RedisClient, require_permission
-from app.core.exceptions import BadRequestException, ForbiddenException
+from app.core.dependencies import (
+    CurrentUser,
+    DBSession,
+    RedisClient,
+    require_permission,
+)
+from app.core.exceptions import ForbiddenException
 from app.core.limiter import limiter
 from app.models.user import User, UserRole
-from app.schemas.user_schema import UserCreate, UserListResponse, UserResponse, UserSelfUpdate, UserUpdate
+from app.schemas.user_schema import (
+    UserCreate,
+    UserListResponse,
+    UserResponse,
+    UserSelfUpdate,
+    UserUpdate,
+)
 from app.services import audit_service, user_service
 from app.services.user_service import FaceEnrollQueued
+from app.utils.upload_validation import validate_image_upload
 
 router = APIRouter(prefix="/users", tags=["Users"])
-
-ALLOWED_IMAGE_TYPES = {"image/jpeg", "image/png", "image/webp"}
 
 
 @router.post("", response_model=UserResponse, status_code=201)
@@ -62,6 +72,7 @@ async def list_users(
         resolved_company_id = current_user.company_id
     elif current_user.role == UserRole.SUPERADMIN and company_id is None:
         from app.core.exceptions import BadRequestException
+
         raise BadRequestException(detail="company_id is required for superadmin")
 
     users, total = await user_service.get_users_by_company(
@@ -101,10 +112,16 @@ async def update_my_profile(
     redis: RedisClient,
     current_user: CurrentUser,
 ) -> UserResponse:
+    update_payload = UserUpdate(full_name=data.full_name)
+    if data.employee_profile is not None:
+        update_payload = UserUpdate(
+            full_name=data.full_name,
+            employee_profile=data.employee_profile,
+        )
     user = await user_service.update_user(
         db,
         current_user.id,
-        UserUpdate(full_name=data.full_name),
+        update_payload,
         current_user,
         redis,
     )
@@ -116,7 +133,60 @@ async def update_my_profile(
         resource_type="user",
         resource_id=str(current_user.id),
         company_id=user.company_id,
-        detail={"full_name": data.full_name},
+        detail={
+            "full_name": data.full_name,
+            "employee_profile": (
+                data.employee_profile.model_dump(exclude_unset=True)
+                if data.employee_profile is not None
+                else None
+            ),
+        },
+    )
+    return await user_service.enrich_user_response(db, user)
+
+
+@router.post("/me/avatar", response_model=UserResponse)
+@limiter.limit("20/minute")
+async def upload_my_avatar(
+    request: Request,
+    response: Response,
+    file: UploadFile,
+    db: DBSession,
+    redis: RedisClient,
+    current_user: CurrentUser,
+) -> UserResponse:
+    image_data = await validate_image_upload(file)
+    user = await user_service.upload_user_avatar(
+        db,
+        current_user.id,
+        image_data,
+        file.filename or "avatar.jpg",
+        current_user,
+        redis,
+    )
+    await audit_service.record(
+        db,
+        request=request,
+        actor=current_user,
+        action="user.avatar_upload_self",
+        resource_type="user",
+        resource_id=str(current_user.id),
+        company_id=user.company_id,
+    )
+    return await user_service.enrich_user_response(db, user)
+
+
+@router.delete("/me/avatar", response_model=UserResponse)
+async def delete_my_avatar(
+    db: DBSession,
+    redis: RedisClient,
+    current_user: CurrentUser,
+) -> UserResponse:
+    user = await user_service.delete_user_avatar(
+        db,
+        current_user.id,
+        current_user,
+        redis,
     )
     return await user_service.enrich_user_response(db, user)
 
@@ -129,7 +199,10 @@ async def get_user(
 ):
     user = await user_service.get_user_by_id(db, user_id)
 
-    if current_user.role == UserRole.COMPANY_ADMIN and user.company_id != current_user.company_id:
+    if (
+        current_user.role == UserRole.COMPANY_ADMIN
+        and user.company_id != current_user.company_id
+    ):
         raise ForbiddenException(detail="Cannot view users from another company")
     if current_user.role == UserRole.USER and user.id != current_user.id:
         raise ForbiddenException(detail="Cannot view other users")
@@ -193,14 +266,7 @@ async def upload_face(
     redis: RedisClient,
     current_user: User = Depends(require_permission("users:write")),
 ):
-    if file.content_type not in ALLOWED_IMAGE_TYPES:
-        raise BadRequestException(
-            detail=f"Invalid file type '{file.content_type}'. Allowed: JPEG, PNG, WebP"
-        )
-
-    image_data = await file.read()
-    if len(image_data) > 10 * 1024 * 1024:
-        raise BadRequestException(detail="File size exceeds 10MB limit")
+    image_data = await validate_image_upload(file, max_bytes=10 * 1024 * 1024)
 
     result = await user_service.upload_face_embedding(
         db,
@@ -229,4 +295,47 @@ async def clear_face_embedding(
     current_user: User = Depends(require_permission("users:write")),
 ):
     user = await user_service.clear_face_embedding(db, user_id, current_user, redis)
+    return await user_service.enrich_user_response(db, user)
+
+
+@router.post("/{user_id}/avatar", response_model=UserResponse)
+@limiter.limit("20/minute")
+async def upload_user_avatar(
+    request: Request,
+    response: Response,
+    user_id: UUID,
+    file: UploadFile,
+    db: DBSession,
+    redis: RedisClient,
+    current_user: User = Depends(require_permission("users:write")),
+):
+    image_data = await validate_image_upload(file)
+    user = await user_service.upload_user_avatar(
+        db,
+        user_id,
+        image_data,
+        file.filename or "avatar.jpg",
+        current_user,
+        redis,
+    )
+    await audit_service.record(
+        db,
+        request=request,
+        actor=current_user,
+        action="user.avatar_upload",
+        resource_type="user",
+        resource_id=str(user_id),
+        company_id=user.company_id,
+    )
+    return await user_service.enrich_user_response(db, user)
+
+
+@router.delete("/{user_id}/avatar", response_model=UserResponse)
+async def delete_user_avatar(
+    user_id: UUID,
+    db: DBSession,
+    redis: RedisClient,
+    current_user: User = Depends(require_permission("users:write")),
+):
+    user = await user_service.delete_user_avatar(db, user_id, current_user, redis)
     return await user_service.enrich_user_response(db, user)

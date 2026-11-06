@@ -261,7 +261,7 @@ export function buildHourlyChartOptions(
   };
 }
 
-type DayTypeSeriesInput = {
+interface DayTypeSeriesInput {
   dailyData: EventsByDay[];
   typeData: EventsByType[];
   dayAndTypeData?: EventsByDayAndType[];

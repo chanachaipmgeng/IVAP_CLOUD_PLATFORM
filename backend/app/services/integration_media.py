@@ -29,7 +29,12 @@ class MediaAttachment:
 
 
 def s3_media_enabled() -> bool:
-    if os.environ.get("ENABLE_INTEGRATION_S3_MEDIA", "0") not in ("1", "true", "yes", "on"):
+    if os.environ.get("ENABLE_INTEGRATION_S3_MEDIA", "0") not in (
+        "1",
+        "true",
+        "yes",
+        "on",
+    ):
         return False
     return bool(os.environ.get("INTEGRATION_S3_BUCKET", "").strip())
 
@@ -50,7 +55,9 @@ def validate_media_delivery_for_transport(
     tt = (transport_type or "http_webhook").strip().lower()
     mode = normalize_media_delivery_mode(media_delivery_mode)
     if mode == "http_multipart" and tt != "http_webhook":
-        raise ValueError("http_multipart media delivery requires http_webhook transport")
+        raise ValueError(
+            "http_multipart media delivery requires http_webhook transport"
+        )
     if mode == "s3_presigned" and not s3_media_enabled():
         raise ValueError(
             "s3_presigned media delivery requires ENABLE_INTEGRATION_S3_MEDIA=1 and INTEGRATION_S3_BUCKET"
@@ -116,7 +123,11 @@ def _replace_string_values(obj: Any, replacements: dict[str, str]) -> Any:
 
 
 def _s3_object_key(event: Event, attachment: MediaAttachment) -> str:
-    prefix = os.environ.get("INTEGRATION_S3_KEY_PREFIX", "ivap/integrations").strip().strip("/")
+    prefix = (
+        os.environ.get("INTEGRATION_S3_KEY_PREFIX", "ivap/integrations")
+        .strip()
+        .strip("/")
+    )
     company_id = str(getattr(event, "company_id", "unknown"))
     event_id = str(getattr(event, "id", "unknown"))
     safe_name = _S3_KEY_SAFE.sub("_", attachment.filename) or attachment.field_name
@@ -146,7 +157,9 @@ def _upload_and_presign_sync(local_path: str, object_key: str) -> str:
     endpoint = os.environ.get("INTEGRATION_S3_ENDPOINT", "").strip()
     if endpoint:
         client_kwargs["endpoint_url"] = endpoint
-    region = os.environ.get("AWS_REGION", os.environ.get("AWS_DEFAULT_REGION", "us-east-1"))
+    region = os.environ.get(
+        "AWS_REGION", os.environ.get("AWS_DEFAULT_REGION", "us-east-1")
+    )
     client = boto3.client("s3", region_name=region, **client_kwargs)
 
     extra_args: dict[str, str] = {}
@@ -179,7 +192,9 @@ async def apply_s3_presigned_media(
     public_urls = _public_media_urls(event)
     replacements: dict[str, str] = {}
     for attachment in attachments:
-        presigned = await upload_presigned_url(attachment.file_path, _s3_object_key(event, attachment))
+        presigned = await upload_presigned_url(
+            attachment.file_path, _s3_object_key(event, attachment)
+        )
         public = public_urls.get(attachment.field_name)
         if public:
             replacements[public] = presigned
@@ -198,7 +213,9 @@ async def prepare_outbound_media(
     outbound: dict,
 ) -> tuple[dict, list[MediaAttachment]]:
     """Return payload ready for transport plus optional multipart file attachments."""
-    mode = normalize_media_delivery_mode(getattr(endpoint, "media_delivery_mode", "url"))
+    mode = normalize_media_delivery_mode(
+        getattr(endpoint, "media_delivery_mode", "url")
+    )
     attachments = collect_media_attachments(event)
     if mode == "url":
         return outbound, []

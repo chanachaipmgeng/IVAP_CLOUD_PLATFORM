@@ -8,17 +8,19 @@ from app.core.exceptions import BadRequestException
 
 MAX_CASCADE_MODELS = 10
 
-_LEGACY_ALLOWED_MODEL_TYPES = frozenset({
-    "yolov8",
-    "yolo",
-    "object_detection",
-    "yolov8_pose",
-    "yolov8_seg",
-    "insightface",
-    "face_recognition",
-    "face",
-    "custom_logic",
-})
+_LEGACY_ALLOWED_MODEL_TYPES = frozenset(
+    {
+        "yolov8",
+        "yolo",
+        "object_detection",
+        "yolov8_pose",
+        "yolov8_seg",
+        "insightface",
+        "face_recognition",
+        "face",
+        "custom_logic",
+    }
+)
 
 
 def get_supported_model_types() -> frozenset[str]:
@@ -32,6 +34,7 @@ def get_supported_model_types() -> frozenset[str]:
     """
     try:
         from worker.adapters import supported_model_types  # type: ignore[import]
+
         types = set(supported_model_types())
         if types:
             return frozenset(types | _LEGACY_ALLOWED_MODEL_TYPES)
@@ -84,7 +87,9 @@ def _validate_notify_config(ai_config: dict[str, Any]) -> None:
         raise BadRequestException(detail="ai_config.notify must be an object")
     en = n.get("enabled")
     if en is not None and not isinstance(en, bool):
-        raise BadRequestException(detail="ai_config.notify.enabled must be a boolean if set")
+        raise BadRequestException(
+            detail="ai_config.notify.enabled must be a boolean if set"
+        )
     et = n.get("for_event_types")
     if et is not None:
         if not isinstance(et, list):
@@ -205,7 +210,9 @@ def _validate_roi_config(ai_config: dict[str, Any]) -> None:
             )
         for i, p in enumerate(poly):
             if not isinstance(p, dict):
-                raise BadRequestException(detail=f"ai_config.roi_polygon[{i}] must be an object")
+                raise BadRequestException(
+                    detail=f"ai_config.roi_polygon[{i}] must be an object"
+                )
             for k in ("x", "y"):
                 if k not in p:
                     raise BadRequestException(
@@ -238,7 +245,12 @@ def _validate_roi_config(ai_config: dict[str, Any]) -> None:
                 raise BadRequestException(
                     detail=f"ai_config.roi_rect.{k} must be between 0 and 1",
                 )
-        x, y, w, h = (float(rect["x"]), float(rect["y"]), float(rect["w"]), float(rect["h"]))
+        x, y, w, h = (
+            float(rect["x"]),
+            float(rect["y"]),
+            float(rect["w"]),
+            float(rect["h"]),
+        )
         if x + w > 1.0 + 1e-9 or y + h > 1.0 + 1e-9:
             raise BadRequestException(
                 detail="ai_config.roi_rect x+w and y+h must not exceed 1",
@@ -262,17 +274,23 @@ def _validate_schedule_config(ai_config: dict[str, Any]) -> None:
 
     days_list = schedule["days"]
     if not isinstance(days_list, list):
-        raise BadRequestException(detail="ai_config.schedule.days must be a list of strings")
+        raise BadRequestException(
+            detail="ai_config.schedule.days must be a list of strings"
+        )
 
     allowed_days = {"Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"}
     for day in days_list:
         if day not in allowed_days:
-            raise BadRequestException(detail=f"Invalid day in ai_config.schedule.days: {day}")
+            raise BadRequestException(
+                detail=f"Invalid day in ai_config.schedule.days: {day}"
+            )
 
     for k in ("time_start", "time_end"):
         t_val = schedule[k]
         if not isinstance(t_val, str) or len(t_val) != 5 or ":" not in t_val:
-            raise BadRequestException(detail=f"ai_config.schedule.{k} must be HH:MM format")
+            raise BadRequestException(
+                detail=f"ai_config.schedule.{k} must be HH:MM format"
+            )
 
 
 def _validate_event_label_filter(ai_config: dict[str, Any]) -> None:
@@ -333,7 +351,9 @@ def _validate_clip_recording(ai_config: dict[str, Any]) -> None:
         try:
             n = float(v)
         except (TypeError, ValueError):
-            raise BadRequestException(detail=f"ai_config.{key} must be a number") from None
+            raise BadRequestException(
+                detail=f"ai_config.{key} must be a number"
+            ) from None
         if n < lo or n > hi:
             raise BadRequestException(
                 detail=f"ai_config.{key} must be between {lo} and {hi}",
@@ -344,7 +364,9 @@ def _validate_clip_recording(ai_config: dict[str, Any]) -> None:
     try:
         f = int(fps)
     except (TypeError, ValueError):
-        raise BadRequestException(detail="ai_config.clip_fps must be an integer") from None
+        raise BadRequestException(
+            detail="ai_config.clip_fps must be an integer"
+        ) from None
     if f < 1 or f > 30:
         raise BadRequestException(detail="ai_config.clip_fps must be between 1 and 30")
 
@@ -364,7 +386,9 @@ def _validate_stream_jpeg_quality(ai_config: dict[str, Any]) -> None:
     try:
         q = int(v)
     except (TypeError, ValueError):
-        raise BadRequestException(detail="ai_config.stream_jpeg_quality must be an integer") from None
+        raise BadRequestException(
+            detail="ai_config.stream_jpeg_quality must be an integer"
+        ) from None
     if q < 50 or q > 95:
         raise BadRequestException(
             detail="ai_config.stream_jpeg_quality must be between 50 and 95",
@@ -376,12 +400,16 @@ def _validate_motion_skip(ai_config: dict[str, Any]) -> None:
     if v is None:
         return
     if not isinstance(v, bool):
-        raise BadRequestException(detail="ai_config.motion_skip_inference must be a boolean")
+        raise BadRequestException(
+            detail="ai_config.motion_skip_inference must be a boolean"
+        )
     thr = ai_config.get("motion_skip_threshold", 4.0)
     try:
         t = float(thr)
     except (TypeError, ValueError):
-        raise BadRequestException(detail="ai_config.motion_skip_threshold must be a number") from None
+        raise BadRequestException(
+            detail="ai_config.motion_skip_threshold must be a number"
+        ) from None
     if t < 0 or t > 255:
         raise BadRequestException(
             detail="ai_config.motion_skip_threshold must be between 0 and 255",
@@ -524,7 +552,11 @@ def validate_pipeline_ai_config(ai_config: dict[str, Any] | None) -> None:
                         detail=f"ai_config.models[{i}].crop_target_labels[{j}] must be a non-empty string",
                     )
         csa = raw.get("crop_source_algorithm_code")
-        if csa is not None and csa != "" and (not isinstance(csa, str) or not csa.strip()):
+        if (
+            csa is not None
+            and csa != ""
+            and (not isinstance(csa, str) or not csa.strip())
+        ):
             raise BadRequestException(
                 detail=f"ai_config.models[{i}].crop_source_algorithm_code must be a non-empty string or omitted",
             )

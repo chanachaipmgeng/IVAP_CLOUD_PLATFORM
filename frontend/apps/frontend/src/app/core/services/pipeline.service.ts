@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { HttpParams } from '@angular/common/http';
+import { HttpContext, HttpParams } from '@angular/common/http';
 import { Observable, of } from 'rxjs';
 import { map } from 'rxjs/operators';
 
@@ -11,8 +11,20 @@ import {
   PipelineResponse,
   PipelineUpdate,
 } from '../models';
+import { BYPASS_CACHE } from '../interceptors/cache.interceptor';
 import { buildCompanyParams } from '../utils/http-params';
 import { BaseCrudService } from './base-crud.service';
+
+/** Platform pipeline preset summary (GET /pipelines/presets). */
+export interface PipelinePreset {
+  preset_code: string;
+  name: string;
+  description?: string;
+  /** False when required catalog models are not provisioned yet (e.g. Plus). */
+  catalog_ready?: boolean;
+  models_required?: { catalog_key: string; cascade_role?: string }[];
+  [key: string]: unknown;
+}
 
 @Injectable({ providedIn: 'root' })
 export class PipelineService extends BaseCrudService<PipelineResponse, PipelineCreate, PipelineUpdate> {
@@ -22,8 +34,8 @@ export class PipelineService extends BaseCrudService<PipelineResponse, PipelineC
     return this.listPaged({ companyId }).pipe(map((r) => r.items));
   }
 
-  getPresets(): Observable<any[]> {
-    return this.http.get<any[]>(`${this.baseUrl}${this.endpoint}/presets`);
+  getPresets(): Observable<PipelinePreset[]> {
+    return this.http.get<PipelinePreset[]>(`${this.baseUrl}${this.endpoint}/presets`);
   }
 
   createFromPreset(data: { preset_code: string; camera_id: string; name?: string }, companyId?: string): Observable<PipelineResponse> {
@@ -68,7 +80,11 @@ export class PipelineService extends BaseCrudService<PipelineResponse, PipelineC
 
   getHealth(id: string, companyId?: string): Observable<PipelineHealthResponse> {
     const params = buildCompanyParams(companyId);
-    return this.http.get<PipelineHealthResponse>(`${this.baseUrl}${this.endpoint}/${id}/health`, { params });
+    // Must never be cached — UI polls every 3s while waiting for worker ready.
+    return this.http.get<PipelineHealthResponse>(`${this.baseUrl}${this.endpoint}/${id}/health`, {
+      params,
+      context: new HttpContext().set(BYPASS_CACHE, true),
+    });
   }
 
   /** Batch health check — fetches health for multiple pipeline IDs in one request (N+1 → 1). */
@@ -76,7 +92,10 @@ export class PipelineService extends BaseCrudService<PipelineResponse, PipelineC
     if (!ids.length) return of([]);
     let params = new HttpParams().set('ids', ids.join(','));
     if (companyId) params = params.set('company_id', companyId);
-    return this.http.get<PipelineHealthResponse[]>(`${this.baseUrl}${this.endpoint}/health/batch`, { params });
+    return this.http.get<PipelineHealthResponse[]>(`${this.baseUrl}${this.endpoint}/health/batch`, {
+      params,
+      context: new HttpContext().set(BYPASS_CACHE, true),
+    });
   }
 
   override update(id: string, data: PipelineUpdate, companyId?: string): Observable<PipelineResponse> {

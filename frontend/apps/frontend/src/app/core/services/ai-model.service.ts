@@ -47,6 +47,7 @@ export class AIModelService {
       model_type: data.model_type,
       file_path: data.file_path,
       version: data.version,
+      algorithm_code: data.algorithm_code,
       config: data.config,
     };
     if (data.company_id != null && data.company_id !== '') {

@@ -29,22 +29,34 @@ async def test_list_pipelines_empty(client: AsyncClient, company_admin_user: Use
 
 
 @pytest.mark.asyncio
-async def test_create_pipeline_missing_camera(client: AsyncClient, superadmin_user: User):
+async def test_create_pipeline_missing_camera(
+    client: AsyncClient, superadmin_user: User
+):
     headers = get_auth_headers(superadmin_user)
-    response = await client.post("/api/v1/pipelines", headers=headers, json={
-        "camera_id": "00000000-0000-0000-0000-000000000000",
-        "model_id": "00000000-0000-0000-0000-000000000000",
-    })
+    response = await client.post(
+        "/api/v1/pipelines",
+        headers=headers,
+        json={
+            "camera_id": "00000000-0000-0000-0000-000000000000",
+            "model_id": "00000000-0000-0000-0000-000000000000",
+        },
+    )
     assert response.status_code == 404
 
 
 @pytest.mark.asyncio
-async def test_normal_user_cannot_create_pipeline(client: AsyncClient, normal_user: User):
+async def test_normal_user_cannot_create_pipeline(
+    client: AsyncClient, normal_user: User
+):
     headers = get_auth_headers(normal_user)
-    response = await client.post("/api/v1/pipelines", headers=headers, json={
-        "camera_id": "00000000-0000-0000-0000-000000000000",
-        "model_id": "00000000-0000-0000-0000-000000000000",
-    })
+    response = await client.post(
+        "/api/v1/pipelines",
+        headers=headers,
+        json={
+            "camera_id": "00000000-0000-0000-0000-000000000000",
+            "model_id": "00000000-0000-0000-0000-000000000000",
+        },
+    )
     assert response.status_code == 403
 
 
@@ -182,8 +194,8 @@ async def test_start_pipeline_injects_company_face_threshold(
     pub = conf._fake_redis._data.get(f"_pub:{EVENT_CHANNEL}", [])
     assert pub, "start pipeline should publish WS control message on events channel"
     evt = json.loads(pub[-1] if isinstance(pub[-1], str) else pub[-1].decode())
-    assert evt["event_type"] == "PIPELINE_STARTED"
-    assert evt["status"] == "running"
+    assert evt["event_type"] == "PIPELINE_STARTING"
+    assert evt["status"] == "starting"
     assert evt["company_id"] == str(test_company.id)
     assert evt["pipeline_id"] == str(pipe.id)
 
@@ -235,7 +247,7 @@ async def test_start_pipeline_allowed_when_status_error(
     headers = get_auth_headers(company_admin_user)
     response = await client.post(f"/api/v1/pipelines/{pipe.id}/start", headers=headers)
     assert response.status_code == 200
-    assert response.json()["status"] == "running"
+    assert response.json()["status"] == "starting"
 
 
 @pytest.mark.asyncio
@@ -496,7 +508,9 @@ async def test_list_pipelines_status_filter_and_sort(
         "total": 3,
     }
 
-    r_run_summary = await client.get("/api/v1/pipelines?status=running", headers=headers)
+    r_run_summary = await client.get(
+        "/api/v1/pipelines?status=running", headers=headers
+    )
     assert r_run_summary.json()["summary"]["total"] == 3
     assert r_run_summary.json()["total"] == 1
 

@@ -24,9 +24,7 @@ async def test_create_api_key(client: AsyncClient, company_admin_user: User):
 @pytest.mark.asyncio
 async def test_list_api_keys(client: AsyncClient, company_admin_user: User):
     headers = get_auth_headers(company_admin_user)
-    await client.post(
-        "/api/v1/api-keys", headers=headers, json={"name": "Key 1"}
-    )
+    await client.post("/api/v1/api-keys", headers=headers, json={"name": "Key 1"})
     response = await client.get("/api/v1/api-keys", headers=headers)
     assert response.status_code == 200
     data = response.json()
@@ -66,7 +64,9 @@ async def test_create_api_key_forbidden_for_normal_user(
 
 
 @pytest.mark.asyncio
-async def test_create_api_key_with_scopes(client: AsyncClient, company_admin_user: User):
+async def test_create_api_key_with_scopes(
+    client: AsyncClient, company_admin_user: User
+):
     headers = get_auth_headers(company_admin_user)
     response = await client.post(
         "/api/v1/api-keys",

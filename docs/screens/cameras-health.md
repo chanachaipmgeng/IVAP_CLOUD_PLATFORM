@@ -106,7 +106,13 @@ KPI 1→3 cols; table horizontal scroll บนมือถือ
 
 ## 12. Screenshots
 
-`cameras-health.png` — 1440×900
+
+| ไฟล์ | Viewport | หมายเหตุ |
+|------|----------|----------|
+| `cameras-health.png` | ~1184×814 (#main-content) | health cards + ping status |
+
+**มาตรฐานแคป:** ดู [README.md](./README.md#มาตรฐาน-screenshot) · `..\..\scripts\capture-product-hub-screenshots.ps1 -Light` (จาก repo root)
+
 
 ---
 

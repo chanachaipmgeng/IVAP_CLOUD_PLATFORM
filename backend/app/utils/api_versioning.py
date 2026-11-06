@@ -5,7 +5,6 @@ headers, and schedule sunset dates.
 
 from datetime import datetime
 from enum import Enum
-from typing import Dict, Optional
 
 
 class VersionStatus(str, Enum):
@@ -15,7 +14,7 @@ class VersionStatus(str, Enum):
     SUNSET = "sunset"
 
 
-API_VERSIONS: Dict[str, Dict] = {
+API_VERSIONS: dict[str, dict] = {
     "v1": {
         "status": VersionStatus.CURRENT,
         "released_at": "2025-01-01",
@@ -30,7 +29,7 @@ DEPRECATION_HEADER = "X-API-Deprecation"
 SUNSET_HEADER = "X-API-Sunset"
 
 
-def get_version_from_path(path: str) -> Optional[str]:
+def get_version_from_path(path: str) -> str | None:
     parts = path.strip("/").split("/")
     if len(parts) >= 2 and parts[0] == "api":
         v = parts[1]
@@ -44,11 +43,11 @@ def is_deprecated(version: str) -> bool:
     return bool(info and info["status"] == VersionStatus.DEPRECATED)
 
 
-def get_deprecation_headers(version: str) -> Dict[str, str]:
+def get_deprecation_headers(version: str) -> dict[str, str]:
     info = API_VERSIONS.get(version)
     if not info:
         return {}
-    headers: Dict[str, str] = {VERSION_HEADER: version}
+    headers: dict[str, str] = {VERSION_HEADER: version}
     if info["status"] == VersionStatus.DEPRECATED:
         headers[DEPRECATION_HEADER] = "true"
         if info.get("deprecated_at"):
@@ -58,7 +57,7 @@ def get_deprecation_headers(version: str) -> Dict[str, str]:
     return headers
 
 
-def deprecate_version(version: str, date: Optional[str] = None) -> None:
+def deprecate_version(version: str, date: str | None = None) -> None:
     if version not in API_VERSIONS:
         return
     API_VERSIONS[version]["status"] = VersionStatus.DEPRECATED

@@ -434,11 +434,11 @@
           พร้อมช่องแสดง snapshot จากการใช้งานจริง
         </p>
         <div class="meta-row">
-          <span>อัปเดต: มิ.ย. 2569</span>
+          <span>อัปเดต: ส.ค. 2569 · ~50 หน้าจอ</span>
           <a href="../../README.md" target="_blank" rel="noopener">README (EN)</a>
           <a href="../สถาปัตยกรรมระบบ.md" target="_blank" rel="noopener">สถาปัตยกรรม.md</a>
           <a href="../อ้างอิง-หน้า-Frontend-และโครงสร้าง.md" target="_blank" rel="noopener">Routes ฉบับเต็ม</a>
-          <a href="../../gap_analysis.md" target="_blank" rel="noopener">gap_analysis</a>
+          <a href="../สถานะงานที่เหลือ.md" target="_blank" rel="noopener">งานที่เหลือ</a>
         </div>
       </header>
 
@@ -665,9 +665,9 @@ flowchart TB
 
     const SCREENS = [
       { id: "landing", title: "Landing", route: "/", role: "public", group: "public",
-        desc: "Marketing — hero, features, how-it-works, CTA login/register",
-        purpose: "หน้าแรกสาธารณะ — แนะนำ IVAP Vision และนำผู้ใช้ไป login หรือขอสิทธิ์",
-        usage: ["ดูฟีเจอร์หลัก 6 ด้าน (Live, Face, Dashboard, Analytics, AI Studio, Models)", "scroll How it works 5 ขั้น", "คลิกเข้าสู่ระบบ → /login หรือขอสิทธิ์ → /register"] },
+        desc: "Marketing — hero, Command Center Map|Wall, gallery screenshots, AI Studio, CTA login/register",
+        purpose: "หน้าแรกสาธารณะ — แนะนำ IVAP Vision (ฟีเจอร์ปัจจุบัน) และนำผู้ใช้ไป login หรือขอสิทธิ์",
+        usage: ["แท็บฟีเจอร์: Command Center Map|Wall, Pipelines/PPE preset, AI Studio+drift, MFA, Integration/S3", "Product tour gallery จากแคปจอจริง", "Platform mega-menu (Map/Wall/Playback)", "คลิกเข้าสู่ระบบ → /login หรือขอสิทธิ์ → /register"] },
       { id: "login", title: "เข้าสู่ระบบ", route: "/login", role: "public", group: "public",
         desc: "Email/password, remember me, SSO (ถ้าเปิด), TH/EN",
         purpose: "จุดยืนยันตัวตน — tenant ไป dashboard, superadmin ไป companies",
@@ -696,22 +696,22 @@ flowchart TB
         desc: "การ์ด/ตาราง, bulk handle, face mode, thumbnail",
         purpose: "คลังเหตุการณ์ย้อนหลัง — ตรวจสอบ จัดการสถานะ และสืบค้นหลักฐานภาพ",
         usage: ["กรองตาม pipeline, สถานะ, กล้อง, คำค้นหา และโหมด Face", "สลับมุมมองการ์ด/ตาราง พร้อม thumbnail", "Bulk handle / dismiss / delete และเปิดรายละเอียด snapshot"] },
-      { id: "live-overview", title: "Live — ศูนย์ดูสด", route: "/app/live/overview", role: "tenant", group: "ops",
-        desc: "Hub overview, pipelines สรุป",
-        purpose: "จุดรวมการดูสด — เข้าถึง pipeline ที่รันอยู่ วอลล์ และ playback อย่างรวดเร็ว",
-        usage: ["ดูภาพรวม pipeline / เหตุการณ์ล่าสุด", "ทางลัดไป Video Wall หรือสตรีม pipeline เดียว", "ใช้เป็นเมนูหลักกลุ่ม Live monitor"] },
-      { id: "live-wall", title: "Video Wall", route: "/app/live/wall", role: "tenant", group: "ops",
-        desc: "Layout 1×1 / 2×2 / 3×3, WS ต่อช่อง",
+      { id: "command-center", title: "Command Center", route: "/app/command-center/map", role: "tenant", group: "ops",
+        desc: "ฮับ Map | Wall — แผนที่/แผนผัง + incident response; วอลล์หลายกล้องเป็น workspace ในเพจเดียวกัน",
+        purpose: "ศูนย์บัญชาการ: เฝ้าระวังบนแผนที่และสลับไปวอลล์หลายกล้องโดยไม่กระจายเมนู",
+        usage: ["แท็บ Map / Wall ใน header", "Map: geo + แผนผังอาคาร, alerts, thumbs สด (สูงสุด 4 players), Handle/Dismiss + Playback deep link", "Wall: layout 1×1–3×3 (VideoWallComponent)", "/app/live/wall redirect มาที่ /app/command-center/wall"] },
+      { id: "live-wall", title: "Video Wall", route: "/app/command-center/wall", role: "tenant", group: "ops",
+        desc: "Workspace ของ Command Center — layout 1×1 / 2×2 / 3×3, WS ต่อช่อง",
         purpose: "มอนิเตอร์หลายช่องพร้อมกันแบบ NOC — ดูหลาย pipeline ในจอเดียว",
-        usage: ["เลือก layout 1×1, 2×2 หรือ 3×3", "กำหนด pipeline ต่อช่อง — สตรีมผ่าน WebSocket", "แจ้งเตือน/เสียงจัดการในเพจ (ไม่ซ้ำกับ layout หลัก)"] },
+        usage: ["เปิดจากแท็บ Wall ใน Command Center (หรือ Live rail)", "เลือก layout และ pipeline ต่อช่อง", "legacy /app/live/wall → redirect"] },
       { id: "playback", title: "Playback", route: "/app/live/playback", role: "tenant", group: "ops",
-        desc: "Enterprise recordings, scrubber, ลิงก์ events",
+        desc: "Enterprise recordings, scrubber, ลิงก์ events; deep link จาก Command Center incident",
         purpose: "ดูวิดีโอบันทึกย้อนหลัง (Enterprise Recording) และเชื่อมโยงกับเหตุการณ์",
-        usage: ["เลือกกล้องและช่วงเวลา — รายการจากตาราง video_recordings", "เล่นคลิป, seek, scrubber heatmap", "ลิงก์ไป /app/events ตามช่วงเวลาและกล้อง"] },
+        usage: ["เลือกกล้องและช่วงเวลา — รายการจากตาราง video_recordings", "รองรับ ?camera_id=&start_date= จากแผง incident", "เล่นคลิป, seek, scrubber heatmap"] },
       { id: "live-stream", title: "Live Stream (Pipeline)", route: "/app/live/:pipelineId", role: "tenant", group: "ops",
         desc: "WS canvas + bbox overlay + browser ingest",
         purpose: "ดูสตรีมสดของ pipeline เดียว พร้อมกรอบ AI และ metadata แบบเรียลไทม์",
-        usage: ["เปิดจาก Pipelines หรือ Live overview ขณะ pipeline running", "ดู bbox overlay บน canvas (WS JPEG + metadata)", "กล้อง browser: ส่งภาพผ่าน ingest strip; เต็มจอได้"] },
+        usage: ["เปิดจาก Pipelines หรือ Command Center ขณะ pipeline running", "ดู bbox overlay บน canvas (WS JPEG + metadata)", "กล้อง browser: ส่งภาพผ่าน ingest strip; เต็มจอได้"] },
       { id: "face-monitor", title: "Face Monitor", route: "/app/face-monitor", role: "tenant", group: "ops",
         desc: "สตรีม + log face_recognition",
         purpose: "มอนิเตอร์เฉพาะเหตุการณ์ใบหน้า — สตรีม + บันทึก face_recognition",

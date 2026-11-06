@@ -94,7 +94,11 @@ max-width lg centered — เหมาะมือถือ/tablet ทดสอ�
 
 ## 12. Screenshots
 
+
 Optional — transient UI; ใช้ placeholder หรือแคปด้วยมือ
+
+**มาตรฐานแคป:** ดู [README.md](./README.md#มาตรฐาน-screenshot) · `..\..\scripts\capture-product-hub-screenshots.ps1 -Light` (จาก repo root)
+
 
 ---
 

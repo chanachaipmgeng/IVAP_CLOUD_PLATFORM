@@ -18,7 +18,6 @@ from sqlalchemy import text
 
 from app.db.session import AsyncSessionLocal
 
-
 logger = logging.getLogger(__name__)
 
 REFRESH_INTERVAL_SECONDS = int(
@@ -31,14 +30,20 @@ async def _refresh_once() -> None:
         conn = await db.connection()
         if conn.dialect.name != "postgresql":
             return
-        exists = (await db.execute(text(
-            "SELECT 1 FROM pg_matviews WHERE matviewname = 'events_heatmap_daily'"
-        ))).scalar()
+        exists = (
+            await db.execute(
+                text(
+                    "SELECT 1 FROM pg_matviews WHERE matviewname = 'events_heatmap_daily'"
+                )
+            )
+        ).scalar()
         if exists is None:
             logger.debug("events_heatmap_daily not present — skip refresh")
             return
         try:
-            await db.execute(text("REFRESH MATERIALIZED VIEW CONCURRENTLY events_heatmap_daily"))
+            await db.execute(
+                text("REFRESH MATERIALIZED VIEW CONCURRENTLY events_heatmap_daily")
+            )
             await db.commit()
             logger.debug("events_heatmap_daily refreshed (CONCURRENTLY)")
         except Exception:
@@ -55,7 +60,8 @@ async def _refresh_once() -> None:
 
 async def _refresh_loop() -> None:
     logger.info(
-        "events_heatmap_daily refresher started (interval=%ds)", REFRESH_INTERVAL_SECONDS
+        "events_heatmap_daily refresher started (interval=%ds)",
+        REFRESH_INTERVAL_SECONDS,
     )
     while True:
         try:
@@ -74,8 +80,10 @@ async def _refresh_loop() -> None:
 
 async def start_heatmap_mv_refresh() -> asyncio.Task:
     if os.environ.get("ENABLE_HEATMAP_MV_REFRESH", "1") == "0":
+
         async def _noop() -> None:
-            while True:
-                await asyncio.sleep(3600)
+            # Park forever (cancellable) so the supervisor's task set stays stable.
+            await asyncio.Event().wait()
+
         return asyncio.create_task(_noop(), name="heatmap-mv-refresh-disabled")
     return asyncio.create_task(_refresh_loop(), name="heatmap-mv-refresh")

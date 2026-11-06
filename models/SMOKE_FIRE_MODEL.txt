@@ -1,0 +1,23 @@
+วางไฟล์โมเดล YOLO (Ultralytics .pt) สำหรับควัน/ไฟที่นี่:
+
+  smoke_detection.pt
+
+path ในแอป: models/smoke_detection.pt (สอดคล้องกับ docker-compose ที่ mount โฟลเดอร์นี้ไปที่ /app/models)
+
+--- ใช้ .pt ที่เทรนแล้วจากที่อื่นได้ไหม ---
+ได้ ถ้าเป็นโมเดล YOLOv8/YOLOv5 ของ Ultralytics (โหลดด้วย ultralytics.YOLO ได้) ให้คัดลอกมาตั้งชื่อ smoke_detection.pt ไว้ตาม path ด้านบน
+ไม่แนะนำเอา yolov8n.pt ดิบๆ (COCO) มาใช้ — มันไม่มีคลาส smoke/fire ต้อง fine-tune หรือใช้น้ำหนักที่เทรนเรื่องไฟ/ควันโดยเฉพาะ
+
+ชื่อคลาสในโมเดลควรเป็น smoke / fire (หรือ alias ที่โค้ดแมปได้ เช่น flame -> fire) ดูที่ IVAP_SERVICE/src/services/ai_models_service.py ฟังก์ชัน _canonical_smoke_fire_class
+ถ้าชื่อคลาสต่างไป ให้เพิ่ม alias ใน mapping นั้น หรือแก้ names ตอนเทรนให้ตรง
+
+--- ดาวน์โหลด dataset อัตโนมัติ ---
+ดูขั้นตอนใน dataset/smoke_fire/README.txt (Roboflow หรือ Kaggle)
+คำสั่งย่อ: python scripts/download_smoke_fire_dataset.py roboflow | kaggle
+
+--- เทรนเอง ---
+1) เตรียมรูป+ป้ายกำกับ YOLO ตาม dataset/smoke_fire/README.txt หรือใช้สคริปต์ดาวน์โหลดด้านบน
+2) จากโฟลเดอร์ IVAP_SERVICE:
+   python scripts/train_smoke_fire_model.py --epochs 50
+   (มี GPU จะใช้ cuda อัตโนมัติ; บังคับ CPU: --device cpu)
+3) ตรวจโมเดล: python scripts/verify_smoke_fire_model.py

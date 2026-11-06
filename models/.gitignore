@@ -2,3 +2,7 @@
 *.pt
 *.onnx
 *.engine
+*.dlc
+*.tflite
+*.zip
+*.db

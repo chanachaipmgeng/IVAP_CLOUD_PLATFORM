@@ -2,10 +2,12 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, File, Query, UploadFile
 
-from app.core.dependencies import CurrentUser, DBSession, require_permission, resolve_tenant_company_id as _resolve
+from app.core.dependencies import CurrentUser, DBSession, require_permission
+from app.core.dependencies import resolve_tenant_company_id as _resolve
 from app.models.user import User
 from app.schemas.vision_schema import LocationCreate, LocationResponse, LocationUpdate
 from app.services import location_service
+from app.utils.upload_validation import validate_image_upload
 
 router = APIRouter(prefix="/locations", tags=["Locations"])
 
@@ -50,7 +52,7 @@ async def upload_location_floor_plan(
 ):
     """Upload a floor-plan image for E-Map (stored under ``/floor-plans``)."""
     resolved = _resolve(current_user, company_id)
-    content = await file.read()
+    content = await validate_image_upload(file)
     return await location_service.upload_floor_plan(
         db, location_id, resolved, content, file.filename or "plan.jpg"
     )

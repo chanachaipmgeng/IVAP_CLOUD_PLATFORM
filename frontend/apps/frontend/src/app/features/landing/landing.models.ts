@@ -54,13 +54,13 @@ export const LANDING_FEATURES: LandingFeature[] = [
     imageUrl: '/assets/landing/events.png',
   },
   {
-    id: 'live',
-    icon: 'smart_display',
+    id: 'command-center',
+    icon: 'map',
     color: 'cyan',
     titleKey: 'LANDING.FEATURE_LIVE_TITLE',
     subKey: 'LANDING.FEATURE_LIVE_SUB',
     mockLabelKey: 'LANDING.MOCK_LIVE',
-    imageUrl: '/assets/landing/live-wall.png',
+    imageUrl: '/assets/landing/command-center.png',
   },
   {
     id: 'studio',
@@ -207,11 +207,11 @@ export interface LandingNavGroup {
  */
 export const LANDING_NAV_GROUPS: LandingNavGroup[] = [
   {
-    icon: 'monitor_heart',
+    icon: 'hub',
     color: 'cyan',
     titleKey: 'LANDING.MENU_LIVE_TITLE',
     items: [
-      { icon: 'smart_display', labelKey: 'LANDING.MENU_LIVE_OVERVIEW', descKey: 'LANDING.MENU_LIVE_OVERVIEW_DESC' },
+      { icon: 'map', labelKey: 'LANDING.MENU_LIVE_OVERVIEW', descKey: 'LANDING.MENU_LIVE_OVERVIEW_DESC' },
       { icon: 'grid_view', labelKey: 'LANDING.MENU_LIVE_WALL', descKey: 'LANDING.MENU_LIVE_WALL_DESC' },
       { icon: 'history', labelKey: 'LANDING.MENU_LIVE_PLAYBACK', descKey: 'LANDING.MENU_LIVE_PLAYBACK_DESC' },
       { icon: 'face', labelKey: 'LANDING.MENU_FACE', descKey: 'LANDING.MENU_FACE_DESC' },
@@ -235,7 +235,7 @@ export const LANDING_NAV_GROUPS: LandingNavGroup[] = [
       { icon: 'science', labelKey: 'LANDING.MENU_PLAYGROUND', descKey: 'LANDING.MENU_PLAYGROUND_DESC' },
       { icon: 'dataset', labelKey: 'LANDING.MENU_DATASETS', descKey: 'LANDING.MENU_DATASETS_DESC' },
       { icon: 'fitness_center', labelKey: 'LANDING.MENU_TRAINING', descKey: 'LANDING.MENU_TRAINING_DESC' },
-      { icon: 'psychology', labelKey: 'LANDING.MENU_MODELS', descKey: 'LANDING.MENU_MODELS_DESC' },
+      { icon: 'warning_amber', labelKey: 'LANDING.MENU_DRIFT', descKey: 'LANDING.MENU_DRIFT_DESC' },
     ],
   },
   {
@@ -267,9 +267,25 @@ export interface LandingGalleryShot {
  */
 export const LANDING_GALLERY: LandingGalleryShot[] = [
   {
+    id: 'command-center',
+    imageUrl: '/assets/landing/command-center.png',
+    color: 'cyan',
+    icon: 'map',
+    titleKey: 'LANDING.GAL_COMMAND_CENTER_TITLE',
+    captionKey: 'LANDING.GAL_COMMAND_CENTER_CAP',
+  },
+  {
+    id: 'live-wall',
+    imageUrl: '/assets/landing/live-wall.png',
+    color: 'cyan',
+    icon: 'grid_view',
+    titleKey: 'LANDING.GAL_WALL_TITLE',
+    captionKey: 'LANDING.GAL_WALL_CAP',
+  },
+  {
     id: 'dashboard',
     imageUrl: '/assets/landing/dashboard.png',
-    color: 'cyan',
+    color: 'amber',
     icon: 'dashboard',
     titleKey: 'LANDING.GAL_DASHBOARD_TITLE',
     captionKey: 'LANDING.GAL_DASHBOARD_CAP',

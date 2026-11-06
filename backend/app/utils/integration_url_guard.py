@@ -49,7 +49,9 @@ def validate_integration_host_resolves(host: str) -> None:
     try:
         infos = socket.getaddrinfo(normalized_host, None, type=socket.SOCK_STREAM)
     except socket.gaierror as exc:
-        raise ValueError(f"Cannot resolve integration endpoint host: {normalized_host}") from exc
+        raise ValueError(
+            f"Cannot resolve integration endpoint host: {normalized_host}"
+        ) from exc
     if not infos:
         raise ValueError(f"Cannot resolve integration endpoint host: {normalized_host}")
     for info in infos:

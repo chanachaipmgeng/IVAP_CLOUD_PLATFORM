@@ -7,6 +7,7 @@ the API process registry — Prometheus scrapes both.
 Metric naming follows the `ai_vision_*` namespace to avoid collisions with the
 FastAPI instrumentator that already exposes generic `http_*` metrics.
 """
+
 from __future__ import annotations
 
 import logging
@@ -59,6 +60,12 @@ ai_detection_count = Counter(
     ["detection_type", "model_code"],
     registry=worker_registry,
 )
+triton_face_embed_frames = Counter(
+    "ai_vision_triton_face_embed_frames_total",
+    "Aligned face crops embedded, by backend (triton vs local_fallback)",
+    ["backend"],
+    registry=worker_registry,
+)
 ai_detection_confidence = Histogram(
     "ai_vision_detection_confidence",
     "Detection confidence distribution",
@@ -77,6 +84,11 @@ ai_events_published = Counter(
 pipeline_active = Gauge(
     "ai_vision_pipelines_active",
     "Active inference pipelines on this worker",
+    registry=worker_registry,
+)
+task_queue_length = Gauge(
+    "ai_vision_task_queue_length",
+    "Redis LLEN of ai_vision:task_queue (pending start/stop commands)",
     registry=worker_registry,
 )
 pipeline_frames_total = Counter(
@@ -196,7 +208,9 @@ def is_started() -> bool:
 
 
 @contextmanager
-def measure_inference(model_code: str, model_type: str = "unknown", backend: str = "local"):
+def measure_inference(
+    model_code: str, model_type: str = "unknown", backend: str = "local"
+):
     """Time an inference call and record duration + error if it raises."""
     t0 = time.monotonic()
     try:
@@ -311,6 +325,7 @@ __all__ = [
     "training_final_metric",
     "training_jobs_active",
     "training_jobs_total",
+    "triton_face_embed_frames",
     "update_gpu_memory",
     "worker_registry",
 ]

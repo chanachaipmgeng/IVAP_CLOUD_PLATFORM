@@ -16,7 +16,9 @@ from app.services.event_consumer import (
 )
 
 
-def _patch_async_session_local(monkeypatch: pytest.MonkeyPatch, db_session: AsyncSession) -> None:
+def _patch_async_session_local(
+    monkeypatch: pytest.MonkeyPatch, db_session: AsyncSession
+) -> None:
     """ให้ event consumer ใช้ session เดียวกับเทส (SQLite in-memory)."""
 
     class _SessionFactory:

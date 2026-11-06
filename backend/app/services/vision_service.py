@@ -1,6 +1,6 @@
 import copy
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from uuid import UUID
 
 from sqlalchemy import select
@@ -17,8 +17,11 @@ from app.models.pipeline_run_log import PipelineRunLog
 from app.models.user import User, UserRole
 from app.models.vision import AIModel, Camera, Pipeline
 from app.schemas.vision_schema import PipelineCreate, PipelineUpdate
-from app.services import company_quota_service, setting_service
-from app.services import stream_credential_service
+from app.services import (
+    company_quota_service,
+    setting_service,
+    stream_credential_service,
+)
 from app.services.pipeline_run_log_service import (
     append_pipeline_run_log,
     hash_ai_config,
@@ -54,9 +57,7 @@ def _resolve_company_id(user: User, requested_company_id: UUID | None) -> UUID:
 async def create_pipeline(
     db: AsyncSession, data: PipelineCreate, user: User
 ) -> Pipeline:
-    cam_result = await db.execute(
-        select(Camera).where(Camera.id == data.camera_id)
-    )
+    cam_result = await db.execute(select(Camera).where(Camera.id == data.camera_id))
     camera = cam_result.scalar_one_or_none()
     if camera is None:
         raise NotFoundException(detail="Camera not found")
@@ -132,7 +133,8 @@ async def list_pipelines(
     *status*: ``running`` | ``stopped`` | ``error`` (หรือไม่ส่ง = ทั้งหมด)
     *sort_by*: whitelist — ``created_at``, ``camera_name``, ``status``, ``model_name``, ``stream_url``, ``name``
     """
-    from sqlalchemy import and_, desc, func as sa_func, not_, or_
+    from sqlalchemy import and_, desc, or_
+    from sqlalchemy import func as sa_func
 
     conds = [Pipeline.company_id == company_id]
     if camera_id is not None:
@@ -165,8 +167,14 @@ async def list_pipelines(
     elif has_roi is False:
         conds.append(
             and_(
-                or_(Pipeline.ai_config.is_(None), Pipeline.ai_config["roi_rect"].is_(None)),
-                or_(Pipeline.ai_config.is_(None), Pipeline.ai_config["roi_polygon"].is_(None)),
+                or_(
+                    Pipeline.ai_config.is_(None),
+                    Pipeline.ai_config["roi_rect"].is_(None),
+                ),
+                or_(
+                    Pipeline.ai_config.is_(None),
+                    Pipeline.ai_config["roi_polygon"].is_(None),
+                ),
             )
         )
 
@@ -233,7 +241,8 @@ async def pipeline_list_status_summary(
     has_schedule: bool | None = None,
 ) -> dict[str, int]:
     """Counts by status for list header chips — same base filters as ``list_pipelines`` minus ``status``."""
-    from sqlalchemy import and_, case, func as sa_func, not_, or_
+    from sqlalchemy import and_, case, or_
+    from sqlalchemy import func as sa_func
 
     conds = [Pipeline.company_id == company_id]
     if camera_id is not None:
@@ -260,8 +269,14 @@ async def pipeline_list_status_summary(
     elif has_roi is False:
         conds.append(
             and_(
-                or_(Pipeline.ai_config.is_(None), Pipeline.ai_config["roi_rect"].is_(None)),
-                or_(Pipeline.ai_config.is_(None), Pipeline.ai_config["roi_polygon"].is_(None)),
+                or_(
+                    Pipeline.ai_config.is_(None),
+                    Pipeline.ai_config["roi_rect"].is_(None),
+                ),
+                or_(
+                    Pipeline.ai_config.is_(None),
+                    Pipeline.ai_config["roi_polygon"].is_(None),
+                ),
             )
         )
 
@@ -276,9 +291,15 @@ async def pipeline_list_status_summary(
     row = (
         await db.execute(
             select(
-                sa_func.sum(case((Pipeline.status == "running", 1), else_=0)).label("running"),
-                sa_func.sum(case((Pipeline.status == "stopped", 1), else_=0)).label("stopped"),
-                sa_func.sum(case((Pipeline.status == "error", 1), else_=0)).label("error"),
+                sa_func.sum(case((Pipeline.status == "running", 1), else_=0)).label(
+                    "running"
+                ),
+                sa_func.sum(case((Pipeline.status == "stopped", 1), else_=0)).label(
+                    "stopped"
+                ),
+                sa_func.sum(case((Pipeline.status == "error", 1), else_=0)).label(
+                    "error"
+                ),
                 sa_func.count().label("total"),
             )
             .select_from(Pipeline)
@@ -294,7 +315,6 @@ async def pipeline_list_status_summary(
         "error": int(row.error or 0),
         "total": int(row.total or 0),
     }
-
 
 
 async def update_pipeline(
@@ -325,26 +345,10 @@ async def update_pipeline(
     return await _pipeline_for_api_response(db, pipeline.id)
 
 
-async def start_pipeline(
-    db: AsyncSession,
-    pipeline_id: UUID,
-    company_id: UUID,
-    redis_service: RedisService,
-    *,
-    user: User | None = None,
-) -> Pipeline:
-    pipeline = await get_pipeline(db, pipeline_id, company_id)
-
-    if not pipeline.camera.is_active:
-        raise BadRequestException(
-            detail="Camera is disabled — enable the camera before starting a pipeline"
-        )
-
-    if pipeline.status == "running":
-        raise BadRequestException(detail="Pipeline is already running")
-
-    await company_quota_service.assert_can_start_pipeline(db, company_id)
-
+async def build_pipeline_start_payload(db: AsyncSession, pipeline: Pipeline) -> dict:
+    """Worker "start" task payload for a pipeline (camera + ai_model must be
+    loaded). Single source of truth — used by :func:`start_pipeline` and the
+    auto-resume monitor so a resumed pipeline runs the exact same config."""
     company_id_uuid = pipeline.company_id
     ai_config = dict(pipeline.ai_config or {})
     ai_config["bbox_overlay"] = True
@@ -362,7 +366,7 @@ async def start_pipeline(
         db, pipeline.camera
     )
 
-    task_payload = {
+    return {
         "action": "start",
         "pipeline_id": str(pipeline.id),
         "company_id": str(company_id_uuid),
@@ -373,11 +377,41 @@ async def start_pipeline(
         "model_path": pipeline.ai_model.file_path,
         "ai_config": ai_config,
     }
+
+
+async def start_pipeline(
+    db: AsyncSession,
+    pipeline_id: UUID,
+    company_id: UUID,
+    redis_service: RedisService,
+    *,
+    user: User | None = None,
+) -> Pipeline:
+    pipeline = await get_pipeline(db, pipeline_id, company_id)
+
+    if not pipeline.camera.is_active:
+        raise BadRequestException(
+            detail="Camera is disabled — enable the camera before starting a pipeline"
+        )
+
+    if pipeline.status in ("running", "starting"):
+        raise BadRequestException(detail="Pipeline is already running")
+    if pipeline.status == "stopping":
+        raise BadRequestException(
+            detail="Pipeline is still stopping — wait and try again"
+        )
+
+    await company_quota_service.assert_can_start_pipeline(db, company_id)
+
+    company_id_uuid = pipeline.company_id
+    task_payload = await build_pipeline_start_payload(db, pipeline)
+    ai_config = task_payload["ai_config"]
     await redis_service.enqueue_task(json.dumps(task_payload))
 
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     version_id = await resolve_current_ai_model_version_id(db, pipeline.model_id)
-    pipeline.status = "running"
+    # Worker confirms ``running`` after the first frame; until then UI polls health.
+    pipeline.status = "starting"
     pipeline.is_active = True
     pipeline.last_started_at = now
     pipeline.last_error_message = None
@@ -390,19 +424,21 @@ async def start_pipeline(
         pipeline_id=pipeline.id,
         company_id=company_id_uuid,
         action="start",
-        status="running",
+        status="starting",
         user_id=user.id if user is not None else None,
         ai_model_version_id=version_id,
     )
     await db.flush()
 
-    # Publish PIPELINE_STARTED → WS กรองตาม company_id ต้องมีฟิลด์นี้เสมอ
-    event_msg = json.dumps({
-        "event_type": "PIPELINE_STARTED",
-        "pipeline_id": str(pipeline.id),
-        "company_id": str(company_id_uuid),
-        "status": "running",
-    })
+    # Publish PIPELINE_STARTING → WS กรองตาม company_id ต้องมีฟิลด์นี้เสมอ
+    event_msg = json.dumps(
+        {
+            "event_type": "PIPELINE_STARTING",
+            "pipeline_id": str(pipeline.id),
+            "company_id": str(company_id_uuid),
+            "status": "starting",
+        }
+    )
     await redis_service.publish_event(event_msg)
 
     return await _pipeline_for_api_response(db, pipeline.id)
@@ -418,7 +454,7 @@ async def stop_pipeline(
 ) -> Pipeline:
     pipeline = await get_pipeline(db, pipeline_id, company_id)
 
-    if pipeline.status == "stopped":
+    if pipeline.status in ("stopped", "stopping"):
         raise BadRequestException(detail="Pipeline is already stopped")
 
     task_payload = {
@@ -427,8 +463,9 @@ async def stop_pipeline(
     }
     await redis_service.enqueue_task(json.dumps(task_payload))
 
-    now = datetime.now(timezone.utc)
-    pipeline.status = "stopped"
+    now = datetime.now(UTC)
+    # Worker confirms ``stopped`` in the runner finally block.
+    pipeline.status = "stopping"
     pipeline.is_active = False
     pipeline.last_stopped_at = now
     await append_pipeline_run_log(
@@ -436,17 +473,19 @@ async def stop_pipeline(
         pipeline_id=pipeline.id,
         company_id=pipeline.company_id,
         action="stop",
-        status="stopped",
+        status="stopping",
         user_id=user.id if user is not None else None,
     )
     await db.flush()
 
-    event_msg = json.dumps({
-        "event_type": "PIPELINE_STOPPED",
-        "pipeline_id": str(pipeline.id),
-        "company_id": str(pipeline.camera.company_id),
-        "status": "stopped",
-    })
+    event_msg = json.dumps(
+        {
+            "event_type": "PIPELINE_STOPPING",
+            "pipeline_id": str(pipeline.id),
+            "company_id": str(pipeline.camera.company_id),
+            "status": "stopping",
+        }
+    )
     await redis_service.publish_event(event_msg)
 
     return await _pipeline_for_api_response(db, pipeline.id)
@@ -461,7 +500,7 @@ async def delete_pipeline(
     """ลบ pipeline — ถ้ากำลัง running จะส่งคำสั่ง stop ให้ Worker ก่อนแล้วจึงลบ."""
     pipeline = await get_pipeline(db, pipeline_id, company_id)
 
-    if pipeline.status == "running":
+    if pipeline.status in ("running", "starting", "stopping"):
         # หยุด Worker ก่อนเสมอ เพื่อไม่ให้ Worker หลุดค้าง
         stop_payload = {
             "action": "stop",

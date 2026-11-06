@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { CanDeactivate } from '@angular/router';
-import { Observable, of } from 'rxjs';
+import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { MatDialog } from '@angular/material/dialog';
 import { TranslateService } from '@ngx-translate/core';

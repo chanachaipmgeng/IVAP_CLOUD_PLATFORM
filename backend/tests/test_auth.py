@@ -45,7 +45,7 @@ async def test_register_by_superadmin(
         headers=headers,
         json={
             "email": "newuser@test-corp.com",
-            "password": "password123",
+            "password": "Str0ng-Register-Pass",
             "full_name": "New User",
             "role": "user",
             "company_id": str(test_company.id),

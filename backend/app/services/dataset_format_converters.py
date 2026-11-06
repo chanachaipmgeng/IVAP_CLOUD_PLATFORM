@@ -157,7 +157,9 @@ def convert_voc_to_yolo(raw: bytes) -> ConvertResult:
             if member.is_dir() or not member.filename.endswith(".xml"):
                 continue
             try:
-                xml_doc = ET.fromstring(zf.read(member))
+                # S314: ElementTree never resolves external entities and expat
+                # (>=2.4.1, bundled with py3.12) bounds entity expansion.
+                xml_doc = ET.fromstring(zf.read(member))  # noqa: S314
             except ET.ParseError:
                 continue
             filename = (xml_doc.findtext("filename") or "").strip()
@@ -198,9 +200,7 @@ def convert_voc_to_yolo(raw: bytes) -> ConvertResult:
     return out
 
 
-def convert_yolo_to_voc(
-    images: list[ConvertedAnnotation], classes: list[str]
-) -> bytes:
+def convert_yolo_to_voc(images: list[ConvertedAnnotation], classes: list[str]) -> bytes:
     """Serialize YOLO-normalized annotations into a ZIP of VOC XML files."""
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
@@ -255,7 +255,9 @@ def convert_labelme_to_yolo(raw: bytes) -> ConvertResult:
             h = int(doc.get("imageHeight") or 0)
             if not w or not h:
                 continue
-            filename = doc.get("imagePath") or os.path.splitext(member.filename)[0] + ".jpg"
+            filename = (
+                doc.get("imagePath") or os.path.splitext(member.filename)[0] + ".jpg"
+            )
             anns: list[dict] = []
             for shape in doc.get("shapes", []):
                 label = (shape.get("label") or "").strip()
@@ -299,7 +301,8 @@ def convert_cvat_to_yolo(raw: bytes) -> ConvertResult:
     xml_doc = _extract_cvat_xml(raw)
     if xml_doc is None:
         raise ValueError("CVAT import requires annotations.xml")
-    root = ET.fromstring(xml_doc)
+    # S314: see convert_voc_to_yolo — stdlib ElementTree + expat>=2.4.1 is safe here.
+    root = ET.fromstring(xml_doc)  # noqa: S314
     classes: list[str] = []
     cls_idx: dict[str, int] = {}
     for label in root.findall("./meta/task/labels/label/name"):

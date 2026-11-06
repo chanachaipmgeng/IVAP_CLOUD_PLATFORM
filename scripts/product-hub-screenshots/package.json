@@ -5,6 +5,7 @@
   "description": "Capture IVAP UI screenshots for docs/product-hub",
   "scripts": {
     "capture": "node capture.mjs",
+    "sync-screen-docs": "node sync-screen-docs.mjs",
     "audit": "node ui-audit.mjs",
     "audit:mobile": "node audit-mobile.mjs",
     "install-browsers": "playwright install chromium"

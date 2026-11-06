@@ -14,6 +14,7 @@
 
 /* ngx-toastr base (fixed positioning + toast-top-right / bottom classes) */
 @import 'ngx-toastr/toastr';
+@import 'leaflet/dist/leaflet.css';
 
 body {
   color-scheme: light dark;
@@ -38,60 +39,61 @@ app-forgot-password {
 // ── Light theme (toggle via `ThemeService` → `document.documentElement.dataset.theme`) ──
 :root[data-theme='light'] {
   color-scheme: light;
-  --bg-primary: #f1f5f9;
-  --bg-secondary: #e2e8f0;
+  // Clean SaaS — Light: cool slate paper, teal-700 primary (AA on white).
+  --bg-primary: #f8fafc;
+  --bg-secondary: #f1f5f9;
   --bg-card: #ffffff;
   --bg-card-hover: #f8fafc;
-  --bg-sidebar: #f8fafc;
+  --bg-sidebar: #f1f5f9;
   --bg-input: #f1f5f9;
 
-  --border-color: #cbd5e1;
-  --border-glow: #0891b2;
+  --border-color: #e2e8f0;
+  --border-glow: #0f766e;
 
   --text-primary: #0f172a;
-  --text-secondary: #334155;
-  --text-muted: #475569;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
 
-  --accent-cyan: #0891b2;
-  --accent-green: #059669;
-  --accent-purple: #7c3aed;
-  --accent-orange: #d97706;
-  --accent-red: #dc2626;
-  --accent-blue: #2563eb;
-  --accent-magenta: #c026d3;
+  --accent-cyan: #0f766e;   // teal-700 — primary (AA on white)
+  --accent-green: #0f8a4d;
+  --accent-purple: #6d28d9;
+  --accent-orange: #c2410c;
+  --accent-red: #d92d2d;
+  --accent-blue: #0284c7;
+  --accent-magenta: #b21e6b;
 
-  --glow-cyan: 0 0 16px rgba(8, 145, 178, 0.2);
-  --glow-green: 0 0 16px rgba(5, 150, 105, 0.2);
-  --glow-purple: 0 0 16px rgba(124, 58, 237, 0.2);
-  --glow-magenta: 0 0 14px rgba(192, 38, 211, 0.18);
-  --glow-red: 0 0 12px rgba(220, 38, 38, 0.2);
+  --glow-cyan: none;
+  --glow-green: none;
+  --glow-purple: none;
+  --glow-magenta: none;
+  --glow-red: none;
 
-  --glass-bg: rgba(255, 255, 255, 0.72);
-  --glass-bg-strong: rgba(255, 255, 255, 0.88);
-  --glass-border: rgba(8, 145, 178, 0.22);
-  --glass-blur: 12px;
-  --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.85);
-  --glass-chrome-bg: rgba(248, 250, 252, 0.82);
-  --neon-border-cyan: rgba(8, 145, 178, 0.4);
-  --neon-border-magenta: rgba(192, 38, 211, 0.35);
-  --aurora-strength: 0.85;
-  --aurora-orb-opacity: 0.42;
-  --aurora-grid-opacity: 0.65;
+  --glass-bg: #ffffff;
+  --glass-bg-strong: #ffffff;
+  --glass-border: #e2e8f0;
+  --glass-blur: 0px;
+  --glass-highlight: none;
+  --glass-chrome-bg: #f1f5f9;
+  --neon-border-cyan: color-mix(in srgb, var(--accent-cyan) 35%, transparent);
+  --neon-border-magenta: rgba(178, 30, 107, 0.3);
+  --aurora-strength: 0;
+  --aurora-orb-opacity: 0;
+  --aurora-grid-opacity: 0;
 
-  --glass-sidebar-bg: rgba(248, 250, 252, 0.88);
-  --glass-sidebar-blur: 18px;
-  --glass-sidebar-border: rgba(8, 145, 178, 0.2);
-  --sidebar-nav-hover: rgba(8, 145, 178, 0.08);
+  --glass-sidebar-bg: #f1f5f9;
+  --glass-sidebar-blur: 0px;
+  --glass-sidebar-border: #e2e8f0;
+  --sidebar-nav-hover: color-mix(in srgb, var(--accent-cyan) 8%, transparent);
 
   --overlay-scrim: rgba(15, 23, 42, 0.45);
-  --dialog-surface: var(--glass-bg-strong);
-  --dialog-surface-border: rgba(8, 145, 178, 0.28);
-  --dialog-actions-bg: color-mix(in srgb, var(--glass-bg-strong) 88%, var(--bg-secondary));
-  --section-panel-bg: var(--glass-bg);
-  --section-panel-gradient: linear-gradient(180deg, var(--bg-card) 0%, var(--bg-secondary) 100%);
+  --dialog-surface: #ffffff;
+  --dialog-surface-border: #e2e8f0;
+  --dialog-actions-bg: #f1f5f9;
+  --section-panel-bg: #ffffff;
+  --section-panel-gradient: none;
   --section-header-bg: var(--bg-secondary);
   --code-block-bg: var(--bg-input);
-  --media-viewport-bg: #0f172a;
+  --media-viewport-bg: #0b1016;
   --btn-on-accent-fg: #ffffff;
   --hover-row: rgba(15, 23, 42, 0.06);
   --toast-surface: rgba(255, 255, 255, 0.92);
@@ -117,74 +119,79 @@ app-forgot-password {
   --toggle-segment-checked-glow: var(--glow-cyan);
 }
 
-// ── Cyber Dark Theme Variables ──
+// ── Clean SaaS — Dark (cool slate + teal) ──
+// Concept: modern SaaS console — cool slate surfaces, 1px hairlines, teal
+// primary signal, no frosted glass or neon. Legacy `--accent-cyan` slot carries
+// teal so every component that referenced it re-themes without component edits.
 :root {
-  --bg-primary: #0a0e17;
-  --bg-secondary: #0f1623;
-  --bg-card: #141b2d;
-  --bg-card-hover: #1a2338;
-  --bg-sidebar: #0c1220;
-  --bg-input: #1a2338;
+  --bg-primary: #0b1016;
+  --bg-secondary: #111820;
+  --bg-card: #161d27;
+  --bg-card-hover: #1c2533;
+  --bg-sidebar: #0e141c;
+  --bg-input: #1a2330;
 
-  --border-color: #1e293b;
-  --border-glow: #06b6d4;
+  --border-color: #2a3544;
+  --border-glow: #2dd4bf;
 
-  --text-primary: #e2e8f0;
+  --text-primary: #f1f5f9;
   --text-secondary: #94a3b8;
   --text-muted: #64748b;
 
-  --accent-cyan: #06b6d4;
-  --accent-green: #10b981;
-  --accent-purple: #8b5cf6;
-  --accent-orange: #f59e0b;
-  --accent-red: #ef4444;
-  --accent-blue: #3b82f6;
-  --accent-magenta: #d946ef;
+  --accent-cyan: #2dd4bf;   // teal-400 — primary signal / interactive
+  --accent-green: #34d17a;  // status OK / running
+  --accent-purple: #a78bfa;
+  --accent-orange: #fb923c;
+  --accent-red: #ff4d4f;    // alert / stop
+  --accent-blue: #38bdf8;
+  --accent-magenta: #e0529c;
 
-  --glow-cyan: 0 0 20px rgba(6, 182, 212, 0.3);
-  --glow-green: 0 0 20px rgba(16, 185, 129, 0.3);
-  --glow-purple: 0 0 20px rgba(139, 92, 246, 0.3);
-  --glow-magenta: 0 0 20px rgba(217, 70, 239, 0.35);
-  --glow-red: 0 0 15px rgba(239, 68, 68, 0.3);
+  // Flat surfaces — no neon glow.
+  --glow-cyan: none;
+  --glow-green: none;
+  --glow-purple: none;
+  --glow-magenta: none;
+  --glow-red: none;
 
-  --glass-bg: rgba(20, 27, 45, 0.55);
-  --glass-bg-strong: rgba(20, 27, 45, 0.78);
-  --glass-border: rgba(6, 182, 212, 0.22);
-  --glass-blur: 16px;
-  --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.06);
-  --glass-chrome-bg: rgba(15, 22, 35, 0.72);
-  --neon-border-cyan: rgba(6, 182, 212, 0.45);
-  --neon-border-magenta: rgba(217, 70, 239, 0.4);
-  --aurora-strength: 1;
-  --aurora-orb-opacity: 0.8;
-  --aurora-grid-opacity: 1;
+  // Solid slate panels with hairline edges (no glass blur).
+  --glass-bg: #161d27;
+  --glass-bg-strong: #1a2330;
+  --glass-border: #2a3544;
+  --glass-blur: 0px;
+  --glass-highlight: none;
+  --glass-chrome-bg: #111820;
+  --neon-border-cyan: color-mix(in srgb, var(--accent-cyan) 35%, transparent);
+  --neon-border-magenta: rgba(224, 82, 156, 0.3);
+  --aurora-strength: 0;
+  --aurora-orb-opacity: 0;
+  --aurora-grid-opacity: 0;
 
-  --glass-sidebar-bg: rgba(10, 15, 28, 0.78);
-  --glass-sidebar-blur: 20px;
-  --glass-sidebar-border: rgba(6, 182, 212, 0.2);
-  --sidebar-nav-hover: rgba(6, 182, 212, 0.1);
+  --glass-sidebar-bg: #0e141c;
+  --glass-sidebar-blur: 0px;
+  --glass-sidebar-border: #2a3544;
+  --sidebar-nav-hover: color-mix(in srgb, var(--accent-cyan) 10%, transparent);
 
-  --overlay-scrim: rgba(0, 0, 0, 0.5);
-  --dialog-surface: var(--glass-bg-strong);
-  --dialog-surface-border: rgba(6, 182, 212, 0.28);
-  --dialog-actions-bg: color-mix(in srgb, var(--glass-bg) 70%, transparent);
-  --section-panel-bg: var(--glass-bg-strong);
-  --section-panel-gradient: linear-gradient(180deg, rgba(26, 35, 56, 0.65) 0%, rgba(15, 22, 35, 0.9) 100%);
-  --section-header-bg: rgba(0, 0, 0, 0.2);
-  --code-block-bg: rgba(0, 0, 0, 0.35);
+  --overlay-scrim: rgba(0, 0, 0, 0.62);
+  --dialog-surface: #1a2330;
+  --dialog-surface-border: #2a3544;
+  --dialog-actions-bg: #111820;
+  --section-panel-bg: #161d27;
+  --section-panel-gradient: none;
+  --section-header-bg: #111820;
+  --code-block-bg: #0e141c;
   --media-viewport-bg: #000000;
-  --btn-on-accent-fg: #0a0e17;
+  --btn-on-accent-fg: #042f2e;  // dark text on bright teal (AA)
   --hover-row: rgba(255, 255, 255, 0.04);
-  --toast-surface: rgba(20, 27, 45, 0.65);
-  --surface-muted: rgba(15, 23, 42, 0.35);
-  --surface-inset: rgba(0, 0, 0, 0.4);
+  --toast-surface: color-mix(in srgb, var(--bg-card) 92%, transparent);
+  --surface-muted: color-mix(in srgb, var(--bg-secondary) 70%, transparent);
+  --surface-inset: rgba(0, 0, 0, 0.35);
   --stream-badge-bg: rgba(0, 0, 0, 0.75);
   --mobile-menu-scrim: rgba(0, 0, 0, 0.6);
   --stat-card-bg: var(--glass-bg);
-  --video-wall-slot-empty: rgba(15, 23, 42, 0.92);
+  --video-wall-slot-empty: color-mix(in srgb, var(--bg-secondary) 92%, transparent);
   --auth-feature-bg: color-mix(in srgb, var(--glass-bg) 65%, transparent);
   --code-inline-bg: rgba(255, 255, 255, 0.06);
-  --player-chrome-bar: rgba(15, 23, 42, 0.95);
+  --player-chrome-bar: color-mix(in srgb, var(--bg-secondary) 95%, transparent);
   --video-scrim: rgba(0, 0, 0, 0.7);
   --video-controls-bar: rgba(0, 0, 0, 0.4);
 
@@ -665,7 +672,7 @@ app-forgot-password {
 }
 
 .nav-active {
-  background-color: rgba(6, 182, 212, 0.1) !important;
+  background-color: color-mix(in srgb, var(--accent-cyan) 10%, transparent) !important;
   color: var(--accent-cyan) !important;
   border-left: 3px solid var(--accent-cyan);
 
@@ -679,8 +686,8 @@ app-forgot-password {
 
 .grid-scanline {
   background-image:
-    linear-gradient(rgba(6, 182, 212, 0.03) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(6, 182, 212, 0.03) 1px, transparent 1px);
+    linear-gradient(color-mix(in srgb, var(--accent-cyan) 3%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--accent-cyan) 3%, transparent) 1px, transparent 1px);
   background-size: 40px 40px;
 }
 

@@ -27,12 +27,12 @@ import { isHlsManifestUrl } from '../../../core/utils/hls-url';
         playsinline
         [attr.preload]="preload()"
         [class]="videoClass()"
-        (loadstart)="loadstart.emit($event)"
-        (canplay)="canplay.emit($event)"
-        (loadedmetadata)="loadedmetadata.emit($event)"
-        (timeupdate)="timeupdate.emit($event)"
-        (error)="error.emit($event)"
-        (ended)="ended.emit()"
+        (loadstart)="videoLoadstart.emit($event)"
+        (canplay)="videoCanplay.emit($event)"
+        (loadedmetadata)="videoLoadedmetadata.emit($event)"
+        (timeupdate)="videoTimeupdate.emit($event)"
+        (error)="videoError.emit($event)"
+        (ended)="videoEnded.emit()"
       >
         Your browser does not support HTML video.
       </video>
@@ -61,12 +61,12 @@ export class Html5VideoSurfaceComponent {
    */
   hlsMode = input<'auto' | 'force' | 'off'>('auto');
 
-  loadstart = output<Event>();
-  canplay = output<Event>();
-  loadedmetadata = output<Event>();
-  timeupdate = output<Event>();
-  error = output<Event>();
-  ended = output<void>();
+  videoLoadstart = output<Event>();
+  videoCanplay = output<Event>();
+  videoLoadedmetadata = output<Event>();
+  videoTimeupdate = output<Event>();
+  videoError = output<Event>();
+  videoEnded = output<void>();
 
   private hls: Hls | null = null;
 
@@ -120,13 +120,13 @@ export class Html5VideoSurfaceComponent {
       this.hls.on(Hls.Events.ERROR, (_ev, data) => {
         if (!data.fatal) return;
         this.detachHls();
-        this.error.emit(new Event('error'));
+        this.videoError.emit(new Event('error'));
       });
       this.hls.loadSource(url);
       this.hls.attachMedia(video);
       this.hls.on(Hls.Events.MANIFEST_PARSED, () => {
         if (this.autoplay()) {
-          void video.play().catch(() => {});
+          void video.play().catch(() => undefined);
         }
       });
       return;
@@ -136,7 +136,7 @@ export class Html5VideoSurfaceComponent {
       video.src = url;
       video.load();
       if (this.autoplay()) {
-        void video.play().catch(() => {});
+        void video.play().catch(() => undefined);
       }
       return;
     }
@@ -144,7 +144,7 @@ export class Html5VideoSurfaceComponent {
     video.src = url;
     video.load();
     if (this.autoplay()) {
-      void video.play().catch(() => {});
+      void video.play().catch(() => undefined);
     }
   }
 }

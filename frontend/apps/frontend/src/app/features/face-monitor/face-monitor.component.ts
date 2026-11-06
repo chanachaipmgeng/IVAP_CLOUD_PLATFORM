@@ -26,7 +26,7 @@ import { KpiGridComponent } from '@app/shared/components/kpi-grid/kpi-grid.compo
 import { IvapFormFieldDirective } from '@app/shared/components/ivap-form-field/ivap-form-field.directive';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { IVAP_FIELD_WIDTH_FACE_MONITOR } from '@app/shared/components/ivap-form-field/ivap-form-field.constants';
-import { InlineBrowserWebcamPushComponent } from '../cameras/inline-browser-webcam-push.component';
+import { InlineBrowserWebcamPushComponent } from '@app/shared/components/inline-browser-webcam-push/inline-browser-webcam-push.component';
 import { ToastrService } from 'ngx-toastr';
 import { PageHeaderComponent } from '@app/shared/components/page-header/page-header.component';
 
@@ -313,7 +313,8 @@ export class FaceMonitorComponent implements OnInit, OnDestroy {
           if (data['event_type'] !== 'face_recognition') return;
 
           const payload = (data['payload'] as Record<string, unknown>) || {};
-          const detections = (payload['detections'] as any[]) || [];
+          const detections =
+            (payload['detections'] as { label?: string; matched_user?: string; confidence?: number; similarity?: number }[]) || [];
 
           const pipelineId = data['pipeline_id'] as string;
           if (this.selectedPipeline() && pipelineId && pipelineId !== this.selectedPipeline()) return;

@@ -3,7 +3,15 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, String, Text, UniqueConstraint, func
+from sqlalchemy import (
+    Boolean,
+    DateTime,
+    ForeignKey,
+    String,
+    Text,
+    UniqueConstraint,
+    func,
+)
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -46,7 +54,9 @@ class RolePermission(UUIDPrimaryKeyMixin, Base):
     permission: Mapped[str] = mapped_column(String(100), nullable=False)
 
     __table_args__ = (
-        UniqueConstraint("role_id", "permission", name="uix_role_permissions_role_perm"),
+        UniqueConstraint(
+            "role_id", "permission", name="uix_role_permissions_role_perm"
+        ),
     )
 
 

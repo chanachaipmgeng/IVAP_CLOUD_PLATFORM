@@ -2,22 +2,36 @@ import json
 import os
 from uuid import UUID
 
-from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import BadRequestException, NotFoundException
+from app.core.platform_models import PLATFORM_MODEL_CATALOG
+from app.models.user import User
 from app.models.vision import AIModel
 from app.schemas.vision_schema import (
     PipelineCreate,
-    PipelinePresetResponse,
     PipelineFromPresetCreate,
+    PipelinePresetResponse,
     PipelineResponse,
 )
-from app.models.user import User
 from app.services import vision_service
-from app.core.platform_models import PLATFORM_MODEL_CATALOG
 
 PRESETS_DIR = os.path.join(os.path.dirname(__file__), "..", "data", "pipeline_presets")
+
+
+def _catalog_keys() -> set[str]:
+    return {c["key"] for c in PLATFORM_MODEL_CATALOG}
+
+
+def preset_catalog_ready(models_required: list[dict] | None) -> bool:
+    """True when every required catalog_key exists in PLATFORM_MODEL_CATALOG."""
+    known = _catalog_keys()
+    for req in models_required or []:
+        key = req.get("catalog_key") if isinstance(req, dict) else None
+        if key and key not in known:
+            return False
+    return True
 
 
 def get_all_presets() -> list[PipelinePresetResponse]:
@@ -30,13 +44,19 @@ def get_all_presets() -> list[PipelinePresetResponse]:
         if filename.endswith(".json"):
             filepath = os.path.join(PRESETS_DIR, filename)
             try:
-                with open(filepath, "r", encoding="utf-8") as f:
+                with open(filepath, encoding="utf-8") as f:
                     data = json.load(f)
+                    data["catalog_ready"] = preset_catalog_ready(
+                        data.get("models_required")
+                    )
                     presets.append(PipelinePresetResponse(**data))
             except Exception as e:
                 import logging
-                logging.getLogger(__name__).warning(f"Failed to load preset {filename}: {e}")
-    
+
+                logging.getLogger(__name__).warning(
+                    f"Failed to load preset {filename}: {e}"
+                )
+
     presets.sort(key=lambda x: x.preset_code)
     return presets
 
@@ -134,11 +154,18 @@ async def create_pipeline_from_preset(
     preset = get_preset_by_code(data.preset_code)
     if not preset:
         raise NotFoundException(detail="Preset not found")
+    if not preset.catalog_ready:
+        raise BadRequestException(
+            detail=(
+                f"Preset '{preset.preset_code}' is not ready: required model weights "
+                "are not in the platform catalog yet"
+            )
+        )
 
     # Fetch required AIModels for the tenant
     stmt = select(AIModel).where(
         AIModel.company_id == company_id,
-        AIModel.is_active == True,
+        AIModel.is_active == True,  # noqa: E712 — SQLAlchemy boolean comparison
     )
     db_models = (await db.execute(stmt)).scalars().all()
 
@@ -155,7 +182,11 @@ async def create_pipeline_from_preset(
             tenant_model = resolve_tenant_model_for_catalog_key(catalog_key, db_models)
             if not tenant_model:
                 catalog_name = next(
-                    (c["name"] for c in PLATFORM_MODEL_CATALOG if c["key"] == catalog_key),
+                    (
+                        c["name"]
+                        for c in PLATFORM_MODEL_CATALOG
+                        if c["key"] == catalog_key
+                    ),
                     catalog_key,
                 )
                 raise BadRequestException(
@@ -166,10 +197,12 @@ async def create_pipeline_from_preset(
                 primary_model_id = tenant_model.id
 
             resolved_pairs.append((req, tenant_model))
-            cascade_config["models"].append({
-                "file_path": tenant_model.file_path,
-                "role": req.get("cascade_role"),
-            })
+            cascade_config["models"].append(
+                {
+                    "file_path": tenant_model.file_path,
+                    "role": req.get("cascade_role"),
+                }
+            )
 
         ai_config["models"] = build_worker_models_from_cascade(
             preset.models_required,
@@ -183,7 +216,7 @@ async def create_pipeline_from_preset(
         camera_id=data.camera_id,
         model_id=primary_model_id,
         name=data.name or preset.name,
-        ai_config=ai_config
+        ai_config=ai_config,
     )
 
     pipeline = await vision_service.create_pipeline(db, pipeline_create, user)

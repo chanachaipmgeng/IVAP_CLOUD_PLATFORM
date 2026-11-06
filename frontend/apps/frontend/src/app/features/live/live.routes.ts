@@ -6,17 +6,11 @@ export const LIVE_ROUTES: Routes = [
     path: '',
     component: LiveLayoutComponent,
     children: [
-      { path: '', pathMatch: 'full', redirectTo: 'overview' },
-      {
-        path: 'overview',
-        loadComponent: () =>
-          import('../live-hub/live-hub.component').then((m) => m.LiveHubComponent),
-      },
-      {
-        path: 'wall',
-        loadComponent: () =>
-          import('../video-wall/video-wall.component').then((m) => m.VideoWallComponent),
-      },
+      { path: '', pathMatch: 'full', redirectTo: 'wall' },
+      // Live overview was merged into the Command Center (2026-08).
+      { path: 'overview', redirectTo: '/app/command-center/map' },
+      // Video wall lives under Command Center (Map | Wall workspace).
+      { path: 'wall', redirectTo: '/app/command-center/wall' },
       {
         path: 'playback',
         loadComponent: () =>

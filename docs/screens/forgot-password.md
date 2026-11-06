@@ -127,9 +127,13 @@ Backend: `auth_public_service.submit_forgot_password` — ไม่ leak ว่�
 
 ## 12. Screenshots
 
+
 | ไฟล์ | Viewport | หมายเหตุ |
 |------|----------|----------|
 | `forgot-password.png` | 1440×900 | สถานะฟอร์ม |
+
+**มาตรฐานแคป:** ดู [README.md](./README.md#มาตรฐาน-screenshot) · `..\..\scripts\capture-product-hub-screenshots.ps1 -Light` (จาก repo root)
+
 
 ---
 

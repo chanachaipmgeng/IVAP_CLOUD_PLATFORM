@@ -2,9 +2,9 @@ name: CI Pipeline
 
 on:
   push:
-    branches: [main, develop]
+    branches: [main, develop, DEV]
   pull_request:
-    branches: [main]
+    branches: [main, DEV]
 
 jobs:
   # ── Backend Lint & Test ──
@@ -48,10 +48,22 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements.txt
 
+      - name: Install dev tooling (ruff, mypy, stubs)
+        run: pip install -r requirements-dev.txt
+
       - name: Lint with ruff
-        run: |
-          pip install ruff
-          ruff check app/
+        run: ruff check .
+
+      - name: Format check (ruff format)
+        run: ruff format --check .
+
+      - name: Type check (mypy)
+        # Strict for app.core / app.schemas, lenient baseline elsewhere — see
+        # [tool.mypy] in pyproject.toml for the ratchet list.
+        run: mypy
+
+      - name: Tenant company_id heuristic
+        run: python scripts/check_tenant_company_id.py
 
       - name: Run tests
         env:
@@ -70,11 +82,24 @@ jobs:
           DATASETS_DIR: /tmp/ai_vision_test/datasets
         run: |
           pip install pytest-cov
-          pytest tests/ --tb=short \
+          # Contract tests run in-process with a real lifespan (needs redis) and
+          # are slow, so they're excluded from the coverage-gated unit run and
+          # executed in their own step below.
+          pytest tests/ -m "not contract" --tb=short \
             --cov=app --cov-report=xml --cov-report=term-missing \
-            --cov-fail-under=50
-          # Baseline is ~55% (399 tests). Floor set just below to absorb minor
-          # fluctuation; ratchet it upward as coverage grows.
+            --cov-fail-under=55
+          # Baseline ~55%+ after enterprise harden. Floor ratcheted; target 75%. Was:
+          # absorb minor fluctuation; ratchet upward as coverage grows
+          # (target: 75% — bump the floor every time the baseline moves).
+
+      - name: Contract tests (schemathesis, no 5xx on fuzzed GETs)
+        env:
+          DATABASE_URL: postgresql+asyncpg://test_user:test_pass@localhost:5432/test_db
+          REDIS_URL: redis://localhost:6379/0
+          RATELIMIT_STORAGE_URI: redis://localhost:6379/0
+          SECRET_KEY: test-secret-key
+          APP_NAME: AI Vision Test
+        run: pytest tests/ -m contract --no-cov --tb=short
 
       - name: Upload coverage report
         if: always()
@@ -83,6 +108,61 @@ jobs:
           name: backend-coverage
           path: backend/coverage.xml
           if-no-files-found: ignore
+
+  # ── Migration testing (fresh upgrade + downgrade + drift advisory) ──
+  # `pytest` runs on SQLite; migrations only ever ran against prod Postgres, so a
+  # broken/mis-ordered migration or a broken downgrade could slip through. This
+  # exercises the real Alembic chain on an EMPTY Postgres.
+  migrations:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16   # migrations CREATE EXTENSION vector
+        env:
+          POSTGRES_USER: mig_user
+          POSTGRES_PASSWORD: mig_pass
+          POSTGRES_DB: mig_db
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U mig_user -d mig_db"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgresql+asyncpg://mig_user:mig_pass@localhost:5432/mig_db
+      REDIS_URL: redis://localhost:6379/0
+      RATELIMIT_STORAGE_URI: memory://
+      SECRET_KEY: test-secret-key
+      APP_NAME: AI Vision Migration Test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      # Blocking: a fresh, empty database must upgrade cleanly all the way to head.
+      - name: Upgrade from empty DB to head
+        run: alembic upgrade head
+
+      # Blocking: the latest migration must have a working downgrade (deploy
+      # rollback safety) and be re-appliable.
+      - name: Downgrade one + re-upgrade
+        run: |
+          alembic downgrade -1
+          alembic upgrade head
+
+      # Advisory only: `alembic check` flags model/migration drift, but the
+      # monthly `events_*` range partitions (created at runtime, not in models)
+      # make autogenerate report phantom index diffs. Surface real drift in the
+      # log without failing the build on that structural noise.
+      - name: Model/migration drift check (advisory)
+        run: alembic check || echo "::warning::alembic check reported diffs — review for real model drift (events_* partition noise is expected)"
 
   # ── Frontend Lint & Build ──
   frontend:
@@ -139,11 +219,21 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # Dockerfile expects repo-root context (frontend/ + docs/); override the
+      # job default working-directory (frontend/) for this step only.
       - name: Build frontend image
-        run: docker build -t ivap-frontend-smoke .
+        working-directory: ${{ github.workspace }}
+        run: docker build -f frontend/Dockerfile -t ivap-frontend-smoke .
 
+      # nginx.conf proxies to hostnames `api` / `mediamtx` (compose service names).
+      # Standalone smoke has no compose network — stub those hosts so nginx can
+      # start; the Playwright suite only asserts the static SPA shell/CSS/fonts.
       - name: Run frontend container
-        run: docker run -d --name frontend-smoke -p 8080:80 ivap-frontend-smoke
+        run: >
+          docker run -d --name frontend-smoke -p 8080:80
+          --add-host=api:127.0.0.1
+          --add-host=mediamtx:127.0.0.1
+          ivap-frontend-smoke
 
       - uses: actions/setup-node@v4
         with:
@@ -170,7 +260,9 @@ jobs:
       - name: Render smoke (production artifact)
         env:
           PLAYWRIGHT_BASE_URL: http://localhost:8080
-        run: npx playwright test render-smoke
+        # --project=render-smoke: dedicated project with no auth.setup dependency
+        # (setup would POST /auth/login against a stubbed api host and hang on /login).
+        run: npx playwright test --project=render-smoke
 
       - name: Tear down container
         if: always()
@@ -181,8 +273,13 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      # gitleaks-action lists PR commits (and may post review comments) via the API.
+      # Without pull-requests, PR runs 403 with "Resource not accessible by integration".
+      pull-requests: write
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - uses: actions/setup-python@v5
         with:
@@ -201,12 +298,14 @@ jobs:
         run: npm audit --audit-level=high || true
 
       - name: Scan for committed secrets (gitleaks)
-        uses: gitleaks/gitleaks-action@v2
+        # v3 = Node 24 runtime (v2 is Node 20, deprecated on GitHub-hosted runners).
+        uses: gitleaks/gitleaks-action@v3
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Filesystem vulnerability scan (Trivy)
-        uses: aquasecurity/trivy-action@0.28.0
+        # Tags use the v-prefix (0.28.0 without v does not resolve). Pin latest stable.
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           scan-type: fs
           scan-ref: .
@@ -251,6 +350,12 @@ jobs:
           version: v3.16.1
       - name: Lint chart
         run: helm lint deploy/helm/ivap
+
+      - name: Promtool check alert rules
+        run: |
+          docker run --rm --entrypoint promtool \
+            -v "$PWD/prometheus:/prometheus:ro" prom/prometheus:v2.54.1 \
+            check rules /prometheus/alert.rules.yml
       - name: Render templates (catches template/values errors)
         run: helm template ivap deploy/helm/ivap > /dev/null
 
@@ -267,7 +372,8 @@ jobs:
         run: docker build -t ivap-api ./backend
 
       - name: Build Frontend image
-        run: docker build -t ivap-frontend ./frontend
+        # Context = repo root (needs frontend/ + docs/); see frontend/Dockerfile header.
+        run: docker build -f ./frontend/Dockerfile -t ivap-frontend .
 
       - name: Build Worker CPU image
         run: docker build -t ivap-worker-cpu -f ./backend/Dockerfile.worker.cpu ./backend

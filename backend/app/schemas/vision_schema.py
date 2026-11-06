@@ -11,12 +11,21 @@ _PROTOCOL_PATTERN = r"^(rtsp|rtmp|http|gb28181|file|browser)$"
 
 # ── Company ──
 
+
 class CompanyCreate(BaseModel):
     name: str = Field(min_length=1, max_length=255)
     slug: str = Field(min_length=1, max_length=100, pattern=r"^[a-z0-9\-]+$")
     description: str | None = None
     plan_tier: str = "ppe_starter"
     max_cameras: int | None = 1
+    max_pipelines: int | None = None
+    max_concurrent_running_pipelines: int | None = Field(default=None, ge=1, le=500)
+    max_storage_bytes: int | None = Field(default=None, ge=0)
+    default_timezone: str | None = Field(default=None, max_length=64)
+    legal_name: str | None = Field(default=None, max_length=255)
+    contact_email: EmailStr | None = None
+    contact_phone: str | None = Field(default=None, max_length=64)
+    locale: str | None = Field(default=None, pattern=r"^(th|en)$")
 
 
 class CompanyUpdate(BaseModel):
@@ -104,10 +113,13 @@ class CompanyCloneRequest(BaseModel):
 
 # ── Location ──
 
+
 class LocationCreate(BaseModel):
     name: str = Field(min_length=1, max_length=255)
     address: str | None = None
     company_id: UUID
+    latitude: float | None = Field(default=None, ge=-90.0, le=90.0)
+    longitude: float | None = Field(default=None, ge=-180.0, le=180.0)
 
 
 class LocationUpdate(BaseModel):
@@ -115,6 +127,8 @@ class LocationUpdate(BaseModel):
     address: str | None = None
     is_active: bool | None = None
     map_image_url: str | None = None
+    latitude: float | None = Field(default=None, ge=-90.0, le=90.0)
+    longitude: float | None = Field(default=None, ge=-180.0, le=180.0)
 
 
 class LocationResponse(BaseModel):
@@ -123,6 +137,8 @@ class LocationResponse(BaseModel):
     name: str
     address: str | None
     map_image_url: str | None = None
+    latitude: float | None = None
+    longitude: float | None = None
     is_active: bool
     created_at: datetime
     updated_at: datetime
@@ -131,6 +147,7 @@ class LocationResponse(BaseModel):
 
 
 # ── Camera ──
+
 
 class CameraCreate(BaseModel):
     name: str = Field(min_length=1, max_length=255)
@@ -141,6 +158,8 @@ class CameraCreate(BaseModel):
     location_id: UUID | None = None
     map_pos_x: float | None = Field(default=None, ge=0.0, le=100.0)
     map_pos_y: float | None = Field(default=None, ge=0.0, le=100.0)
+    latitude: float | None = Field(default=None, ge=-90.0, le=90.0)
+    longitude: float | None = Field(default=None, ge=-180.0, le=180.0)
     force_hls: bool = Field(default=False)
     is_active: bool = Field(default=True)
     external_id: str | None = Field(default=None, max_length=128)
@@ -167,15 +186,23 @@ class CameraUpdate(BaseModel):
     is_active: bool | None = None
     map_pos_x: float | None = Field(default=None, ge=0.0, le=100.0)
     map_pos_y: float | None = Field(default=None, ge=0.0, le=100.0)
+    latitude: float | None = Field(default=None, ge=-90.0, le=90.0)
+    longitude: float | None = Field(default=None, ge=-180.0, le=180.0)
     force_hls: bool | None = None
     external_id: str | None = Field(default=None, max_length=128)
     tags: list[Any] | dict[str, Any] | None = None
 
     @model_validator(mode="after")
     def _validate_browser_stream_url(self) -> Self:
-        if self.protocol == "browser" and self.stream_url is not None and self.stream_url.strip():
+        if (
+            self.protocol == "browser"
+            and self.stream_url is not None
+            and self.stream_url.strip()
+        ):
             if parse_browser_feed_id(self.stream_url.strip()) is None:
-                raise ValueError("stream_url must be browser://<uuid> for protocol browser")
+                raise ValueError(
+                    "stream_url must be browser://<uuid> for protocol browser"
+                )
         if self.protocol is not None and self.protocol != "browser":
             if self.stream_url is not None and not self.stream_url.strip():
                 raise ValueError("stream_url cannot be empty for this protocol")
@@ -226,6 +253,8 @@ class CameraResponse(BaseModel):
     is_active: bool
     map_pos_x: float | None = None
     map_pos_y: float | None = None
+    latitude: float | None = None
+    longitude: float | None = None
     force_hls: bool = False
     preview_image_url: str | None = None
     last_ping_at: datetime | None = None
@@ -245,12 +274,14 @@ class CameraResponse(BaseModel):
 
 class CameraListResponse(BaseModel):
     """Paginated camera list — items + total count for frontend pagination."""
+
     items: list[CameraResponse]
     total: int
 
 
 class RecordingChunk(BaseModel):
     """Represents a single recorded video chunk for a camera on a specific date."""
+
     filename: str
     path: str
     start_time: str
@@ -266,11 +297,13 @@ class RecordingChunk(BaseModel):
 
 class RecordingListResponse(BaseModel):
     """Paginated list for playback UI."""
+
     items: list[RecordingChunk]
     total: int
 
 
 # ── AI Model ──
+
 
 def _normalize_model_weight_path(p: str | None) -> str | None:
     """
@@ -291,12 +324,13 @@ class AIModelCreate(BaseModel):
     file_path: str | None = None
     version: str | None = None
     config: dict[str, Any] | None = None
+    algorithm_code: str | None = Field(default=None, max_length=100)
     # None / ละ field = superadmin สร้างให้ทุก company; กำหนด = company เดียว
     company_id: UUID | None = None
 
     @field_validator("company_id", mode="before")
     @classmethod
-    def _coerce_empty_company_id(cls, v) -> None | str | UUID:  # noqa: ANN001
+    def _coerce_empty_company_id(cls, v: Any) -> Any:
         if v is None or (isinstance(v, str) and v.strip() == ""):
             return None
         return v
@@ -417,6 +451,9 @@ class PipelinePresetResponse(BaseModel):
     description: str | None = None
     models_required: list[dict[str, str]]
     ai_config: dict[str, Any]
+    # False when any models_required.catalog_key is missing from PLATFORM_MODEL_CATALOG
+    # (e.g. th_ppe_plus until weights land). UI disables create-from-preset.
+    catalog_ready: bool = True
 
 
 class PipelineFromPresetCreate(BaseModel):
@@ -487,6 +524,7 @@ class PipelineListSummary(BaseModel):
 
 class PipelineListResponse(BaseModel):
     """Paginated pipeline list — items + total count for frontend pagination."""
+
     items: list[PipelineResponse]
     total: int
     summary: PipelineListSummary = Field(default_factory=PipelineListSummary)

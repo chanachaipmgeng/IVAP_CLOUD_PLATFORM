@@ -7,8 +7,7 @@ the first 10 characters (prefix) for quick DB lookups.
 
 import hashlib
 import secrets
-from datetime import datetime, timezone
-from typing import Optional
+from datetime import UTC, datetime
 from uuid import UUID
 
 from sqlalchemy import select
@@ -28,7 +27,7 @@ class ApiKeyService:
         company_id: UUID,
         created_by: UUID,
         name: str,
-        scopes: Optional[list[str]] = None,
+        scopes: list[str] | None = None,
     ):
         """
         Create a new API key.  Returns ``(db_row, raw_key)`` – the raw key
@@ -64,10 +63,10 @@ class ApiKeyService:
         row = result.scalar_one_or_none()
         if not row or not row.is_active:
             return None
-        if row.expires_at and row.expires_at < datetime.now(timezone.utc):
+        if row.expires_at and row.expires_at < datetime.now(UTC):
             return None
 
-        row.last_used_at = datetime.now(timezone.utc)
+        row.last_used_at = datetime.now(UTC)
         await self.db.commit()
         return row
 
@@ -78,7 +77,7 @@ class ApiKeyService:
         if not row or row.company_id != company_id:
             raise ValueError("API Key not found")
         row.is_active = False
-        row.revoked_at = datetime.now(timezone.utc)
+        row.revoked_at = datetime.now(UTC)
         await self.db.commit()
         return row
 

@@ -124,9 +124,13 @@ gallery grid ปรับ columns; chart ย่อบน mobile
 
 ## 12. Screenshots
 
-| ไฟล์ | Viewport |
-|------|----------|
-| `ai-studio-dataset-detail.png` | 1440×900 |
+
+| ไฟล์ | Viewport | หมายเหตุ |
+|------|----------|----------|
+| `ai-studio-dataset-detail.png` | ~1184×814 (#main-content) | — |
+
+**มาตรฐานแคป:** ดู [README.md](./README.md#มาตรฐาน-screenshot) · `..\..\scripts\capture-product-hub-screenshots.ps1 -Light` (จาก repo root)
+
 
 ---
 

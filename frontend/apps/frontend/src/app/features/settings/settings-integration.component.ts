@@ -1,6 +1,6 @@
 import { Component } from '@angular/core';
 import { IntegrationRoutingPanelComponent } from './integration-routing-panel.component';
-import { SettingsSectionHeaderComponent } from './settings-section-header.component';
+import { SettingsSectionHeaderComponent } from '@app/shared/components/settings-section-header/settings-section-header.component';
 
 @Component({
   selector: 'app-settings-integration',

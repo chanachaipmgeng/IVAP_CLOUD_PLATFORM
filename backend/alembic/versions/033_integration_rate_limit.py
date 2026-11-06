@@ -5,8 +5,9 @@ Revises: 032_integration_profile_columns
 Create Date: 2026-06-01
 """
 
-from alembic import op
 import sqlalchemy as sa
+
+from alembic import op
 
 revision = "033_integration_rate_limit"
 down_revision = "032_integration_profile_columns"

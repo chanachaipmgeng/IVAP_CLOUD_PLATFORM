@@ -1,10 +1,10 @@
 # Runbook Support — SaaS PPE (ลูกค้าไทย)
 
-**ฉบับร่าง (draft)** · อัปเดต 16 มิ.ย. 2569  
+**ฉบับร่าง (draft)** · อัปเดต ส.ค. 2569  
 **สำหรับ:** ทีม ops / support IVAP (ไม่ใช่ลูกค้าปลายทาง)  
 **ครอบคลุม:** pipeline ไม่ start · กล้อง offline · false alarm · escalation
 
-อ้างอิงเชิงลึก: [การแก้ปัญหาเบื้องต้น.md](./การแก้ปัญหาเบื้องต้น.md) · [กล้อง-พรีวิวและ-URL-สตรีม.md](./กล้อง-พรีวิวและ-URL-สตรีม.md) · [checklist-ก่อนลูกค้าเจ้าแรก-SaaS-PPE.md](./checklist-ก่อนลูกค้าเจ้าแรก-SaaS-PPE.md)
+อ้างอิงเชิงลึก: [การแก้ปัญหาเบื้องต้น.md](./การแก้ปัญหาเบื้องต้น.md) · [กล้อง-พรีวิวและ-URL-สตรีม.md](./กล้อง-พรีวิวและ-URL-สตรีม.md) · [สถานะงานที่เหลือ.md](./สถานะงานที่เหลือ.md) · [ops-go-live-checklist.md](./ops-go-live-checklist.md)
 
 ---
 
@@ -19,6 +19,18 @@
 | เวลาเริ่มอาการ (TZ) | 16 มิ.ย. 2569 10:41 +07 |
 | สิ่งที่ลูกค้าทำล่าสุด | แก้ RTSP URL / Start pipeline |
 | Request ID (ถ้ามี) | จาก header `X-Request-ID` ใน API log |
+
+### 0.1 ช่องทาง escalation / prod (กรอกก่อน go-live)
+
+| รายการ | ค่า |
+|--------|-----|
+| Prod URL / compose project | 【FILL】 เช่น `https://…` / compose project name |
+| On-call หลัก (ชื่อ/โทร/LINE) | 【FILL】 |
+| On-call สำรอง / escalate ไป engineering | 【FILL】 |
+| Grafana / Prometheus URL (ภายใน) | 【FILL】 (dev ตัวอย่าง: Grafana `:3000` / Prometheus `:9090`) |
+| ช่องทางแจ้งลูกค้า (อีเมล/LINE กลุ่ม) | 【FILL】 ให้ตรงกับคู่มือลูกค้า |
+| SLA ภายในทีม — P1 รับเคส | ≤ **15 นาที** |
+| SLA ภายในทีม — P1 แก้ชั่วคราว | ตาม [สัญญา-SaaS-PPE-ข้อจำกัด-AI.md](./สัญญา-SaaS-PPE-ข้อจำกัด-AI.md) §4 (เป้า P1 แก้ชั่วคราว **4 ชม.**) |
 
 **เครื่องมือด่วน (dev/staging):**
 
@@ -119,7 +131,7 @@ Ping ผ่านแต่ Play ไม่ขึ้น → path RTSP อาจผ
 | `event_label_mode=include` ไม่มี label นั้น | Preset v1: เฉพาะ **`head`** — `person`/`helmet` ไม่สร้าง event |
 | Detection อยู่นอก **ROI** | ขั้น 3 pipeline — วาด ROI ใหม่ |
 | PPE step ไม่รัน | ไม่มี person ในเฟรม → cascade ไม่ crop |
-| API event consumer ค้าง | `docker compose logs api` ช่วง publish Redis |
+| API event consumer ค้าง | `docker compose logs api` หา `Event consumer` / `XREADGROUP` / `XAUTOCLAIM`; ดู metrics `ai_vision_events_stream_length` + `_pending` |
 
 ### 3.2 แจ้งถี่เกิน (False alarm)
 
@@ -167,6 +179,10 @@ Ping ผ่านแต่ Play ไม่ขึ้น → path RTSP อาจผ
 
 ## 6. Post-incident
 
+> เหตุระดับแพลตฟอร์ม (บริการล่มวงกว้าง / ความปลอดภัย) ใช้กระบวนการเต็มใน
+> [incident-response.md](./incident-response.md) — SEV levels, บทบาท, comms cadence,
+> เทมเพลต postmortem (blameless)
+
 - [ ] บันทึกใน ticket: root cause, เวลาแก้, ผู้ affected
 - [ ] ถ้าเป็น config — export snapshot `ai_config` pipeline ก่อน/หลัง
 - [ ] ถ้าเป็นโมเดล — พิจารณา rollback `ai_model_versions` (ดู [แนวทางเทรนโมเดล-SaaS-PPE.md](./แนวทางเทรนโมเดล-SaaS-PPE.md))
@@ -182,7 +198,9 @@ Ping ผ่านแต่ Play ไม่ขึ้น → path RTSP อาจผ
 | [คู่มือผู้ดูแลระบบ.md](./คู่มือผู้ดูแลระบบ.md) | Flow ครบทุกฟีเจอร์ |
 | [ตัวแปรสภาพแวดล้อม-Redis-และ-Worker.md](./ตัวแปรสภาพแวดล้อม-Redis-และ-Worker.md) | Env / Redis keys |
 | Smoke sign-off | checklist § G.1 |
+| [ops-go-live-checklist.md](./ops-go-live-checklist.md) | วัน go-live: deploy / secrets / soak |
+| [สัญญา-SaaS-PPE-ข้อจำกัด-AI.md](./สัญญา-SaaS-PPE-ข้อจำกัด-AI.md) | ขอบเขต AI / SLA ร่าง |
 
 ---
 
-*ฉบับร่าง — ก่อน go-live: กรอกช่องทาง escalation, SLA, และ prod URLs ใน §0 และ §5*
+*ฉบับร่าง — ก่อน go-live: กรอกช่องทาง escalation, SLA, และ prod URLs ใน §0 และ §5 — คู่กับ [ops-go-live-checklist.md](./ops-go-live-checklist.md)*

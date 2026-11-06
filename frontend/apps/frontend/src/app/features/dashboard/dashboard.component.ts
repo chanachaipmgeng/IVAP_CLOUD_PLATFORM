@@ -1,18 +1,14 @@
 import {
-  afterNextRender,
   Component,
   computed,
   DestroyRef,
   effect,
-  ElementRef,
   inject,
   Injector,
   OnInit,
   PLATFORM_ID,
   signal,
-  viewChild,
 } from '@angular/core';
-import { DecimalPipe, isPlatformBrowser } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
 import { MatCardModule } from '@angular/material/card';
@@ -37,14 +33,14 @@ import { StatisticsCardComponent } from '@app/shared/components/statistics-card/
 import { KpiGridComponent } from '@app/shared/components/kpi-grid/kpi-grid.component';
 import { resolveApiMediaUrl } from '@app/core/utils/api-media-url';
 import { APP_M3_DIALOG_DEFAULTS } from '@app/core/dialog/app-dialog-defaults';
-import { EventDetailDialogComponent } from '../events/event-detail-dialog.component';
-import { eventResponseFromWsRecord } from '../events/event-detail-from-live';
+import { EventDetailDialogComponent } from '@app/shared/components/event-detail/event-detail-dialog.component';
+import { eventResponseFromWsRecord } from '@app/shared/components/event-detail/event-detail-from-live';
 import { WelcomeWizardComponent } from '@app/shared/components/welcome-wizard/welcome-wizard.component';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { ChartThemeService } from '@app/core/services/chart-theme.service';
 import { ThemeService } from '@app/core/services/theme.service';
 import { ToastrService } from 'ngx-toastr';
-import { translateEventStatus, translateEventType } from '@app/core/utils/event-type-label';
+import { translateEventStatus } from '@app/core/utils/event-type-label';
 import {
   buildDetectionLabelBarOptions,
   buildDowHourHeatmapOptions,
@@ -73,11 +69,10 @@ import type {
   TopPipeline,
 } from '@app/core/services/dashboard.service';
 import { EventTileComponent } from '@app/shared/components/event-tile/event-tile.component';
-import { hasUnknownFaceDetection } from '@app/core/utils/face-matches-summary';
-import { AppBadgeComponent, BadgeStatus } from '@app/shared/components/app-badge/app-badge.component';
+import { BadgeStatus } from '@app/shared/components/app-badge/app-badge.component';
 import { EmptyStateComponent } from '@app/shared/components/empty-state/empty-state.component';
 import { SetupChecklistComponent } from '@app/shared/components/setup-checklist/setup-checklist.component';
-import { CarouselComponent } from '../../shared/components/carousel/carousel.component';
+import { CarouselComponent } from '@app/shared/components/carousel/carousel.component';
 
 const DASH_DETECTION_ALERTS_KEY = 'ivap_dashboard_detection_alerts';
 const DASH_CHART_FILTERS_KEY = 'ivap_dashboard_chart_filters';

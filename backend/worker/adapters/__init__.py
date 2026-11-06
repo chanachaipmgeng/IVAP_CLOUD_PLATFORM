@@ -17,8 +17,8 @@ from __future__ import annotations
 
 from .base import (
     ADAPTERS,
-    BaseInferenceAdapter,
     AdapterDescriptor,
+    BaseInferenceAdapter,
     ensure_adapters_loaded,
     get_adapter_class,
     get_adapter_descriptors,

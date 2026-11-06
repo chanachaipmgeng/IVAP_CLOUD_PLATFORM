@@ -26,7 +26,7 @@ export abstract class BaseComponent implements OnDestroy {
   protected subscribe<T>(
     obs: Observable<T>,
     next?: (v: T) => void,
-    error?: (e: any) => void,
+    error?: (e: unknown) => void,
   ): Subscription {
     const sub = obs.pipe(takeUntil(this.destroy$)).subscribe({
       next,

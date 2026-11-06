@@ -27,7 +27,7 @@ describe('errorInterceptor', () => {
   it('shows a server-error toast on 5xx', () => {
     const { toastr } = setup();
     const next = vi.fn<HttpHandlerFn>(() => throwError(() => ({ status: 500 })));
-    run(next).subscribe({ error: () => {} });
+    run(next).subscribe({ error: () => undefined });
     expect(toastr.error).toHaveBeenCalledWith(
       'ERROR.SERVER_TOAST_MESSAGE',
       'ERROR.SERVER_TOAST_TITLE',
@@ -38,7 +38,7 @@ describe('errorInterceptor', () => {
   it('passes 401 through without a toast (auth interceptor owns it)', () => {
     const { toastr } = setup();
     const next = vi.fn<HttpHandlerFn>(() => throwError(() => ({ status: 401 })));
-    run(next).subscribe({ error: () => {} });
+    run(next).subscribe({ error: () => undefined });
     expect(toastr.error).not.toHaveBeenCalled();
     expect(toastr.warning).not.toHaveBeenCalled();
   });

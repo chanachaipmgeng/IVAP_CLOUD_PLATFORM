@@ -1,9 +1,6 @@
 """Tests for scripts.bootstrap_ppe_models (path + catalog checks)."""
 
-from pathlib import Path
-
 from scripts.bootstrap_ppe_models import (
-    PPE_CORE_FILENAME,
     YOLOV8N_FILENAME,
     check_catalog,
     resolve_models_dir,

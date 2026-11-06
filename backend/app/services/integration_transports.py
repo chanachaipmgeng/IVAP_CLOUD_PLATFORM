@@ -20,13 +20,13 @@ from app.utils.integration_url_guard import (
 )
 
 _KAFKA_TOPIC_RE = re.compile(r"^[a-zA-Z0-9._-]{1,249}$")
-_REGISTRY: dict[str, type["BaseIntegrationTransport"]] = {}
+_REGISTRY: dict[str, type[BaseIntegrationTransport]] = {}
 
 ALLOWED_TRANSPORT_TYPES = frozenset({"http_webhook", "kafka_topic"})
 
 
 def register_transport(name: str):
-    def _decorator(cls: type["BaseIntegrationTransport"]):
+    def _decorator(cls: type[BaseIntegrationTransport]):
         _REGISTRY[name.strip().lower()] = cls
         return cls
 
@@ -85,8 +85,7 @@ class TransportSendResult:
 
 class BaseIntegrationTransport(ABC):
     @abstractmethod
-    async def send(self, ctx: TransportContext) -> TransportSendResult:
-        ...
+    async def send(self, ctx: TransportContext) -> TransportSendResult: ...
 
 
 def _resolve_path(obj: dict, path: str) -> Any:
@@ -98,7 +97,9 @@ def _resolve_path(obj: dict, path: str) -> Any:
     return cur
 
 
-def resolve_kafka_partition_key(payload: dict, transport_config: dict | None) -> str | None:
+def resolve_kafka_partition_key(
+    payload: dict, transport_config: dict | None
+) -> str | None:
     cfg = transport_config if isinstance(transport_config, dict) else {}
     path = str(cfg.get("partition_key_path") or "").strip()
     if not path:
@@ -144,7 +145,10 @@ class HttpWebhookTransport(BaseIntegrationTransport):
                     for att in attachments:
                         with open(att.file_path, "rb") as handle:
                             files.append(
-                                (att.field_name, (att.filename, handle.read(), att.content_type))
+                                (
+                                    att.field_name,
+                                    (att.filename, handle.read(), att.content_type),
+                                )
                             )
                     response = await client.post(
                         ctx.endpoint.endpoint_url,
@@ -199,7 +203,9 @@ class KafkaTopicTransport(BaseIntegrationTransport):
 
 
 async def dispatch_transport(ctx: TransportContext) -> TransportSendResult:
-    tt = normalize_transport_type(getattr(ctx.endpoint, "transport_type", "http_webhook"))
+    tt = normalize_transport_type(
+        getattr(ctx.endpoint, "transport_type", "http_webhook")
+    )
     cls = _REGISTRY.get(tt)
     if cls is None:
         return TransportSendResult(ok=False, error_detail=f"Unknown transport: {tt}")

@@ -1,4 +1,4 @@
-import { Component, ErrorHandler, Input } from '@angular/core';
+import { Component, ErrorHandler } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { TranslateModule } from '@ngx-translate/core';
 import { MatButtonModule } from '@angular/material/button';
@@ -12,11 +12,12 @@ import { MatIconModule } from '@angular/material/icon';
   },
   imports: [CommonModule, TranslateModule, MatButtonModule, MatIconModule],
   template: `
-    <ng-container *ngIf="!hasError">
+    @if (!hasError) {
       <ng-content></ng-content>
-    </ng-container>
+    }
 
-    <div *ngIf="hasError" class="min-h-[400px] flex flex-col items-center justify-center text-center p-8 rounded-xl ivap-panel">
+    @if (hasError) {
+    <div class="min-h-[400px] flex flex-col items-center justify-center text-center p-8 rounded-xl ivap-panel">
       <span class="icon-tile icon-tile--4xl block mx-auto mb-4 animate-pulse text-red-500"><mat-icon>error_outline</mat-icon></span>
       <h3 class="text-xl font-bold text-primary mb-2">{{ 'ERROR.BOUNDARY_TITLE' | translate: { default: 'Something went wrong' } }}</h3>
       <p class="text-muted max-w-md mb-6">
@@ -34,21 +35,24 @@ import { MatIconModule } from '@angular/material/icon';
         </button>
       </div>
 
-      <details class="mt-8 text-left max-w-2xl w-full" *ngIf="error">
+      @if (error) {
+      <details class="mt-8 text-left max-w-2xl w-full">
         <summary class="text-xs text-muted cursor-pointer hover:text-primary transition-colors">{{ 'ERROR.SHOW_DETAILS' | translate }}</summary>
         <pre class="mt-2 p-4 rounded-md text-[10px] font-mono overflow-auto" style="background: var(--bg-input); color: var(--accent-red);">{{ error.stack || error.message || error }}</pre>
       </details>
+      }
     </div>
+    }
   `
 })
 export class ErrorBoundaryComponent implements ErrorHandler {
   hasError = false;
-  error: any = null;
+  error: Error | null = null;
 
-  handleError(error: any): void {
+  handleError(error: unknown): void {
     // Only catch rendering errors if they happen within the content
     this.hasError = true;
-    this.error = error;
+    this.error = error instanceof Error ? error : new Error(String(error));
     console.error('ErrorBoundary caught:', error);
   }
 
@@ -60,7 +64,7 @@ export class ErrorBoundaryComponent implements ErrorHandler {
   reportIssue() {
     const detail = this.error?.stack || this.error?.message || String(this.error ?? '');
     if (navigator.clipboard) {
-      navigator.clipboard.writeText(detail).then(() => {}, () => {});
+      navigator.clipboard.writeText(detail).then(() => undefined, () => undefined);
     }
   }
 }

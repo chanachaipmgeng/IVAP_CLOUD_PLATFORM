@@ -16,7 +16,7 @@ Phase coverage:
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from unittest.mock import AsyncMock, MagicMock, patch
 from uuid import uuid4
 
@@ -31,7 +31,11 @@ async def test_spatial_heatmap_cache_hit_returns_cached():
     from app.services import spatial_analytics_service as svc
 
     cid = uuid4()
-    fake_payload = {"grid_size": 20, "cells": [{"col": 1, "row": 2, "count": 5}], "max_count": 5}
+    fake_payload = {
+        "grid_size": 20,
+        "cells": [{"col": 1, "row": 2, "count": 5}],
+        "max_count": 5,
+    }
 
     redis = AsyncMock()
     redis.get.return_value = __import__("json").dumps(fake_payload).encode()
@@ -220,19 +224,24 @@ def test_clickhouse_client_disabled_returns_none(monkeypatch):
     monkeypatch.delenv("ENABLE_CLICKHOUSE_ANALYTICS", raising=False)
     assert clickhouse_client.is_enabled() is False
     result = clickhouse_client.query_heatmap_long_range(
-        cid=uuid4(), start_date=None, end_date=None, camera_id=None,
+        cid=uuid4(),
+        start_date=None,
+        end_date=None,
+        camera_id=None,
     )
     assert result is None
 
 
 @pytest.mark.asyncio
-async def test_spatial_heatmap_routes_long_range_to_clickhouse_when_enabled(monkeypatch):
+async def test_spatial_heatmap_routes_long_range_to_clickhouse_when_enabled(
+    monkeypatch,
+):
     """If range > 7d AND ClickHouse returns data, service returns ClickHouse payload."""
     from app.services import spatial_analytics_service as svc
 
     cid = uuid4()
-    start = datetime.now(timezone.utc) - timedelta(days=14)
-    end = datetime.now(timezone.utc)
+    start = datetime.now(UTC) - timedelta(days=14)
+    end = datetime.now(UTC)
 
     redis = AsyncMock()
     redis.get.return_value = None
@@ -271,12 +280,23 @@ async def test_spatial_heatmap_routes_long_range_to_clickhouse_when_enabled(monk
 
 def test_adapter_registry_resolves_known_model_types():
     """Phase 3.1 — every legacy model_type alias must resolve to an adapter."""
-    from worker.adapters import ensure_adapters_loaded, get_adapter_class, supported_model_types
+    from worker.adapters import (
+        ensure_adapters_loaded,
+        get_adapter_class,
+        supported_model_types,
+    )
 
     ensure_adapters_loaded()
     types = supported_model_types()
     # Sanity: the registry must at least contain the legacy aliases.
-    for t in ("yolov8", "yolo", "object_detection", "insightface", "face_recognition", "custom_logic"):
+    for t in (
+        "yolov8",
+        "yolo",
+        "object_detection",
+        "insightface",
+        "face_recognition",
+        "custom_logic",
+    ):
         assert t in types, f"adapter registry missing {t}"
         cls = get_adapter_class(t)
         assert cls is not None
@@ -295,6 +315,7 @@ def test_adapter_registry_unknown_type_returns_none():
 def test_custom_logic_adapter_returns_empty_detections():
     """CustomLogicAdapter is a no-op until Phase 3.3 plugs in per-algorithm rules."""
     import numpy as np
+
     from worker.adapters import get_adapter_class
 
     cls = get_adapter_class("custom_logic")
@@ -359,6 +380,7 @@ def test_custom_logic_registry_has_builtins():
 
 def test_line_crossing_fires_when_track_crosses_line():
     import numpy as np
+
     from worker.custom_logic import evaluate
 
     frame = np.zeros((480, 640, 3), dtype=np.uint8)
@@ -369,7 +391,9 @@ def test_line_crossing_fires_when_track_crosses_line():
     out_a = evaluate(
         "line_crossing",
         frame=frame,
-        previous_detections=[{"bbox": [180, 220, 220, 260], "label": "person", "track_id": 1}],
+        previous_detections=[
+            {"bbox": [180, 220, 220, 260], "label": "person", "track_id": 1}
+        ],
         state=state,
         config=cfg,
     )
@@ -379,7 +403,9 @@ def test_line_crossing_fires_when_track_crosses_line():
     out_b = evaluate(
         "line_crossing",
         frame=frame,
-        previous_detections=[{"bbox": [420, 220, 460, 260], "label": "person", "track_id": 1}],
+        previous_detections=[
+            {"bbox": [420, 220, 460, 260], "label": "person", "track_id": 1}
+        ],
         state=state,
         config=cfg,
     )
@@ -389,6 +415,7 @@ def test_line_crossing_fires_when_track_crosses_line():
 
 def test_crowd_count_zone_triggers_above_threshold():
     import numpy as np
+
     from worker.custom_logic import evaluate
 
     frame = np.zeros((480, 640, 3), dtype=np.uint8)
@@ -401,18 +428,25 @@ def test_crowd_count_zone_triggers_above_threshold():
         {"bbox": [200 + i * 30, 200, 220 + i * 30, 240], "label": "person"}
         for i in range(4)
     ]
-    out = evaluate("crowd_count_zone", frame=frame, previous_detections=dets, state={}, config=cfg)
+    out = evaluate(
+        "crowd_count_zone", frame=frame, previous_detections=dets, state={}, config=cfg
+    )
     assert len(out) == 1
     assert out[0]["crowd_count"] == 4
     # Below the threshold: no alert.
     out_low = evaluate(
-        "crowd_count_zone", frame=frame, previous_detections=dets[:2], state={}, config=cfg,
+        "crowd_count_zone",
+        frame=frame,
+        previous_detections=dets[:2],
+        state={},
+        config=cfg,
     )
     assert out_low == []
 
 
 def test_dwell_time_annotates_long_lived_tracks():
     import numpy as np
+
     from worker.custom_logic import evaluate
 
     frame = np.zeros((100, 100, 3), dtype=np.uint8)
@@ -423,8 +457,12 @@ def test_dwell_time_annotates_long_lived_tracks():
     # to a tiny negative threshold via monkey-patch of time.monotonic? Easier
     # to assert the second call still includes the detection and reports a
     # non-negative dwell_seconds.
-    evaluate("dwell_time", frame=frame, previous_detections=[det], state=state, config={})
-    out = evaluate("dwell_time", frame=frame, previous_detections=[det], state=state, config={})
+    evaluate(
+        "dwell_time", frame=frame, previous_detections=[det], state=state, config={}
+    )
+    out = evaluate(
+        "dwell_time", frame=frame, previous_detections=[det], state=state, config={}
+    )
     assert len(out) == 1
     assert out[0]["label"] == "dwell_time"
     assert out[0]["dwell_seconds"] >= 0
@@ -432,10 +470,13 @@ def test_dwell_time_annotates_long_lived_tracks():
 
 def test_custom_logic_unknown_code_returns_empty():
     import numpy as np
+
     from worker.custom_logic import evaluate
 
     frame = np.zeros((4, 4, 3), dtype=np.uint8)
-    out = evaluate("not_a_real_plugin", frame=frame, previous_detections=[], state={}, config={})
+    out = evaluate(
+        "not_a_real_plugin", frame=frame, previous_detections=[], state={}, config={}
+    )
     assert out == []
 
 
@@ -519,12 +560,12 @@ def test_format_converters_coco_roundtrip():
 
 
 def test_format_converters_voc_export_returns_zip():
+    import zipfile
+
     from app.services.dataset_format_converters import (
         ConvertedAnnotation,
         convert_yolo_to_voc,
     )
-
-    import zipfile
 
     images = [
         ConvertedAnnotation(

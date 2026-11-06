@@ -1,0 +1,158 @@
+<div #mapContainer class="cg-map-container"></div>
+
+<div class="cg-map-controls">
+  @for (ctrl of controls; track ctrl.key) {
+    <button
+      type="button"
+      class="cg-map-btn"
+      [class.active]="layerToggles()[ctrl.key]"
+      [attr.title]="ctrl.labelKey | translate"
+      (click)="onToggleLayer(ctrl.key)"
+    >
+      <span class="material-icons">{{ ctrl.icon }}</span>
+    </button>
+  }
+</div>
+
+<div class="cg-map-legend">
+  <h4>
+    <span class="material-icons">auto_awesome</span>
+    {{ 'COMMAND_CENTER.RISK_LEGEND' | translate }}
+  </h4>
+  <div class="cg-legend-row">
+    <span class="cg-legend-dot" style="background:#ef4444"></span>
+    {{ 'COMMAND_CENTER.RISK_CRITICAL' | translate }}
+  </div>
+  <div class="cg-legend-row">
+    <span class="cg-legend-dot" style="background:#f59e0b"></span>
+    {{ 'COMMAND_CENTER.RISK_WARNING' | translate }}
+  </div>
+  <div class="cg-legend-row">
+    <span class="cg-legend-dot" style="background:#06b6d4"></span>
+    {{ 'COMMAND_CENTER.RISK_MODERATE' | translate }}
+  </div>
+  <div class="cg-legend-row">
+    <span class="cg-legend-dot" style="background:#10b981"></span>
+    {{ 'COMMAND_CENTER.RISK_SAFE' | translate }}
+  </div>
+  <div class="cg-legend-note">{{ 'COMMAND_CENTER.RISK_SOURCE' | translate }}</div>
+</div>
+
+@if (placingCameraId()) {
+  <div class="cg-place-hint">
+    <span class="material-icons">pin_drop</span>
+    {{ 'COMMAND_CENTER.PLACE_HINT' | translate }}
+  </div>
+}
+
+@if (hoverCam(); as cam) {
+  <div
+    class="cg-hover-popup"
+    [style.left.px]="(hoverPos()?.x ?? 0) + 12"
+    [style.top.px]="(hoverPos()?.y ?? 0) + 12"
+    (mouseenter)="hoverCam.set(cam)"
+    (mouseleave)="clearHover()"
+  >
+    <div class="m3-chrome-bar">
+      <span class="m3-chrome-dot"></span>
+      <span class="m3-chrome-dot"></span>
+      <span class="m3-chrome-dot"></span>
+      <span class="cg-hover-popup__title">{{ cam.name }}</span>
+    </div>
+    <div class="cg-hover-popup__video">
+      <!-- Hover preview: snapshot/placeholder only — avoid extra live WS sockets. -->
+      @if (cam.previewUrl) {
+        <img [src]="cam.previewUrl" [alt]="cam.name" />
+      } @else {
+        <div class="cg-video-placeholder">
+          <span class="material-icons">videocam</span>
+        </div>
+      }
+      <span class="cg-live-badge" [class.offline]="!cam.online">
+        ● {{ (cam.online ? 'COMMAND_CENTER.CAMERA_ONLINE' : 'COMMAND_CENTER.CAMERA_OFFLINE') | translate }}
+      </span>
+    </div>
+    @if (cam.eventCount > 0) {
+      <div class="cg-hover-popup__meta">
+        {{ 'COMMAND_CENTER.EVENTS_24H' | translate }}: {{ cam.eventCount }}
+        ({{ 'COMMAND_CENTER.PENDING' | translate }}: {{ cam.pendingCount }})
+      </div>
+    }
+  </div>
+}
+
+@if (showIncidentPopup() && mode() === 'incident' && activeIncident(); as inc) {
+  <div class="cg-incident-popup">
+    <div class="cg-incident-popup__header">
+      <span class="cg-pulse-dot cg-pulse-dot--red"></span>
+      <h3>{{ 'COMMAND_CENTER.INCIDENT_DETECTED' | translate }}</h3>
+      <button type="button" class="cg-icon-btn" (click)="closeIncident.emit()">
+        <span class="material-icons">close</span>
+      </button>
+    </div>
+    <div class="cg-incident-popup__body">
+      <div class="cg-incident-popup__video">
+        @if (inc.pipelineId) {
+          <!-- Live player is owned by the page focus overlay / right panel to avoid
+               double WebSocket sockets for the same pipelineId. -->
+          @if (inc.snapshotUrl) {
+            <img [src]="inc.snapshotUrl" [alt]="inc.title" />
+            <div class="cg-live-badge snapshot">{{ 'COMMAND_CENTER.SNAPSHOT' | translate }}</div>
+          } @else {
+            <div class="cg-video-placeholder">
+              <span class="material-icons">videocam</span>
+            </div>
+            <div class="cg-live-badge">● {{ 'LIVE.CONNECTED' | translate }}</div>
+          }
+        } @else if (inc.snapshotUrl) {
+          <img [src]="inc.snapshotUrl" [alt]="inc.title" />
+          <div class="cg-live-badge snapshot">{{ 'COMMAND_CENTER.SNAPSHOT' | translate }}</div>
+        } @else {
+          <div class="cg-video-placeholder">
+            <span class="material-icons">videocam</span>
+          </div>
+        }
+      </div>
+      <div class="cg-incident-popup__info">
+        <div class="cg-incident-detail">
+          <span class="cg-incident-detail__label">{{ 'COMMAND_CENTER.INCIDENT_TYPE' | translate }}</span>
+          <span class="cg-incident-detail__value text-red">{{ inc.title }}</span>
+        </div>
+        <div class="cg-incident-detail">
+          <span class="cg-incident-detail__label">{{ 'COMMAND_CENTER.INCIDENT_LOCATION' | translate }}</span>
+          <span class="cg-incident-detail__value">{{ inc.desc }}</span>
+        </div>
+        <div class="cg-incident-detail">
+          <span class="cg-incident-detail__label">{{ 'COMMAND_CENTER.INCIDENT_TIME' | translate }}</span>
+          <span class="cg-incident-detail__value">{{ inc.time }}</span>
+        </div>
+        <div class="cg-incident-actions">
+          <button type="button" class="cg-btn cg-btn--amber" (click)="openFocus.emit()">
+            <span class="material-icons">fullscreen</span>
+            {{ 'COMMAND_CENTER.FOCUS' | translate }}
+          </button>
+          @if (inc.status === 'pending') {
+            <button
+              type="button"
+              class="cg-btn cg-btn--success"
+              [disabled]="handlingIncident()"
+              (click)="resolveIncident.emit('handled')"
+            >
+              <span class="material-icons">task_alt</span>
+              {{ 'COMMAND_CENTER.HANDLE' | translate }}
+            </button>
+            <button
+              type="button"
+              class="cg-btn cg-btn--muted"
+              [disabled]="handlingIncident()"
+              (click)="resolveIncident.emit('dismissed')"
+            >
+              <span class="material-icons">block</span>
+              {{ 'COMMAND_CENTER.DISMISS' | translate }}
+            </button>
+          }
+        </div>
+      </div>
+    </div>
+  </div>
+}

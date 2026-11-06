@@ -22,12 +22,13 @@ import os
 from collections.abc import AsyncIterator
 from typing import Any
 
-
 logger = logging.getLogger(__name__)
 
 
 TOPIC_EVENTS = os.environ.get("KAFKA_TOPIC_EVENTS", "ai_vision.events")
-TOPIC_PIPELINE_STATUS = os.environ.get("KAFKA_TOPIC_PIPELINE_STATUS", "ai_vision.pipeline_status")
+TOPIC_PIPELINE_STATUS = os.environ.get(
+    "KAFKA_TOPIC_PIPELINE_STATUS", "ai_vision.pipeline_status"
+)
 TOPIC_EVENTS_DLQ = os.environ.get("KAFKA_TOPIC_EVENTS_DLQ", "ai_vision.events_dlq")
 
 
@@ -61,7 +62,9 @@ async def get_producer() -> Any:
         try:
             p = AIOKafkaProducer(
                 bootstrap_servers=_bootstrap(),
-                value_serializer=lambda v: v if isinstance(v, bytes) else json.dumps(v).encode("utf-8"),
+                value_serializer=lambda v: (
+                    v if isinstance(v, bytes) else json.dumps(v).encode("utf-8")
+                ),
                 acks="all",
                 enable_idempotence=True,
                 linger_ms=20,

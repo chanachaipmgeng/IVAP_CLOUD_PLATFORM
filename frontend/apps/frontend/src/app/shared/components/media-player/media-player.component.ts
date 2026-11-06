@@ -115,12 +115,12 @@ import { BboxOverlayComponent } from '../bbox-overlay/bbox-overlay.component';
               [hostClass]="html5HostClass()"
               [hostBg]="html5HostBg()"
               [videoClass]="html5VideoClass()"
-              (loadstart)="html5Loadstart.emit($event)"
-              (canplay)="html5Canplay.emit($event)"
-              (loadedmetadata)="html5Loadedmetadata.emit($event)"
-              (timeupdate)="html5Timeupdate.emit($event)"
-              (error)="html5Error.emit($event)"
-              (ended)="html5Ended.emit()"
+              (videoLoadstart)="html5Loadstart.emit($event)"
+              (videoCanplay)="html5Canplay.emit($event)"
+              (videoLoadedmetadata)="html5Loadedmetadata.emit($event)"
+              (videoTimeupdate)="html5Timeupdate.emit($event)"
+              (videoError)="html5Error.emit($event)"
+              (videoEnded)="html5Ended.emit()"
             />
           }
           @case ('webrtc') {
@@ -137,7 +137,7 @@ import { BboxOverlayComponent } from '../bbox-overlay/bbox-overlay.component';
               [hostBg]="html5HostBg()"
               videoClass="w-full h-full object-contain"
               (connected)="webrtcConnected.emit()"
-              (error)="webrtcError.emit($event)"
+              (videoError)="webrtcError.emit($event)"
             />
           }
           @case ('chrome_only') {
@@ -287,9 +287,9 @@ export class MediaPlayerComponent {
     const el = this.fullscreenElement();
     if (!el) return;
     if (!this.document.fullscreenElement) {
-      el.requestFullscreen?.().catch(() => {});
+      el.requestFullscreen?.().catch(() => undefined);
     } else {
-      this.document.exitFullscreen?.().catch(() => {});
+      this.document.exitFullscreen?.().catch(() => undefined);
     }
   }
 }

@@ -18,8 +18,13 @@
   position: relative;
   padding: var(--space-5) var(--space-5) var(--space-4);
   border-radius: var(--radius-lg);
-  background: var(--landing-inset-bg, color-mix(in srgb, var(--glass-bg) 38%, transparent));
-  border: 1px solid color-mix(in srgb, var(--glass-border) 80%, transparent);
+  // Default graphite (dark theme). Light theme overrides in `_landing-page.scss`.
+  background: #141419;
+  --text-primary: #ededed;
+  --text-secondary: #b4b4ba;
+  --text-muted: #8a8a90;
+  color: var(--text-primary);
+  border: 1px solid rgba(255, 255, 255, 0.07);
   overflow: hidden;
   transition:
     transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1),

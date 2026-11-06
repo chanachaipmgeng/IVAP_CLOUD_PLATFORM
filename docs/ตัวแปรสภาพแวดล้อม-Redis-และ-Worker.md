@@ -72,14 +72,16 @@
 | `MODELS_DIR` | `/app/models_store` | ที่เก็บไฟล์โมเดล |
 | `DATASETS_DIR` | `/app/datasets` | ต้องตรงกับ API — อ่านชุดข้อมูลเทรนจากดิสก์ (path ใน DB ใต้โฟลเดอร์นี้) |
 | `WORKER_DEVICE` | `cuda:0` | `cpu` หรือ `cuda:0` — Compose override ใน `docker-compose.worker-cpu.yml` |
-| `ENABLE_HW_DECODE` | `0` | เปิด PyAV + NVDEC ใน `hw_video_capture.open_capture()` (RTSP/RTMP); fallback OpenCV เมื่อ HW ไม่พร้อม |
+| `ENABLE_HW_DECODE` | `1` (GPU compose; `0` on `docker-compose.worker-cpu.yml`) | เปิด PyAV + NVDEC ใน `hw_video_capture.open_capture()` (RTSP/RTMP); fallback OpenCV เมื่อ HW ไม่พร้อม. Code default ยังเป็น `0` ถ้าไม่ตั้ง env — Compose GPU ตั้ง `:-1` |
 | `HW_DECODE_DEVICE` | `cuda` | อุปกรณ์ที่ใช้กับ PyAV hwaccel (`cuda` / `cpu`) |
 | `ENABLE_MEDIAMTX_PUBLISH` | `0` | Worker push annotated frame ผ่าน `ffmpeg` ไปยัง MediaMTX RTSP (`mediamtx_publisher`) |
 | `MEDIAMTX_RTSP_URL` | `rtsp://mediamtx:8554` | Base URL ของ MediaMTX RTSP server |
 | `MEDIAMTX_ENCODER` | `auto` | `auto` = ลอง `h264_nvenc` ก่อน, fallback `libx264 -preset ultrafast`; ค่าอื่น = บังคับ encoder นั้น |
 | `MEDIAMTX_BITRATE` | `2500k` | บิตเรตที่ตั้งให้ ffmpeg |
-| `INFERENCE_BACKEND` | `local` | `triton` = ส่ง YOLO ไป Triton gRPC; fallback `local` เมื่อ Triton ติดต่อไม่ได้ |
+| `INFERENCE_BACKEND` | `local` | `triton` = YOLO (เฉพาะ weight ที่ตรง `TRITON_YOLO_WEIGHT`, ไม่เปิด tracking) + InsightFace recognition ผ่าน Triton gRPC; detect (SCRFD) ยัง local; fallback local เมื่อ Triton ติดต่อไม่ได้ (cooldown 30s) |
 | `TRITON_URL` | `triton:8001` | host:port ของ Triton gRPC |
+| `TRITON_YOLO_WEIGHT` | `yolov8n.pt` | basename ของ YOLO weight ที่ export ขึ้น Triton — detector อื่น (เช่น PPE platform) รัน local เสมอ |
+| `TRITON_FACE_MODEL` | `insightface` | ชื่อโมเดล recognition บน Triton model repository |
 | `ENABLE_KAFKA_BROKER` | `0` | เปิด `kafka_publisher` mirror payload ไปยัง Kafka |
 | `KAFKA_BOOTSTRAP_SERVERS` | `kafka:9092` | (เหมือนฝั่ง API) |
 
@@ -89,7 +91,7 @@
 
 | ตัวแปร | ค่าเริ่มต้น | ที่กำหนด |
 |--------|-------------|----------|
-| `DATA_RETENTION_DAYS` | `30` | `app/services/data_cleanup.py` — ลบอีเวนต์และมีเดียเก่า |
+| `DATA_RETENTION_DAYS` | `30` | `app/services/retention_policy.py` (API leader-gated) — ลบอีเวนต์/มีเดียเก่า + orphan sweeps รวม `camera_previews` |
 
 ---
 
@@ -183,7 +185,7 @@ ClickHouse `events_kafka` (Kafka engine table) subscribe topic `ai_vision.events
 | `pgdata` | ข้อมูล PostgreSQL |
 | `redisdata` | ข้อมูล Redis |
 | (bind mount) | **`./models` → `/app/models_store`** บน **worker** และ **training-worker** — ไฟล์ `.pt` บนโฮสต์ (ไม่ใช่ named volume `ai_models`) |
-| (bind mount) | **`./triton/model_repository` → `/models`** บน **`triton`** (ONNX + `config.pbtxt`) — สร้างด้วย `python -m scripts.export_to_triton` |
+| (bind mount) | **`./triton/model_repository` → `/models`** บน **`triton`** เท่านั้น (worker ไม่ mount) — export ใน worker แล้ว `docker cp` กลับโฮสต์; คู่มือ `triton/model_repository/README.md` |
 | `snapshots`, `clips` | ภาพและคลิปจากอีเวนต์ |
 | `datasets` | ชุดภาพ AI Studio |
 | `playground` | ไฟล์ Playground — **api** (เขียน pending + เสิร์ฟ `/playground/*`) และ **worker** (อ่าน pending + เขียนรูปผล) ต้อง mount **ชุดเดียวกัน** |

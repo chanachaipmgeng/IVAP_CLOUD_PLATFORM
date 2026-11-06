@@ -6,8 +6,8 @@ and returns a structured report.
 import asyncio
 import logging
 import time
-from datetime import datetime, timezone
-from typing import Any, Dict, Optional
+from datetime import UTC, datetime
+from typing import Any
 
 import redis.asyncio as aioredis
 from sqlalchemy import text
@@ -19,13 +19,13 @@ logger = logging.getLogger(__name__)
 class HealthService:
     def __init__(
         self,
-        db: Optional[AsyncSession] = None,
-        redis: Optional[aioredis.Redis] = None,
+        db: AsyncSession | None = None,
+        redis: aioredis.Redis | None = None,
     ):
         self.db = db
         self.redis = redis
 
-    async def check_database(self) -> Dict[str, Any]:
+    async def check_database(self) -> dict[str, Any]:
         if not self.db:
             return {"status": "unknown", "message": "No DB session"}
         try:
@@ -37,7 +37,7 @@ class HealthService:
             logger.error("DB health check failed: %s", exc)
             return {"status": "unhealthy", "error": str(exc)}
 
-    async def check_redis(self) -> Dict[str, Any]:
+    async def check_redis(self) -> dict[str, Any]:
         if not self.redis:
             return {"status": "unknown", "message": "No Redis connection"}
         try:
@@ -49,9 +49,10 @@ class HealthService:
             logger.error("Redis health check failed: %s", exc)
             return {"status": "unhealthy", "error": str(exc)}
 
-    async def check_gpu(self) -> Dict[str, Any]:
+    async def check_gpu(self) -> dict[str, Any]:
         try:
             import torch
+
             if torch.cuda.is_available():
                 return {
                     "status": "available",
@@ -62,7 +63,7 @@ class HealthService:
         except ImportError:
             return {"status": "not_installed"}
 
-    async def comprehensive(self) -> Dict[str, Any]:
+    async def comprehensive(self) -> dict[str, Any]:
         t0 = time.time()
         results = await asyncio.gather(
             self.check_database(),
@@ -71,7 +72,7 @@ class HealthService:
             return_exceptions=True,
         )
 
-        def _component_result(r: Any) -> Dict[str, Any]:
+        def _component_result(r: Any) -> dict[str, Any]:
             if isinstance(r, Exception):
                 return {"status": "error", "error": str(r)}
             return r
@@ -85,13 +86,15 @@ class HealthService:
             redis_result.get("status", "unknown"),
         ]
         overall = (
-            "unhealthy" if "unhealthy" in statuses or "error" in statuses
-            else "degraded" if "degraded" in statuses
+            "unhealthy"
+            if "unhealthy" in statuses or "error" in statuses
+            else "degraded"
+            if "degraded" in statuses
             else "healthy"
         )
         return {
             "status": overall,
-            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "timestamp": datetime.now(UTC).isoformat(),
             "check_duration_ms": round((time.time() - t0) * 1000, 2),
             "components": {
                 "database": db_result,

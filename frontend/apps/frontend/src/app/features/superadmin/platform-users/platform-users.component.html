@@ -1,16 +1,27 @@
 <div class="ivap-m3-native ivap-page-stack">
   <app-page-header titleKey="PLATFORM_USERS.TITLE" subtitleKey="PLATFORM_USERS.SUBTITLE">
-    <div actions>
+    <div actions class="flex flex-wrap items-center gap-2">
       <app-data-table-toolbar
         [tableId]="tableId"
         [columns]="tableColumns"
         [visibleColumns]="visibleColumns()"
         (visibleColumnsChange)="visibleColumns.set($event)"
       />
-      <button mat-flat-button color="primary" (click)="openDialog()">
+      <button mat-flat-button color="primary" [matMenuTriggerFor]="addUserMenu">
         <mat-icon class="!text-lg mr-1" aria-hidden="true">person_add</mat-icon>
         {{ 'USERS.ADD_USER' | translate }}
+        <mat-icon class="!text-lg ml-1">arrow_drop_down</mat-icon>
       </button>
+      <mat-menu #addUserMenu="matMenu">
+        <button mat-menu-item (click)="openDialog(undefined, 'tenant')">
+          <mat-icon aria-hidden="true">business</mat-icon>
+          {{ 'PLATFORM_USERS.ADD_TENANT_USER' | translate }}
+        </button>
+        <button mat-menu-item (click)="openDialog(undefined, 'platform')">
+          <mat-icon aria-hidden="true">admin_panel_settings</mat-icon>
+          {{ 'PLATFORM_USERS.ADD_PLATFORM_ADMIN' | translate }}
+        </button>
+      </mat-menu>
     </div>
   </app-page-header>
 
@@ -32,8 +43,17 @@
       <mat-label>{{ 'PLATFORM_USERS.FILTER_SEARCH' | translate }}</mat-label>
       <input matInput formControlName="q" (keyup.enter)="applyFilters()" />
     </mat-form-field>
-    <button mat-stroked-button type="button" (click)="applyFilters()"
-            [disabled]="loading()">
+    <mat-form-field ivapField="toolbar" subscriptSizing="dynamic" class="w-full sm:w-44">
+      <mat-label>{{ 'COMMON.STATUS' | translate }}</mat-label>
+      <mat-select [formControl]="statusFilter">
+        <mat-option value="all">{{ 'USERS.FILTER_ALL' | translate }}</mat-option>
+        <mat-option value="active">{{ 'USERS.STATUS_ACTIVE' | translate }}</mat-option>
+        <mat-option value="inactive">{{ 'USERS.STATUS_INACTIVE' | translate }}</mat-option>
+        <mat-option value="face_enrolled">{{ 'USERS.ENROLLED' | translate }}</mat-option>
+        <mat-option value="platform_admin">{{ 'PLATFORM_USERS.FILTER_PLATFORM' | translate }}</mat-option>
+      </mat-select>
+    </mat-form-field>
+    <button mat-stroked-button type="button" (click)="applyFilters()" [disabled]="loading()">
       <mat-icon class="mr-1">search</mat-icon> {{ 'PLATFORM_USERS.APPLY_FILTERS' | translate }}
     </button>
   </form>
@@ -53,124 +73,196 @@
         </button>
       </app-empty-state>
     </div>
+  } @else if (users().length === 0) {
+    <div class="rounded-xl ivap-panel px-6">
+      <app-empty-state
+        icon="group"
+        [title]="'PLATFORM_USERS.EMPTY_TITLE' | translate"
+        [subtitle]="'PLATFORM_USERS.EMPTY_SUBTITLE' | translate"
+      >
+        <button mat-stroked-button type="button" [matMenuTriggerFor]="emptyAddMenu">
+          <mat-icon class="!text-lg mr-1">person_add</mat-icon>
+          {{ 'USERS.ADD_USER' | translate }}
+        </button>
+        <mat-menu #emptyAddMenu="matMenu">
+          <button mat-menu-item (click)="openDialog(undefined, 'tenant')">{{ 'PLATFORM_USERS.ADD_TENANT_USER' | translate }}</button>
+          <button mat-menu-item (click)="openDialog(undefined, 'platform')">{{ 'PLATFORM_USERS.ADD_PLATFORM_ADMIN' | translate }}</button>
+        </mat-menu>
+      </app-empty-state>
+    </div>
   } @else {
-  <div class="rounded-xl overflow-x-auto ivap-panel">
-    <table mat-table [dataSource]="users()" class="w-full min-w-[800px]">
-      <ng-container matColumnDef="full_name">
-        <th mat-header-cell *matHeaderCellDef>{{ 'PLATFORM_USERS.COL_NAME' | translate }}</th>
-        <td mat-cell *matCellDef="let row">
-          <div class="flex items-center gap-3">
-            <div class="w-8 h-8 rounded-lg ivap-avatar-initial text-xs">
-              {{ row.full_name.charAt(0) }}
-            </div>
-            <span class="font-medium" style="color: var(--text-primary);">{{ row.full_name }}</span>
-          </div>
-        </td>
-      </ng-container>
-      <ng-container matColumnDef="email">
-        <th mat-header-cell *matHeaderCellDef>{{ 'PLATFORM_USERS.COL_EMAIL' | translate }}</th>
-        <td mat-cell *matCellDef="let row" style="color: var(--text-secondary);">{{ row.email }}</td>
-      </ng-container>
-      <ng-container matColumnDef="role">
-        <th mat-header-cell *matHeaderCellDef>{{ 'PLATFORM_USERS.COL_ROLE' | translate }}</th>
-        <td mat-cell *matCellDef="let row">
-          <span class="px-2.5 py-1 rounded-full text-xs font-medium"
-                [style.background]="roleChipStyle(row).background"
-                [style.color]="roleChipStyle(row).color"
-                [style.border]="roleChipStyle(row).border">
-            {{ roleLabel(row) }}
-          </span>
-        </td>
-      </ng-container>
-      <ng-container matColumnDef="company_name">
-        <th mat-header-cell *matHeaderCellDef>{{ 'PLATFORM_USERS.COL_COMPANY' | translate }}</th>
-        <td mat-cell *matCellDef="let row" style="color: var(--text-secondary);">
-          @if (row.company_id) {
-            <span>{{ row.company_name || '—' }}</span>
-          } @else {
-            <span class="text-xs italic text-muted">{{ 'PLATFORM_USERS.NO_TENANT' | translate }}</span>
-          }
-        </td>
-      </ng-container>
-      <ng-container matColumnDef="face_status">
-        <th mat-header-cell *matHeaderCellDef>{{ 'PLATFORM_USERS.COL_FACE' | translate }}</th>
-        <td mat-cell *matCellDef="let row">
-          @if (row.has_face_enrolled) {
-            <div class="inline-flex flex-wrap items-center gap-1">
-              <span class="ivap-stat-chip ivap-stat-chip--green !px-2 !py-0.5 !text-xs font-medium">
-                <mat-icon class="!text-sm !w-4 !h-4">check_circle</mat-icon> {{ 'USERS.ENROLLED' | translate }}
-              </span>
-              <button mat-icon-button class="!w-8 !h-8" (click)="openFaceFullPage(row)" [matTooltip]="'PLATFORM_USERS.TOOLTIP_FULL_PAGE_ENROLL' | translate" [attr.aria-label]="'PLATFORM_USERS.TOOLTIP_FULL_PAGE_ENROLL' | translate">
-                <mat-icon class="!text-lg" style="color: var(--accent-cyan);">open_in_new</mat-icon>
-              </button>
-              <button mat-icon-button class="!w-8 !h-8" (click)="clearFaceEmbedding(row)" [matTooltip]="'PLATFORM_USERS.TOOLTIP_CLEAR_FACE' | translate" [attr.aria-label]="'PLATFORM_USERS.TOOLTIP_CLEAR_FACE' | translate">
-                <mat-icon class="!text-lg" style="color: var(--accent-orange);">face_retouching_off</mat-icon>
-              </button>
-            </div>
-          } @else {
-            <div class="inline-flex flex-wrap items-center gap-1">
-              <button mat-stroked-button class="!h-7 !text-xs !min-w-0 !px-2"
-                      (click)="openFaceEnroll(row)">
-                <mat-icon class="!text-sm !w-4 !h-4 mr-0.5">face</mat-icon> {{ 'PLATFORM_USERS.ENROLL_FACE' | translate }}
-              </button>
-              <button mat-icon-button class="!w-8 !h-8" (click)="openFaceFullPage(row)" [matTooltip]="'PLATFORM_USERS.TOOLTIP_FULL_PAGE_ENROLL' | translate" [attr.aria-label]="'PLATFORM_USERS.TOOLTIP_FULL_PAGE_ENROLL' | translate">
-                <mat-icon class="!text-lg" style="color: var(--accent-cyan);">open_in_new</mat-icon>
-              </button>
-            </div>
-          }
-        </td>
-      </ng-container>
-      <ng-container matColumnDef="is_active">
-        <th mat-header-cell *matHeaderCellDef>{{ 'PLATFORM_USERS.COL_STATUS' | translate }}</th>
-        <td mat-cell *matCellDef="let row">
-          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium"
-                [class]="row.is_active ? 'status-live' : 'status-offline'">
-            <span class="w-1.5 h-1.5 rounded-full" [class]="row.is_active ? 'animate-pulse-glow' : ''"
-                  [style.background]="row.is_active ? 'var(--accent-green)' : 'var(--accent-red)'"></span>
-            {{ row.is_active ? ('USERS.STATUS_ACTIVE' | translate) : ('USERS.STATUS_INACTIVE' | translate) }}
-          </span>
-        </td>
-      </ng-container>
-      <ng-container matColumnDef="actions">
-        <th mat-header-cell *matHeaderCellDef>{{ 'PLATFORM_USERS.COL_ACTIONS' | translate }}</th>
-        <td mat-cell *matCellDef="let row">
-          @if (row.company_id) {
-            <button mat-icon-button (click)="goTenantUsers(row.company_id)"
-                    [matTooltip]="'PLATFORM_USERS.OPEN_TENANT_USER' | translate"
-                    [attr.aria-label]="'PLATFORM_USERS.OPEN_TENANT_USER' | translate">
-              <mat-icon>open_in_new</mat-icon>
+    <app-kpi-grid [cols]="4">
+      <app-statistics-card
+        icon="groups"
+        [label]="'USERS.STAT_TOTAL' | translate"
+        [value]="total()"
+        tone="cyan"
+      />
+      <app-statistics-card
+        icon="check_circle"
+        [label]="'USERS.STAT_ACTIVE' | translate"
+        [value]="statActive()"
+        [hint]="'USERS.STAT_PAGE_HINT' | translate"
+        tone="green"
+      />
+      <app-statistics-card
+        icon="admin_panel_settings"
+        [label]="'PLATFORM_USERS.STAT_PLATFORM' | translate"
+        [value]="statPlatform()"
+        [hint]="'USERS.STAT_PAGE_HINT' | translate"
+        tone="purple"
+      />
+      <app-statistics-card
+        icon="face"
+        [label]="'USERS.STAT_FACE' | translate"
+        [value]="statFace()"
+        [hint]="'USERS.STAT_PAGE_HINT' | translate"
+        tone="orange"
+      />
+    </app-kpi-grid>
+
+    <div class="rounded-xl overflow-x-auto ivap-panel">
+      <table mat-table [dataSource]="filteredUsers()" class="w-full min-w-[900px]">
+        <ng-container matColumnDef="avatar">
+          <th mat-header-cell *matHeaderCellDef></th>
+          <td mat-cell *matCellDef="let row">
+            <button type="button" class="w-9 h-9 rounded-lg overflow-hidden border flex items-center justify-center p-0 cursor-pointer"
+                    style="border-color: var(--border-color); background: color-mix(in srgb, var(--accent-cyan) 8%, transparent);"
+                    (click)="openUser(row)"
+                    [attr.aria-label]="row.full_name">
+              @if (avatarUrl(row); as src) {
+                <img [src]="src" [alt]="row.full_name" class="w-full h-full object-cover" />
+              } @else {
+                <span class="text-xs font-semibold" style="color: var(--accent-cyan);">{{ initials(row.full_name) }}</span>
+              }
             </button>
-          }
-          <button mat-icon-button (click)="openDialog(row)"
-                  [matTooltip]="'COMMON.EDIT' | translate"
-                  [attr.aria-label]="'COMMON.EDIT' | translate">
-            <mat-icon>edit</mat-icon>
-          </button>
-          <button mat-icon-button (click)="openFaceEnroll(row)"
-                  [matTooltip]="'USERS.FACE_ENROLLMENT' | translate"
-                  [attr.aria-label]="'USERS.FACE_ENROLLMENT' | translate">
-            <mat-icon>face</mat-icon>
-          </button>
-          @if (row.is_active) {
-            <button mat-icon-button color="warn" (click)="deactivateUser(row.id)"
-                    [matTooltip]="'COMMON.DELETE' | translate"
-                    [attr.aria-label]="'COMMON.DELETE' | translate">
-              <mat-icon>person_off</mat-icon>
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="full_name">
+          <th mat-header-cell *matHeaderCellDef>{{ 'PLATFORM_USERS.COL_NAME' | translate }}</th>
+          <td mat-cell *matCellDef="let row">
+            <button type="button" class="font-medium text-left bg-transparent border-0 p-0 cursor-pointer hover:underline"
+                    style="color: var(--text-primary);"
+                    (click)="openUser(row)">
+              {{ row.full_name }}
             </button>
-          }
-        </td>
-      </ng-container>
-      <tr mat-header-row *matHeaderRowDef="displayedColumns()"></tr>
-      <tr mat-row *matRowDef="let row; columns: displayedColumns();" class="hover:!bg-white/[0.02] transition-colors"></tr>
-    </table>
-    <app-ivap-paginator
-      class="mt-3 block"
-      [length]="total()"
-      [pageSize]="pageSize"
-      [pageIndex]="pageIndex()"
-      [pageSizeOptions]="adminPageSizeOptions"
-      (page)="onPage($event)"
-    />
-  </div>
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="email">
+          <th mat-header-cell *matHeaderCellDef>{{ 'PLATFORM_USERS.COL_EMAIL' | translate }}</th>
+          <td mat-cell *matCellDef="let row" style="color: var(--text-secondary);">{{ row.email }}</td>
+        </ng-container>
+        <ng-container matColumnDef="role">
+          <th mat-header-cell *matHeaderCellDef>{{ 'PLATFORM_USERS.COL_ROLE' | translate }}</th>
+          <td mat-cell *matCellDef="let row">
+            <span class="px-2.5 py-1 rounded-full text-xs font-medium"
+                  [style.background]="roleChipStyle(row).background"
+                  [style.color]="roleChipStyle(row).color"
+                  [style.border]="roleChipStyle(row).border">
+              {{ roleLabel(row) }}
+            </span>
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="company_name">
+          <th mat-header-cell *matHeaderCellDef>{{ 'PLATFORM_USERS.COL_COMPANY' | translate }}</th>
+          <td mat-cell *matCellDef="let row" style="color: var(--text-secondary);">
+            @if (row.company_id) {
+              <span>{{ row.company_name || '—' }}</span>
+            } @else {
+              <span class="text-xs italic" style="color: var(--text-muted);">{{ 'PLATFORM_USERS.NO_TENANT' | translate }}</span>
+            }
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="face_status">
+          <th mat-header-cell *matHeaderCellDef>{{ 'PLATFORM_USERS.COL_FACE' | translate }}</th>
+          <td mat-cell *matCellDef="let row">
+            @if (row.has_face_enrolled) {
+              <div class="inline-flex flex-wrap items-center gap-1">
+                <span class="ivap-stat-chip ivap-stat-chip--green !px-2 !py-0.5 !text-xs font-medium">
+                  <mat-icon class="!text-sm !w-4 !h-4">check_circle</mat-icon> {{ 'USERS.ENROLLED' | translate }}
+                </span>
+                <button mat-icon-button class="!w-8 !h-8" (click)="openFaceFullPage(row)" [matTooltip]="'PLATFORM_USERS.TOOLTIP_FULL_PAGE_ENROLL' | translate" [attr.aria-label]="'PLATFORM_USERS.TOOLTIP_FULL_PAGE_ENROLL' | translate">
+                  <mat-icon class="!text-lg" style="color: var(--accent-cyan);">open_in_new</mat-icon>
+                </button>
+                <button mat-icon-button class="!w-8 !h-8" (click)="clearFaceEmbedding(row)" [matTooltip]="'PLATFORM_USERS.TOOLTIP_CLEAR_FACE' | translate" [attr.aria-label]="'PLATFORM_USERS.TOOLTIP_CLEAR_FACE' | translate">
+                  <mat-icon class="!text-lg" style="color: var(--accent-orange);">face_retouching_off</mat-icon>
+                </button>
+              </div>
+            } @else {
+              <div class="inline-flex flex-wrap items-center gap-1">
+                <button mat-stroked-button class="!h-7 !text-xs !min-w-0 !px-2" (click)="openFaceEnroll(row)">
+                  <mat-icon class="!text-sm !w-4 !h-4 mr-0.5">face</mat-icon> {{ 'PLATFORM_USERS.ENROLL_FACE' | translate }}
+                </button>
+                <button mat-icon-button class="!w-8 !h-8" (click)="openFaceFullPage(row)" [matTooltip]="'PLATFORM_USERS.TOOLTIP_FULL_PAGE_ENROLL' | translate" [attr.aria-label]="'PLATFORM_USERS.TOOLTIP_FULL_PAGE_ENROLL' | translate">
+                  <mat-icon class="!text-lg" style="color: var(--accent-cyan);">open_in_new</mat-icon>
+                </button>
+              </div>
+            }
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="is_active">
+          <th mat-header-cell *matHeaderCellDef>{{ 'PLATFORM_USERS.COL_STATUS' | translate }}</th>
+          <td mat-cell *matCellDef="let row">
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium"
+                  [class]="row.is_active ? 'status-live' : 'status-offline'">
+              <span class="w-1.5 h-1.5 rounded-full" [class]="row.is_active ? 'animate-pulse-glow' : ''"
+                    [style.background]="row.is_active ? 'var(--accent-green)' : 'var(--accent-red)'"></span>
+              {{ row.is_active ? ('USERS.STATUS_ACTIVE' | translate) : ('USERS.STATUS_INACTIVE' | translate) }}
+            </span>
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="actions">
+          <th mat-header-cell *matHeaderCellDef>{{ 'PLATFORM_USERS.COL_ACTIONS' | translate }}</th>
+          <td mat-cell *matCellDef="let row">
+            @if (row.company_id) {
+              <button mat-icon-button (click)="goTenantUsers(row.company_id)"
+                      [matTooltip]="'PLATFORM_USERS.OPEN_TENANT_USER' | translate"
+                      [attr.aria-label]="'PLATFORM_USERS.OPEN_TENANT_USER' | translate">
+                <mat-icon>open_in_new</mat-icon>
+              </button>
+            }
+            <button mat-icon-button (click)="openDialog(row)"
+                    [matTooltip]="'COMMON.EDIT' | translate"
+                    [attr.aria-label]="'COMMON.EDIT' | translate">
+              <mat-icon>edit</mat-icon>
+            </button>
+            <button mat-icon-button (click)="openFaceEnroll(row)"
+                    [matTooltip]="'USERS.FACE_ENROLLMENT' | translate"
+                    [attr.aria-label]="'USERS.FACE_ENROLLMENT' | translate">
+              <mat-icon>face</mat-icon>
+            </button>
+            @if (row.is_active) {
+              <button mat-icon-button color="warn" (click)="deactivateUser(row.id)"
+                      [matTooltip]="'COMMON.DELETE' | translate"
+                      [attr.aria-label]="'COMMON.DELETE' | translate">
+                <mat-icon>person_off</mat-icon>
+              </button>
+            }
+          </td>
+        </ng-container>
+        <tr mat-header-row *matHeaderRowDef="displayedColumns()"></tr>
+        <tr mat-row *matRowDef="let row; columns: displayedColumns();" class="hover:!bg-white/[0.02] transition-colors"></tr>
+      </table>
+      <app-ivap-paginator
+        class="mt-3 block"
+        [length]="total()"
+        [pageSize]="pageSize"
+        [pageIndex]="pageIndex()"
+        [pageSizeOptions]="adminPageSizeOptions"
+        (page)="onPage($event)"
+      />
+    </div>
   }
+
+  <app-user-detail-drawer
+    [open]="drawerOpen()"
+    [user]="selectedUser()"
+    [companyName]="drawerCompanyName(selectedUser())"
+    [roleLabelFn]="roleLabelBound"
+    [roleChipStyleFn]="roleChipStyleBound"
+    (closed)="closeDrawer()"
+    (edit)="openDialog(selectedUser()!)"
+    (enrollFace)="openFaceEnroll(selectedUser()!)"
+    (deactivate)="deactivateUser(selectedUser()!.id)"
+  />
 </div>

@@ -6,9 +6,9 @@
   line-height: var(--line-relaxed);
   -webkit-font-smoothing: antialiased;
 
-  --aurora-strength: 1.15;
-  --aurora-orb-opacity: 0.9;
-  --aurora-grid-opacity: 0.85;
+  --aurora-strength: 0;
+  --aurora-orb-opacity: 0;
+  --aurora-grid-opacity: 0.6;
   --landing-panel-bg: color-mix(in srgb, var(--glass-bg-strong) 52%, transparent);
   --landing-panel-border: var(--glass-border);
   --landing-inset-bg: color-mix(in srgb, var(--glass-bg) 38%, transparent);
@@ -38,8 +38,8 @@
     background: linear-gradient(
       135deg,
       var(--text-primary) 0%,
-      var(--accent-cyan) 42%,
-      var(--accent-purple) 100%
+      var(--accent-cyan) 55%,
+      var(--accent-orange) 100%
     );
     -webkit-background-clip: text;
     background-clip: text;
@@ -106,7 +106,7 @@
         90deg,
         transparent,
         color-mix(in srgb, var(--accent-cyan) 30%, transparent),
-        color-mix(in srgb, var(--accent-purple) 30%, transparent),
+        color-mix(in srgb, var(--accent-orange) 30%, transparent),
         transparent
       );
       pointer-events: none;
@@ -146,9 +146,9 @@
 
 // M3 marketing shell — rich glassmorphism panels (Smooth Premium)
 .landing-page.ivap-m3-native {
-  --aurora-strength: 0.95;
-  --aurora-orb-opacity: 0.85;
-  --aurora-grid-opacity: 0.15;
+  --aurora-strength: 0;
+  --aurora-orb-opacity: 0;
+  --aurora-grid-opacity: 0.4;
   --landing-panel-bg: rgba(10, 10, 12, 0.55);
   --landing-panel-border: rgba(255, 255, 255, 0.08);
   --landing-inset-bg: rgba(20, 20, 25, 0.4);
@@ -188,8 +188,8 @@
     background: linear-gradient(
       135deg,
       var(--mat-sys-on-surface) 0%,
-      var(--mat-sys-primary) 45%,
-      var(--mat-sys-tertiary) 100%
+      var(--accent-cyan) 55%,
+      var(--accent-orange) 100%
     );
     -webkit-background-clip: text;
     background-clip: text;
@@ -199,9 +199,9 @@
   .landing-hero__gradient {
     background: linear-gradient(
       110deg,
-      var(--mat-sys-primary),
-      var(--mat-sys-tertiary),
-      var(--mat-sys-primary)
+      var(--accent-cyan),
+      var(--accent-orange),
+      var(--accent-cyan)
     );
     background-size: 220% auto;
     -webkit-background-clip: text;
@@ -213,16 +213,16 @@
   }
 
   .landing-hero__badge {
-    background: color-mix(in srgb, var(--mat-sys-tertiary) 12%, var(--mat-sys-surface-container));
+    background: color-mix(in srgb, var(--accent-cyan) 12%, var(--mat-sys-surface-container));
     border: 1px solid var(--mat-sys-outline-variant);
-    color: var(--mat-sys-tertiary);
+    color: var(--accent-cyan);
     box-shadow: none;
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
   }
 
   .landing-hero__dot {
-    background: var(--mat-sys-tertiary);
+    background: var(--accent-cyan);
     animation: none;
   }
 
@@ -333,15 +333,6 @@
     }
   }
 
-  .landing-sol-card {
-    background: var(--mat-sys-surface-container-low);
-    border-color: var(--mat-sys-outline-variant);
-
-    &:hover {
-      border-color: color-mix(in srgb, var(--mat-sys-primary) 45%, var(--mat-sys-outline-variant));
-    }
-  }
-
   .landing-gallery__card {
     background: var(--mat-sys-surface-container-low);
     border-color: var(--mat-sys-outline-variant);
@@ -386,6 +377,85 @@
     transparent 55%,
     color-mix(in srgb, var(--mat-sys-surface) 40%, transparent) 100%
   );
+
+  .landing-hero__title {
+    color: var(--mat-sys-on-surface, var(--text-primary));
+  }
+
+  .landing-hero__gradient {
+    // Deep amber already set on :root[data-theme=light] (--accent-cyan);
+    // drop the cyan glow so clipped text stays crisp on light panels.
+    filter: none;
+  }
+
+  // Hero decorative background — much fainter on light surfaces.
+  .landing-hero__bg-glow {
+    opacity: 0.08;
+  }
+  .landing-hero__bg-grid {
+    opacity: 0.2;
+  }
+  .landing-hero__bg-particles {
+    opacity: 0.25;
+  }
+
+  // Graphite "monitor" cards → light surfaces (enterprise, solutions, about, usecases).
+  .landing-sol-card,
+  .landing-ent-metric,
+  .landing-ent-card,
+  .landing-about__highlights li,
+  .landing-uc-card,
+  .landing-features__copy,
+  .landing-mock-frame,
+  .landing-ml__step {
+    background: var(--mat-sys-surface-container-low);
+    border-color: var(--mat-sys-outline-variant);
+    --text-primary: #1a1a1c;
+    --text-secondary: #4b4b52;
+    --text-muted: #6b6b73;
+    color: var(--text-primary);
+    box-shadow: none;
+  }
+
+  .landing-ml__step--active {
+    background: color-mix(in srgb, var(--mat-sys-primary) 10%, var(--mat-sys-surface-container-low));
+    border-color: color-mix(in srgb, var(--mat-sys-primary) 40%, var(--mat-sys-outline-variant));
+  }
+
+  .landing-sol-card__title,
+  .landing-sol-card__tag,
+  .landing-ent-card__title,
+  .landing-ent-card__list li strong,
+  .landing-ent-card__icon mat-icon,
+  .landing-about__highlights li strong,
+  .landing-uc-card__title,
+  .landing-features__headline {
+    color: #1a1a1c;
+  }
+
+  .landing-sol-card__sub,
+  .landing-ent-metric__label,
+  .landing-ent-card__list li,
+  .landing-about__highlights li span,
+  .landing-uc-card__desc,
+  .landing-features__text {
+    color: #4b4b52;
+  }
+
+  // Keep AI camera mini-scenes dark (decorative HUD), not the whole card.
+  .landing-uc-card .uc-scene {
+    background: #0e0e12;
+    border-bottom: 1px solid var(--mat-sys-outline-variant);
+  }
+
+  .landing-ent-metric__value {
+    text-shadow: none;
+  }
+
+  .landing-ent-card__icon {
+    background: color-mix(in srgb, var(--mat-sys-primary) 10%, var(--mat-sys-surface));
+    border-color: var(--mat-sys-outline-variant);
+  }
 }
 
 // Flowing sheen across the hero gradient headline.

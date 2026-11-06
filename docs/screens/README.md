@@ -4,9 +4,10 @@
 
 | ชั้น | ที่อยู่ | เก็บอะไร |
 |------|---------|----------|
+| **Screen Guide (คู่มือใช้งาน)** | [`screen-guide/ivap-screen-guide.html`](../screen-guide/ivap-screen-guide.html) | หน้าหลัก/ลูก + แคป + purpose/usage · กรอง role |
 | **Screen specs (ที่นี่)** | `docs/screens/*.md` | รายละเอียดเต็ม |
-| **Product Hub** | [`ivap-product-overview.html`](../product-hub/ivap-product-overview.html) | สรุป `purpose` / `usage[]` + snapshot |
-| **Audit รวม** | [`audit-หน้าจอทั้งระบบ.md`](../audit-หน้าจอทั้งระบบ.md) | index + checklist walkthrough |
+| **Product Hub** | [`ivap-product-overview.html`](../product-hub/ivap-product-overview.html) | สรุป `purpose` / `usage[]` + snapshot (~50 หน้าใน `SCREENS`) |
+| **งานค้าง go-live** | [`สถานะงานที่เหลือ.md`](../สถานะงานที่เหลือ.md) | P0/P1/P2 ops · โมเดล · เอกสารลูกค้า |
 
 ---
 
@@ -17,7 +18,7 @@
 3. Walkthrough บน `:4200` + API `:8000` (desktop + mobile)
 4. แคป snapshot → `docs/product-hub/screenshots/{id}.png`
 5. สรุป 2–3 บรรทัดลง `SCREENS` ใน Product Hub (อย่า copy เนื้อหายาวซ้ำ)
-6. อัปเดตตารางด้านล่าง + audit checklist ถ้าเกี่ยวข้อง
+6. อัปเดตตารางด้านล่าง
 7. ตรวจ layout spacing (H11–H14): `node frontend/scripts/layout-audit.mjs` · ดู [`frontend-ui-chrome.md`](../frontend-ui-chrome.md) § Layout utilities
 
 ---
@@ -61,7 +62,7 @@ Public routes แคป **ก่อน** batch tenant — ไม่ต้อง 
 
 ### PPE P0 (Tenant) ✅
 
-ลำดับ user journey: [audit §I.1](../audit-หน้าจอทั้งระบบ.md#i1-โฟลว-ppe-ลูกค้า-p0)
+ลำดับ user journey: Locations → Cameras → Pipelines (preset) → Live → Events → Settings notifications — ดู [สถานะงานที่เหลือ.md](../สถานะงานที่เหลือ.md) + [ops-go-live-checklist.md](../ops-go-live-checklist.md)
 
 | # | id | Route | เอกสาร |
 |---|-----|-------|--------|
@@ -79,10 +80,11 @@ Smoke อัตโนมัติ: `docker compose exec api python -m scripts.sm
 | id | Route | เอกสาร | Priority |
 |----|-------|--------|----------|
 | `dashboard` | `/app/dashboard` | [dashboard.md](./dashboard.md) | **P1** |
-| `live-overview` | `/app/live/overview` | [live-overview.md](./live-overview.md) | **P0** (Live hub) |
+| `live-overview` | `/app/live/overview` → redirect `/app/command-center` | [live-overview.md](./live-overview.md) (ยุบรวมแล้ว) | — |
+| `command-center` | `/app/command-center/map` (+ `/wall`) | [command-center.md](./command-center.md) | **P0** (ops hub — Map \| Wall) |
 | `analytics` | `/app/analytics` | [analytics.md](./analytics.md) | **P2** |
 | `face-monitor` | `/app/face-monitor` | [face-monitor.md](./face-monitor.md) | **P2** |
-| `live-wall` | `/app/live/wall` | [live-wall.md](./live-wall.md) | **P2** |
+| `live-wall` | `/app/command-center/wall` (legacy `/app/live/wall` → redirect) | [live-wall.md](./live-wall.md) | **P2** |
 | `playback` | `/app/live/playback` | [playback.md](./playback.md) | **P2** |
 
 ### Config + AI ✅
@@ -147,7 +149,7 @@ Smoke อัตโนมัติ: `docker compose exec api python -m scripts.sm
 
 ---
 
-## Rollout screen specs — **ครบ 7 กลุ่ม + optional + profile (53 หน้า)**
+## Rollout screen specs — **ครบ (~50 หน้าใน Product Hub `SCREENS`)**
 
 Public · PPE · Ops · Config · AI Studio/Settings · Platform · Error — ดูตารางด้านบน
 
@@ -158,5 +160,5 @@ Public · PPE · Ops · Config · AI Studio/Settings · Platform · Error — �
 - [Product Hub README](../product-hub/README.md)
 - [ไปป์ไลน์-UX-และ-ROI.md](../ไปป์ไลน์-UX-และ-ROI.md) — pipelines ละเอียด
 - [คู่มือลูกค้า-SaaS-PPE.md](../คู่มือลูกค้า-SaaS-PPE.md)
-- [UI audit findings](../ui-audit-findings-th.md)
+- [สถานะงานที่เหลือ.md](../สถานะงานที่เหลือ.md)
 - [frontend-ui-chrome.md](../frontend-ui-chrome.md)

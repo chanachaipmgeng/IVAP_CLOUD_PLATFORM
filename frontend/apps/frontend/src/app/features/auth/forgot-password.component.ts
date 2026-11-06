@@ -8,7 +8,7 @@ import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { AuthService } from '@app/core/services/auth.service';
 import { AuthFeaturePanelComponent } from './auth-feature-panel.component';
 import { AuthToolbarComponent } from './auth-toolbar.component';
-import { AuthFieldComponent } from './auth-field.component';
+import { AuthFieldComponent } from '@app/shared/components/auth-field/auth-field.component';
 
 @Component({
   selector: 'app-forgot-password',

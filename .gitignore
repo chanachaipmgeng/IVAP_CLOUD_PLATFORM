@@ -11,6 +11,20 @@ __pycache__/
 .pytest_cache/
 htmlcov/
 .coverage
+coverage.xml
+.hypothesis/
+.ruff_cache/
+
+# Logs (build.log, build-worker.log, ... — previously only ignored by a per-machine global gitignore)
+*.log
+
+# Database dumps / backups — never commit; see scripts/backup.sh for off-repo backups
+*.dump
+*.backup
+*.sql.gz
+
+# Throwaway experiments
+scratch/
 
 # Build
 dist/
@@ -32,8 +46,17 @@ Thumbs.db
 # Cursor
 .cursor/plans/
 
+# Claude Code — per-user permission list, per-machine launch config, local worktrees
+.claude/settings.local.json
+.claude/launch.json
+.claude/worktrees/
+
 # YOLO / AI Studio — Ultralytics run dirs on host mount (./models → /app/models_store)
 models/_train_runs/
+
+# Triton exported ONNX weights (generate with scripts/export_to_triton.py — keep config.pbtxt)
+triton/model_repository/**/1/
+triton/model_repository/**/*.onnx
 
 # Local mkcert TLS certs for LAN HTTPS (machine/IP-specific, contains private key)
 frontend/certs/

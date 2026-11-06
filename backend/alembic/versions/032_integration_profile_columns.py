@@ -5,9 +5,10 @@ Revises: 031_data_integrations
 Create Date: 2026-06-01
 """
 
-from alembic import op
 import sqlalchemy as sa
 from sqlalchemy.dialects.postgresql import JSONB
+
+from alembic import op
 
 revision = "032_integration_profile_columns"
 down_revision = "031_data_integrations"

@@ -1,0 +1,146 @@
+<h2 mat-dialog-title>
+  {{ (data ? 'COMPANY_MGMT.DIALOG_EDIT_TITLE' : 'COMPANY_MGMT.DIALOG_NEW_TITLE') | translate }}
+</h2>
+
+<mat-dialog-content class="!min-w-[min(100vw-2rem,720px)] !max-w-[720px]">
+  <form [formGroup]="form" class="flex flex-col gap-1 mt-2">
+    <h3 class="text-[10px] font-semibold uppercase tracking-wider m-0 mb-2" style="color: var(--text-muted);">
+      {{ 'COMPANY_MGMT.SECTION_BASIC' | translate }}
+    </h3>
+
+    <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
+      <mat-label>{{ 'COMPANY_MGMT.FIELD_NAME' | translate }}</mat-label>
+      <input matInput formControlName="name" [placeholder]="'COMPANY_MGMT.PLACEHOLDER_NAME' | translate" />
+    </mat-form-field>
+
+    <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
+      <mat-label>{{ 'COMPANY_MGMT.FIELD_SLUG' | translate }}</mat-label>
+      <input
+        matInput
+        formControlName="slug"
+        [placeholder]="'COMPANY_MGMT.PLACEHOLDER_SLUG' | translate"
+        [readonly]="!!data"
+      />
+    </mat-form-field>
+
+    <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
+      <mat-label>{{ 'COMPANY_MGMT.FIELD_DESCRIPTION' | translate }}</mat-label>
+      <textarea matInput formControlName="description" rows="2"></textarea>
+    </mat-form-field>
+
+    <h3 class="text-[10px] font-semibold uppercase tracking-wider m-0 mt-4 mb-2" style="color: var(--text-muted);">
+      {{ 'COMPANY_MGMT.SECTION_PLAN_QUOTA' | translate }}
+    </h3>
+    <p class="text-xs m-0 mb-2" style="color: var(--text-muted);">{{ 'COMPANY_MGMT.QUOTA_HINT' | translate }}</p>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-3">
+      <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
+        <mat-label>{{ 'COMPANY_MGMT.FIELD_PLAN_TIER' | translate }}</mat-label>
+        <mat-select formControlName="plan_tier">
+          @for (opt of planTierOptions; track opt.value) {
+            <mat-option [value]="opt.value">{{ opt.labelKey | translate }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+
+      <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
+        <mat-label>{{ 'COMPANY_MGMT.FIELD_MAX_CAMERAS' | translate }}</mat-label>
+        <input matInput type="number" min="0" formControlName="max_cameras" />
+      </mat-form-field>
+
+      <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
+        <mat-label>{{ 'COMPANY_MGMT.FIELD_MAX_PIPELINES' | translate }}</mat-label>
+        <input matInput type="number" min="0" formControlName="max_pipelines" />
+      </mat-form-field>
+
+      <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
+        <mat-label>{{ 'COMPANY_MGMT.FIELD_MAX_CONCURRENT_PIPELINES' | translate }}</mat-label>
+        <input matInput type="number" min="1" max="500" formControlName="max_concurrent_running_pipelines" />
+      </mat-form-field>
+
+      <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full sm:col-span-2">
+        <mat-label>{{ 'COMPANY_MGMT.FIELD_MAX_STORAGE_GB' | translate }}</mat-label>
+        <input matInput type="number" min="0" step="0.01" formControlName="max_storage_gb" />
+      </mat-form-field>
+    </div>
+
+    <h3 class="text-[10px] font-semibold uppercase tracking-wider m-0 mt-4 mb-2" style="color: var(--text-muted);">
+      {{ 'COMPANY_MGMT.SECTION_CONTACT' | translate }}
+    </h3>
+
+    <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
+      <mat-label>{{ 'SETTINGS.COMPANY_LEGAL_NAME' | translate }}</mat-label>
+      <input matInput formControlName="legal_name" />
+    </mat-form-field>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-3">
+      <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
+        <mat-label>{{ 'SETTINGS.COMPANY_CONTACT_EMAIL' | translate }}</mat-label>
+        <mat-icon matPrefix style="color: var(--text-muted);" aria-hidden="true">mail</mat-icon>
+        <input matInput type="email" formControlName="contact_email" autocomplete="email" />
+      </mat-form-field>
+
+      <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
+        <mat-label>{{ 'SETTINGS.COMPANY_CONTACT_PHONE' | translate }}</mat-label>
+        <mat-icon matPrefix style="color: var(--text-muted);" aria-hidden="true">phone</mat-icon>
+        <input matInput formControlName="contact_phone" autocomplete="tel" />
+      </mat-form-field>
+
+      <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
+        <mat-label>{{ 'SETTINGS.COMPANY_LOCALE' | translate }}</mat-label>
+        <mat-select formControlName="locale">
+          @for (opt of localeOptions; track opt.value) {
+            <mat-option [value]="opt.value">{{ opt.labelKey | translate }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+
+      <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
+        <mat-label>{{ 'SETTINGS.COMPANY_TIMEZONE' | translate }}</mat-label>
+        <mat-select formControlName="default_timezone">
+          @for (tz of timezoneOptions; track tz) {
+            <mat-option [value]="tz">{{ tz }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+    </div>
+
+    @if (data) {
+      <mat-slide-toggle formControlName="is_active" color="primary" class="mt-4">
+        {{ 'COMMON.ACTIVE' | translate }}
+      </mat-slide-toggle>
+
+      <div formGroupName="features" class="mt-4 flex flex-col gap-2">
+        <p class="text-sm font-medium m-0">
+          {{ 'COMPANY_MGMT.FEATURE_OVERRIDES_TITLE' | translate }}
+        </p>
+        <p class="text-xs opacity-70 m-0">
+          {{ 'COMPANY_MGMT.FEATURE_OVERRIDES_HINT' | translate }}
+        </p>
+        @for (f of overridableFeatures; track f.key) {
+          <div class="flex items-center justify-between gap-3">
+            <span class="text-sm">{{ f.labelKey | translate }}</span>
+            <mat-button-toggle-group [formControlName]="f.key" hideSingleSelectionIndicator>
+              <mat-button-toggle value="inherit">
+                {{ 'COMPANY_MGMT.FEATURE_INHERIT' | translate }}
+              </mat-button-toggle>
+              <mat-button-toggle value="on">
+                {{ 'COMPANY_MGMT.FEATURE_ON' | translate }}
+              </mat-button-toggle>
+              <mat-button-toggle value="off">
+                {{ 'COMPANY_MGMT.FEATURE_OFF' | translate }}
+              </mat-button-toggle>
+            </mat-button-toggle-group>
+          </div>
+        }
+      </div>
+    }
+  </form>
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <button mat-stroked-button mat-dialog-close>{{ 'COMMON.CANCEL' | translate }}</button>
+  <button mat-flat-button color="primary" (click)="save()" [disabled]="form.invalid || saving()">
+    {{ saving() ? ('COMPANY_MGMT.SAVING' | translate) : ('COMMON.SAVE' | translate) }}
+  </button>
+</mat-dialog-actions>

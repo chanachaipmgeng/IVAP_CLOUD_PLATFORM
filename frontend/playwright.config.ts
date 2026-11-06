@@ -17,6 +17,41 @@ export default defineConfig({
     screenshot: 'only-on-failure',
   },
   projects: [
-    { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
+    // Logs in once and saves storage state — /auth/login is rate-limited to
+    // 5/min per IP, so a parallel suite must not log in per spec.
+    {
+      name: 'setup',
+      testMatch: /auth\.setup\.ts/,
+      use: {
+        ...devices['Desktop Chrome'],
+        ...(process.env.CI ? {} : { channel: 'chrome' as const }),
+      },
+    },
+    {
+      name: 'chromium',
+      dependencies: ['setup'],
+      // render-smoke is its own project (no API / no auth.setup dependency).
+      testIgnore: [/auth\.setup\.ts/, /render-smoke\.spec\.ts/],
+      use: {
+        ...devices['Desktop Chrome'],
+        // CI installs bundled Chromium; locally use system Chrome when disk is tight.
+        ...(process.env.CI ? {} : { channel: 'chrome' as const }),
+        // Specs start authenticated; those testing the login page itself opt
+        // out with `test.use({ storageState: { cookies: [], origins: [] } })`.
+        storageState: 'e2e/.auth/tenant.json',
+      },
+    },
+    // Static nginx artifact only (CI render-smoke). Must NOT depend on `setup` —
+    // Playwright always runs project dependencies even when the CLI filter is
+    // `render-smoke`, and auth.setup needs a live /api backend.
+    {
+      name: 'render-smoke',
+      testMatch: /render-smoke\.spec\.ts/,
+      use: {
+        ...devices['Desktop Chrome'],
+        ...(process.env.CI ? {} : { channel: 'chrome' as const }),
+        storageState: { cookies: [], origins: [] },
+      },
+    },
   ],
 });

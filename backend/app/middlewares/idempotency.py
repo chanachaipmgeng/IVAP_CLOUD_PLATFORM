@@ -70,7 +70,9 @@ class IdempotencyMiddleware(BaseHTTPMiddleware):
                 return cached
             return JSONResponse(
                 status_code=409,
-                content={"detail": "A request with this Idempotency-Key is in progress"},
+                content={
+                    "detail": "A request with this Idempotency-Key is in progress"
+                },
             )
 
         response = await call_next(request)

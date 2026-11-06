@@ -24,11 +24,23 @@ async def _authenticate_ws(websocket: WebSocket) -> dict | None:
     token = websocket.query_params.get("token")
     if not token:
         return None
-    return decode_access_token(token)
+    payload = decode_access_token(token)
+    if payload is None:
+        return None
+    redis = getattr(websocket.app.state, "redis", None)
+    if redis is not None:
+        from app.services import token_revocation_service
+
+        if await token_revocation_service.is_token_revoked(redis, payload):
+            return None
+    return payload
 
 
 async def _verify_pipeline_access(
-    pipeline_id: UUID, company_id: str | None, role: str | None = None
+    websocket: WebSocket,
+    pipeline_id: UUID,
+    company_id: str | None,
+    role: str | None = None,
 ) -> bool:
     if role == "superadmin":
         return True
@@ -36,7 +48,9 @@ async def _verify_pipeline_access(
     if company_id is None:
         return False
 
-    async for db in get_db():
+    # WebSocket is an HTTPConnection — required by get_db (middleware may not
+    # own a session here; falls through to AsyncSessionLocal + commit-on-exit).
+    async for db in get_db(websocket):
         result = await db.execute(
             select(Pipeline)
             .options(selectinload(Pipeline.camera))
@@ -80,12 +94,10 @@ async def browser_ingest_frames(websocket: WebSocket, feed_id: UUID):
         await websocket.close(code=4002, reason="Redis unavailable")
         return
 
-    allowed = await _verify_browser_feed_access(
-        redis_client, feed_id, company_id, role
-    )
+    allowed = await _verify_browser_feed_access(redis_client, feed_id, company_id, role)
     if not allowed:
         try:
-            async for db in get_db():
+            async for db in get_db(websocket):
                 await camera_service.restore_browser_feed_meta_if_missing(
                     db, redis_client, str(feed_id), company_id, role
                 )
@@ -134,7 +146,7 @@ async def stream_pipeline(
 
     company_id = payload.get("company_id")
     role = payload.get("role")
-    has_access = await _verify_pipeline_access(pipeline_id, company_id, role)
+    has_access = await _verify_pipeline_access(websocket, pipeline_id, company_id, role)
     if not has_access:
         await websocket.close(code=4003, reason="Access denied to this pipeline")
         return
@@ -222,7 +234,7 @@ async def stream_pipeline_detections(
 
     company_id = payload.get("company_id")
     role = payload.get("role")
-    has_access = await _verify_pipeline_access(pipeline_id, company_id, role)
+    has_access = await _verify_pipeline_access(websocket, pipeline_id, company_id, role)
     if not has_access:
         await websocket.close(code=4003, reason="Access denied to this pipeline")
         return
@@ -352,11 +364,15 @@ async def stream_training_log(websocket: WebSocket, job_id: UUID):
 
     # Tenant guard: only owners may tail the log
     if role != UserRole.SUPERADMIN.value:
+        from sqlalchemy import select
+
         from app.db.session import AsyncSessionLocal
         from app.models.ai_studio import TrainingJob
-        from sqlalchemy import select
+
         async with AsyncSessionLocal() as db:
-            row = (await db.execute(select(TrainingJob).where(TrainingJob.id == job_id))).scalar_one_or_none()
+            row = (
+                await db.execute(select(TrainingJob).where(TrainingJob.id == job_id))
+            ).scalar_one_or_none()
         if row is None or str(row.company_id) != str(company_id):
             await websocket.close(code=4003, reason="forbidden")
             return
@@ -410,7 +426,9 @@ async def stream_pipeline_status(websocket: WebSocket):
                     continue
 
                 # Filter by pipeline_id if provided
-                if pipeline_id and str(status_event.get("pipeline_id")) != str(pipeline_id):
+                if pipeline_id and str(status_event.get("pipeline_id")) != str(
+                    pipeline_id
+                ):
                     continue
 
                 await websocket.send_text(status_data)
@@ -421,4 +439,3 @@ async def stream_pipeline_status(websocket: WebSocket):
                 continue
     except WebSocketDisconnect:
         pass
-

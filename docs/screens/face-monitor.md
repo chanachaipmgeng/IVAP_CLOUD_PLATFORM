@@ -128,7 +128,13 @@ Header stack mobile; player 1 col → log ด้านล่าง; KPI 3 cols �
 
 ## 12. Screenshots
 
-`face-monitor.png` — ต้องมี face pipeline running ใน seed (optional)
+
+| ไฟล์ | Viewport | หมายเหตุ |
+|------|----------|----------|
+| `face-monitor.png` | ~1184×814 (#main-content) | ต้องมี face pipeline running ใน seed (optional) |
+
+**มาตรฐานแคป:** ดู [README.md](./README.md#มาตรฐาน-screenshot) · `..\..\scripts\capture-product-hub-screenshots.ps1 -Light` (จาก repo root)
+
 
 ---
 

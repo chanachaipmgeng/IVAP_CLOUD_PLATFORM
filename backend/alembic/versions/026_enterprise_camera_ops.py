@@ -5,10 +5,11 @@ Revises: 025_enterprise_pipeline_ops
 Create Date: 2026-05-31
 """
 
-from alembic import op
 import sqlalchemy as sa
 from sqlalchemy import inspect
 from sqlalchemy.dialects.postgresql import JSONB, UUID
+
+from alembic import op
 
 revision = "026_enterprise_camera_ops"
 down_revision = "025_enterprise_pipeline_ops"
@@ -100,7 +101,9 @@ def upgrade() -> None:
 
 def downgrade() -> None:
     if _has_table("stream_credentials"):
-        op.drop_index("ix_stream_credentials_company_id", table_name="stream_credentials")
+        op.drop_index(
+            "ix_stream_credentials_company_id", table_name="stream_credentials"
+        )
         op.drop_table("stream_credentials")
     if _has_column("cameras", "tags"):
         op.drop_column("cameras", "tags")

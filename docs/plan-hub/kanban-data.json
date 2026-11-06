@@ -1,6 +1,137 @@
 {
-  "_version": 1783027200000,
+  "_version": 1787822374629,
   "cards": [
+    {
+      "id": "c-ent-docs-skills-sync",
+      "system": false,
+      "title": "Docs/skills/rules sync — enterprise harden",
+      "desc": "CLAUDE/AGENTS + enterprise-platform skill/rules + testing cov 55 + media Phase 2 + company_id lint + catalog_ready",
+      "track": "doc",
+      "priority": "P1",
+      "week": "W-ENT",
+      "status": "done",
+      "doc": "../media-storage-s3.md"
+    },
+    {
+      "id": "c-ent-quality-gates",
+      "system": false,
+      "title": "promtool CI + cov floor 55 + bundle budget",
+      "desc": "CI promtool alert.rules; pytest --cov-fail-under=55; FE initial warning 1800kB",
+      "track": "code",
+      "priority": "P2",
+      "week": "W-ENT",
+      "status": "done",
+      "doc": "../slo.md"
+    },
+    {
+      "id": "c-ent-flags-sms",
+      "system": false,
+      "title": "Feature flags bridge + SMS stub honesty",
+      "desc": "SystemFeatures ai_studio/face/training/sms_gateway; SMS stub returns failure",
+      "track": "code",
+      "priority": "P1",
+      "week": "W-ENT",
+      "status": "done",
+      "doc": "../สถานะงานที่เหลือ.md"
+    },
+    {
+      "id": "c-ent-company-id-lint",
+      "system": false,
+      "title": "company_id CI heuristic",
+      "desc": "scripts/check_tenant_company_id.py + CI step",
+      "track": "code",
+      "priority": "P1",
+      "week": "W-ENT",
+      "status": "done",
+      "doc": "../สถานะงานที่เหลือ.md"
+    },
+    {
+      "id": "c-ent-s3-phase2",
+      "system": false,
+      "title": "Media S3 Phase 2 (API categories)",
+      "desc": "logo/avatar/sounds/floor_plans/previews via get_media_storage; worker snaps/clips still local",
+      "track": "code",
+      "priority": "P1",
+      "week": "W-ENT",
+      "status": "done",
+      "doc": "../media-storage-s3.md"
+    },
+    {
+      "id": "c-perf-model-cache-hwdecode-2026-08",
+      "system": false,
+      "title": "Perf: shared model cache + NVDEC default + browser-start UX",
+      "desc": "Playground ใช้ WORKER_DEVICE (แชร์ InsightFace cache เดียวกับ pipeline/warmup), face lock ต่อ instance, motion_skip ใน preset th_ppe_core, ENABLE_HW_DECODE default 1 บน GPU compose (verify NVDEC+warmup บนเครื่องจริงแล้ว); FE: กล้อง browser กด Start ขึ้น dialog ชวนเปิดหน้า Live แทน poll timeout",
+      "track": "code",
+      "priority": "P1",
+      "week": "W-UX",
+      "status": "done",
+      "doc": "../screens/pipelines.md"
+    },
+    {
+      "id": "c-perf-triton-insightface",
+      "system": false,
+      "title": "Perf: InsightFace ผ่าน Triton (true batching)",
+      "desc": "Verify บนเครื่องจริงแล้ว (RTX 5050 → image 25.02-py3): FaceRecognizer แยก detect (SCRFD local) → align → embed ผ่าน Triton insightface (w600k_r50, sync gRPC + cooldown + fallback local rec) เมื่อ INFERENCE_BACKEND=triton (เปิดใน .env แล้ว); cosine local vs Triton = 1.0; YOLO ผ่าน Triton เฉพาะ default weight (yolo_eligible — custom PPE weights รัน local) + label ใช้ names จริง; counter ai_vision_triton_face_embed_frames_total{backend}; เทสต์ใน test_triton_face_embed.py + test_triton_yolo_routing.py; ขั้นตอน export + gotchas ใน triton/model_repository/README.md",
+      "track": "code",
+      "priority": "P2",
+      "week": "W6",
+      "status": "done"
+    },
+    {
+      "id": "c-landing-refresh-2026-08",
+      "system": false,
+      "title": "Landing refresh — current features + shots",
+      "desc": "Command Center Map|Wall copy, PPE/MFA/drift/S3; animations; re-capture product-hub screenshots + sync assets/landing",
+      "track": "code",
+      "priority": "P1",
+      "week": "W-UX",
+      "status": "done",
+      "doc": "../product-hub/ivap-product-overview.html"
+    },
+    {
+      "id": "c-cmd-center-map-wall",
+      "system": false,
+      "title": "Command Center Map | Wall hub",
+      "desc": "Child routes /command-center/map + /wall (VideoWallComponent); /live/wall redirect; Playback stays separate with incident deep link camera_id/start_date",
+      "track": "code",
+      "priority": "P1",
+      "week": "W-UX",
+      "status": "done",
+      "doc": "../screens/command-center.md"
+    },
+    {
+      "id": "c-live-pipeline-events-stability",
+      "system": false,
+      "title": "Live / Pipeline / Events stability",
+      "desc": "P1–P3 done. P2.5: force-stop stuck stopping + resume stuck starting; XAUTOCLAIM pending events; fanout Redis retry; stream length/pending gauges + alerts; CC preview cards fill to 8 (live players max 4)",
+      "track": "code",
+      "priority": "P0",
+      "week": "W-UX",
+      "status": "done",
+      "doc": "../สถานะงานที่เหลือ.md"
+    },
+    {
+      "id": "c-cmd-center-map",
+      "system": false,
+      "title": "Command Center map (real APIs)",
+      "desc": "/app/command-center — Leaflet map + lat/lng cameras/locations + realtime events + risk from GET /events/stats/by-camera + handle/dismiss; demo layers removed",
+      "track": "code",
+      "priority": "P1",
+      "week": "W-UX",
+      "status": "done",
+      "doc": "../screens/command-center.md"
+    },
+    {
+      "id": "c-cmd-center-merge-live-hub",
+      "system": false,
+      "title": "Merge Live overview into Command Center",
+      "desc": "/app/live/overview → redirect /app/command-center; floor plan view toggle (geo/plan), event detail dialog, camera cards ทุกกล้อง, quick links; ลบ live-hub component + LIVE_HUB i18n",
+      "track": "code",
+      "priority": "P1",
+      "week": "W-UX",
+      "status": "done",
+      "doc": "../screens/command-center.md"
+    },
     {
       "id": "c-1-1",
       "system": true,
@@ -10,7 +141,7 @@
       "priority": "P0",
       "week": "W1",
       "status": "done",
-      "doc": "../แผนปรับปรุงโค้ด-ก่อน-go-live-SaaS-PPE.md"
+      "doc": "../สถานะงานที่เหลือ.md"
     },
     {
       "id": "c-1-2",
@@ -21,7 +152,7 @@
       "priority": "P0",
       "week": "W1",
       "status": "done",
-      "doc": "../แผนปรับปรุงโค้ด-ก่อน-go-live-SaaS-PPE.md"
+      "doc": "../สถานะงานที่เหลือ.md"
     },
     {
       "id": "c-1-3",
@@ -32,7 +163,7 @@
       "priority": "P0",
       "week": "W1",
       "status": "done",
-      "doc": "../แผนปรับปรุงโค้ด-ก่อน-go-live-SaaS-PPE.md"
+      "doc": "../สถานะงานที่เหลือ.md"
     },
     {
       "id": "c-1-4",
@@ -43,7 +174,7 @@
       "priority": "P0",
       "week": "W2",
       "status": "done",
-      "doc": "../แผนปรับปรุงโค้ด-ก่อน-go-live-SaaS-PPE.md"
+      "doc": "../สถานะงานที่เหลือ.md"
     },
     {
       "id": "c-1-5",
@@ -54,7 +185,7 @@
       "priority": "P0",
       "week": "W2",
       "status": "done",
-      "doc": "../แผนปรับปรุงโค้ด-ก่อน-go-live-SaaS-PPE.md"
+      "doc": "../สถานะงานที่เหลือ.md"
     },
     {
       "id": "c-1-6",
@@ -65,7 +196,7 @@
       "priority": "P0",
       "week": "W2",
       "status": "done",
-      "doc": "../แผนปรับปรุงโค้ด-ก่อน-go-live-SaaS-PPE.md"
+      "doc": "../สถานะงานที่เหลือ.md"
     },
     {
       "id": "c-1-7",
@@ -76,7 +207,7 @@
       "priority": "P0",
       "week": "W2",
       "status": "done",
-      "doc": "../แผนปรับปรุงโค้ด-ก่อน-go-live-SaaS-PPE.md"
+      "doc": "../สถานะงานที่เหลือ.md"
     },
     {
       "id": "c-1-8",
@@ -87,7 +218,7 @@
       "priority": "P0",
       "week": "W1",
       "status": "done",
-      "doc": "../แผนปรับปรุงโค้ด-ก่อน-go-live-SaaS-PPE.md"
+      "doc": "../สถานะงานที่เหลือ.md"
     },
     {
       "id": "c-1-9",
@@ -98,7 +229,7 @@
       "priority": "P1",
       "week": "W1",
       "status": "done",
-      "doc": "../แผนปรับปรุงโค้ด-ก่อน-go-live-SaaS-PPE.md"
+      "doc": "../สถานะงานที่เหลือ.md"
     },
     {
       "id": "c-2-1",
@@ -109,7 +240,7 @@
       "priority": "P0",
       "week": "W2",
       "status": "done",
-      "doc": "../แผนปรับปรุงโค้ด-ก่อน-go-live-SaaS-PPE.md"
+      "doc": "../สถานะงานที่เหลือ.md"
     },
     {
       "id": "c-2-2",
@@ -120,7 +251,7 @@
       "priority": "P0",
       "week": "W3",
       "status": "done",
-      "doc": "../แผนปรับปรุงโค้ด-ก่อน-go-live-SaaS-PPE.md"
+      "doc": "../สถานะงานที่เหลือ.md"
     },
     {
       "id": "c-2-3",
@@ -131,7 +262,7 @@
       "priority": "P0",
       "week": "W3",
       "status": "done",
-      "doc": "../แผนปรับปรุงโค้ด-ก่อน-go-live-SaaS-PPE.md"
+      "doc": "../สถานะงานที่เหลือ.md"
     },
     {
       "id": "c-2-4",
@@ -142,18 +273,18 @@
       "priority": "P0",
       "week": "W3",
       "status": "done",
-      "doc": "../แผนปรับปรุงโค้ด-ก่อน-go-live-SaaS-PPE.md"
+      "doc": "../สถานะงานที่เหลือ.md"
     },
     {
       "id": "c-2-5",
       "system": true,
       "title": "2.5 Dialog dropdown แม่แบบ",
-      "desc": "pipeline-dialog preset draft (ทางเลือก)",
+      "desc": "optional defer; canonical = list preset→ROI (ไม่บล็อก go-live)",
       "track": "code",
       "priority": "P1",
       "week": "W3",
       "status": "backlog",
-      "doc": "../แผนปรับปรุงโค้ด-ก่อน-go-live-SaaS-PPE.md"
+      "doc": "../สถานะงานที่เหลือ.md"
     },
     {
       "id": "c-3-1",
@@ -164,7 +295,7 @@
       "priority": "P1",
       "week": "W4",
       "status": "done",
-      "doc": "../แผนปรับปรุงโค้ด-ก่อน-go-live-SaaS-PPE.md"
+      "doc": "../สถานะงานที่เหลือ.md"
     },
     {
       "id": "c-3-2",
@@ -175,7 +306,7 @@
       "priority": "P1",
       "week": "W3",
       "status": "done",
-      "doc": "../แผนปรับปรุงโค้ด-ก่อน-go-live-SaaS-PPE.md"
+      "doc": "../สถานะงานที่เหลือ.md"
     },
     {
       "id": "c-3-3",
@@ -186,18 +317,18 @@
       "priority": "P1",
       "week": "W4",
       "status": "done",
-      "doc": "../แผนปรับปรุงโค้ด-ก่อน-go-live-SaaS-PPE.md"
+      "doc": "../สถานะงานที่เหลือ.md"
     },
     {
       "id": "c-3-4",
       "system": true,
       "title": "3.4 Grafana panels",
-      "desc": "Active pipelines มีแล้ว; เพิ่ม worker queue panel",
+      "desc": "Active pipelines + Worker task queue depth (ai_vision_task_queue_length gauge + dashboard panels)",
       "track": "code",
       "priority": "P1",
       "week": "W4",
-      "status": "backlog",
-      "doc": "../แผนปรับปรุงโค้ด-ก่อน-go-live-SaaS-PPE.md"
+      "status": "done",
+      "doc": "../สถานะงานที่เหลือ.md"
     },
     {
       "id": "dod-1",
@@ -208,7 +339,7 @@
       "priority": "P0",
       "week": "",
       "status": "done",
-      "doc": "../แผนปรับปรุงโค้ด-ก่อน-go-live-SaaS-PPE.md"
+      "doc": "../สถานะงานที่เหลือ.md"
     },
     {
       "id": "dod-2",
@@ -219,7 +350,7 @@
       "priority": "P0",
       "week": "",
       "status": "done",
-      "doc": "../แผนปรับปรุงโค้ด-ก่อน-go-live-SaaS-PPE.md"
+      "doc": "../สถานะงานที่เหลือ.md"
     },
     {
       "id": "dod-3",
@@ -230,7 +361,7 @@
       "priority": "P0",
       "week": "",
       "status": "done",
-      "doc": "../แผนปรับปรุงโค้ด-ก่อน-go-live-SaaS-PPE.md"
+      "doc": "../สถานะงานที่เหลือ.md"
     },
     {
       "id": "m-0",
@@ -261,7 +392,7 @@
       "desc": "post-v1: แดด/ฝน/กลางคืน, hard negative — ก่อนเทรน v2",
       "track": "model",
       "priority": "P1",
-      "week": "W5",
+      "week": "W4",
       "status": "todo",
       "doc": "../แนวทางเทรนโมเดล-SaaS-PPE.md"
     },
@@ -272,7 +403,7 @@
       "desc": "post-v1: ใส่รูป/label no_helmet/no_vest แล้วเทรนรอบใหม่",
       "track": "model",
       "priority": "P1",
-      "week": "W5",
+      "week": "W4",
       "status": "todo",
       "doc": "../แนวทางเทรนโมเดล-SaaS-PPE.md"
     },
@@ -316,7 +447,7 @@
       "desc": "กลางแจ้ง/ในอาคาร/กลางคืน — 2 มุมขึ้นไป (manual)",
       "track": "model",
       "priority": "P0",
-      "week": "W3",
+      "week": "W2",
       "status": "todo",
       "doc": "../แนวทางเทรนโมเดล-SaaS-PPE.md"
     },
@@ -362,7 +493,7 @@
       "priority": "P0",
       "week": "W1",
       "status": "todo",
-      "doc": "../checklist-ก่อนลูกค้าเจ้าแรก-SaaS-PPE.md"
+      "doc": "../ops-go-live-checklist.md"
     },
     {
       "id": "g-a2",
@@ -373,7 +504,7 @@
       "priority": "P0",
       "week": "W1",
       "status": "todo",
-      "doc": "../checklist-ก่อนลูกค้าเจ้าแรก-SaaS-PPE.md"
+      "doc": "../ops-go-live-checklist.md"
     },
     {
       "id": "g-a3",
@@ -384,7 +515,7 @@
       "priority": "P0",
       "week": "W1",
       "status": "todo",
-      "doc": "../checklist-ก่อนลูกค้าเจ้าแรก-SaaS-PPE.md"
+      "doc": "../ops-go-live-checklist.md"
     },
     {
       "id": "g-a4",
@@ -395,7 +526,7 @@
       "priority": "P0",
       "week": "W1",
       "status": "todo",
-      "doc": "../checklist-ก่อนลูกค้าเจ้าแรก-SaaS-PPE.md"
+      "doc": "../ops-go-live-checklist.md"
     },
     {
       "id": "g-a5",
@@ -406,7 +537,7 @@
       "priority": "P0",
       "week": "W2",
       "status": "done",
-      "doc": "../checklist-ก่อนลูกค้าเจ้าแรก-SaaS-PPE.md"
+      "doc": "../ops-go-live-checklist.md"
     },
     {
       "id": "g-a6",
@@ -415,9 +546,9 @@
       "desc": "scripts/backup.sh restore.sh",
       "track": "golive",
       "priority": "P1",
-      "week": "W3",
+      "week": "W4",
       "status": "todo",
-      "doc": "../checklist-ก่อนลูกค้าเจ้าแรก-SaaS-PPE.md"
+      "doc": "../ops-go-live-checklist.md"
     },
     {
       "id": "g-b0",
@@ -428,7 +559,7 @@
       "priority": "P0",
       "week": "W2",
       "status": "done",
-      "doc": "../checklist-ก่อนลูกค้าเจ้าแรก-SaaS-PPE.md"
+      "doc": "../ops-go-live-checklist.md"
     },
     {
       "id": "g-b1",
@@ -439,7 +570,7 @@
       "priority": "P0",
       "week": "W2",
       "status": "done",
-      "doc": "../checklist-ก่อนลูกค้าเจ้าแรก-SaaS-PPE.md"
+      "doc": "../ops-go-live-checklist.md"
     },
     {
       "id": "g-c1-dev",
@@ -450,7 +581,7 @@
       "priority": "P0",
       "week": "W3",
       "status": "done",
-      "doc": "../checklist-ก่อนลูกค้าเจ้าแรก-SaaS-PPE.md"
+      "doc": "../ops-go-live-checklist.md"
     },
     {
       "id": "g-c1",
@@ -459,9 +590,9 @@
       "desc": "superadmin สร้าง company prod + มอบบัญชี",
       "track": "golive",
       "priority": "P0",
-      "week": "W3",
+      "week": "W2",
       "status": "todo",
-      "doc": "../checklist-ก่อนลูกค้าเจ้าแรก-SaaS-PPE.md"
+      "doc": "../ops-go-live-checklist.md"
     },
     {
       "id": "g-smoke-auto",
@@ -472,7 +603,7 @@
       "priority": "P0",
       "week": "W4",
       "status": "done",
-      "doc": "../checklist-ก่อนลูกค้าเจ้าแรก-SaaS-PPE.md"
+      "doc": "../ops-go-live-checklist.md"
     },
     {
       "id": "g-smoke",
@@ -481,9 +612,9 @@
       "desc": "Live 5 นาที · LINE/Webhook · แก้ stream_url → restart",
       "track": "golive",
       "priority": "P0",
-      "week": "W4",
+      "week": "W2",
       "status": "todo",
-      "doc": "../checklist-ก่อนลูกค้าเจ้าแรก-SaaS-PPE.md"
+      "doc": "../ops-go-live-checklist.md"
     },
     {
       "id": "g-24h",
@@ -494,40 +625,40 @@
       "priority": "P1",
       "week": "W4",
       "status": "todo",
-      "doc": "../checklist-ก่อนลูกค้าเจ้าแรก-SaaS-PPE.md"
+      "doc": "../ops-go-live-checklist.md"
     },
     {
       "id": "doc-1",
       "system": true,
       "title": "คู่มือลูกค้า 1–3 หน้า (ไทย)",
-      "desc": "draft: docs/คู่มือลูกค้า-SaaS-PPE.md — กรอก SLA/support ก่อน sign-off",
+      "desc": "template ready · 【FILL】 SLA/URL/support หลังตกลงลูกค้า (docs/คู่มือลูกค้า-SaaS-PPE.md)",
       "track": "doc",
       "priority": "P0",
       "week": "W3",
       "status": "todo",
-      "doc": "../checklist-ก่อนลูกค้าเจ้าแรก-SaaS-PPE.md"
+      "doc": "../คู่มือลูกค้า-SaaS-PPE.md"
     },
     {
       "id": "doc-2",
       "system": true,
-      "title": "Runbook support",
-      "desc": "draft: docs/runbook-support-SaaS-PPE.md — กรอก escalation/SLA prod",
+      "title": "Runbook support + ops go-live",
+      "desc": "template ready · 【FILL】 contacts/prod URLs ใน runbook §0.1 + ops-go-live-checklist.md",
       "track": "doc",
       "priority": "P0",
       "week": "W3",
       "status": "todo",
-      "doc": "../checklist-ก่อนลูกค้าเจ้าแรก-SaaS-PPE.md"
+      "doc": "../ops-go-live-checklist.md"
     },
     {
       "id": "doc-3",
       "system": true,
       "title": "สัญญา SaaS + ข้อจำกัด AI",
-      "desc": "PDPA, ไม่แทน OSH 100%",
+      "desc": "template ready · docs/สัญญา-SaaS-PPE-ข้อจำกัด-AI.md — รอ counsel รีวิว 【FILL】",
       "track": "doc",
       "priority": "P0",
       "week": "W3",
       "status": "todo",
-      "doc": "../checklist-ก่อนลูกค้าเจ้าแรก-SaaS-PPE.md"
+      "doc": "../สัญญา-SaaS-PPE-ข้อจำกัด-AI.md"
     },
     {
       "id": "ex-1",
@@ -538,7 +669,7 @@
       "priority": "P0",
       "week": "",
       "status": "done",
-      "doc": "../checklist-ก่อนลูกค้าเจ้าแรก-SaaS-PPE.md"
+      "doc": "../ops-go-live-checklist.md"
     },
     {
       "id": "ex-2",
@@ -549,7 +680,7 @@
       "priority": "P0",
       "week": "",
       "status": "done",
-      "doc": "../checklist-ก่อนลูกค้าเจ้าแรก-SaaS-PPE.md"
+      "doc": "../ops-go-live-checklist.md"
     },
     {
       "id": "ex-3",
@@ -587,13 +718,13 @@
     {
       "id": "bl-1",
       "system": true,
-      "title": "Retention camera_previews / datasets",
-      "desc": "gap_analysis backlog",
+      "title": "Retention camera_previews (orphan) + datasets defer",
+      "desc": "camera_previews orphan sweep done (reuse snapshots_days); datasets ยังไม่ auto-delete",
       "track": "backlog",
       "priority": "P2",
       "week": "",
-      "status": "backlog",
-      "doc": "../../gap_analysis.md"
+      "status": "done",
+      "doc": "../สถานะงานที่เหลือ.md"
     },
     {
       "id": "doc-4",
@@ -626,7 +757,7 @@
       "priority": "P2",
       "week": "W5",
       "status": "done",
-      "doc": "../แผนปรับปรุงโค้ด-ก่อน-go-live-SaaS-PPE.md"
+      "doc": "../สถานะงานที่เหลือ.md"
     },
     {
       "id": "c-4-2",
@@ -637,7 +768,7 @@
       "priority": "P2",
       "week": "W5",
       "status": "done",
-      "doc": "../แผนปรับปรุงโค้ด-ก่อน-go-live-SaaS-PPE.md"
+      "doc": "../สถานะงานที่เหลือ.md"
     },
     {
       "id": "c-4-3",
@@ -648,7 +779,7 @@
       "priority": "P2",
       "week": "W5",
       "status": "done",
-      "doc": "../แผนปรับปรุงโค้ด-ก่อน-go-live-SaaS-PPE.md"
+      "doc": "../สถานะงานที่เหลือ.md"
     },
     {
       "id": "c-4-4",
@@ -659,18 +790,18 @@
       "priority": "P2",
       "week": "W6",
       "status": "done",
-      "doc": "../แผนปรับปรุงโค้ด-ก่อน-go-live-SaaS-PPE.md"
+      "doc": "../สถานะงานที่เหลือ.md"
     },
     {
       "id": "c-4-5",
       "system": true,
       "title": "4.5 TH PPE Plus Preset",
-      "desc": "แพ็ก Plus preset th_ppe_plus.json — หลัง go-live v1",
+      "desc": "JSON on GET /presets + catalog_ready=false; from-preset รอ weights+PLATFORM_MODEL_CATALOG",
       "track": "code",
       "priority": "P2",
       "week": "W6",
       "status": "backlog",
-      "doc": "../แผนปรับปรุงโค้ด-ก่อน-go-live-SaaS-PPE.md"
+      "doc": "../สถานะงานที่เหลือ.md"
     },
     {
       "id": "c-4-6",
@@ -681,7 +812,7 @@
       "priority": "P2",
       "week": "W5",
       "status": "done",
-      "doc": "../แผนปรับปรุงโค้ด-ก่อน-go-live-SaaS-PPE.md"
+      "doc": "../สถานะงานที่เหลือ.md"
     },
     {
       "id": "c-4-7",
@@ -692,7 +823,7 @@
       "priority": "P0",
       "week": "W4",
       "status": "done",
-      "doc": "../แผนปรับปรุงโค้ด-ก่อน-go-live-SaaS-PPE.md"
+      "doc": "../สถานะงานที่เหลือ.md"
     },
     {
       "id": "c-4-8",
@@ -703,7 +834,117 @@
       "priority": "P0",
       "week": "W4",
       "status": "done",
-      "doc": "../แผนปรับปรุงโค้ด-ก่อน-go-live-SaaS-PPE.md"
+      "doc": "../สถานะงานที่เหลือ.md"
+    },
+    {
+      "id": "c-ent-p0-auth",
+      "system": true,
+      "title": "ENT-P0 Token lifecycle + lockout",
+      "desc": "jti denylist, refresh rotation+reuse detect, logout, MFA TOTP, password policy, lockout — commit d294a07/4162038",
+      "track": "code",
+      "priority": "P0",
+      "week": "W-ENT",
+      "status": "done",
+      "doc": "../สถานะงานที่เหลือ.md"
+    },
+    {
+      "id": "c-ent-p0-xtenant",
+      "system": true,
+      "title": "ENT-P0 Cross-tenant test suite",
+      "desc": "tests/test_cross_tenant_isolation.py 14 tests (generic JSON walker)",
+      "track": "code",
+      "priority": "P0",
+      "week": "W-ENT",
+      "status": "done",
+      "doc": "../สถานะงานที่เหลือ.md"
+    },
+    {
+      "id": "c-ent-p0-backup",
+      "system": true,
+      "title": "ENT-P0 Restore drill + runbook",
+      "desc": "scripts/backup-restore-drill.sh — PASSED (log ใน docs/postgres-ha-และ-backup.md)",
+      "track": "code",
+      "priority": "P0",
+      "week": "W-ENT",
+      "status": "done",
+      "doc": "../สถานะงานที่เหลือ.md"
+    },
+    {
+      "id": "c-ent-p0-pdpa",
+      "system": true,
+      "title": "ENT-P0 PDPA package (draft)",
+      "desc": "docs/pdpa/ — DPA, retention policy, DSR (รอ legal review)",
+      "track": "code",
+      "priority": "P0",
+      "week": "W-ENT",
+      "status": "done",
+      "doc": "../สถานะงานที่เหลือ.md"
+    },
+    {
+      "id": "c-ent-p1-rls",
+      "system": true,
+      "title": "ENT-P1 Postgres RLS",
+      "desc": "migration 042 + ivap_app runtime role + GUC ต่อ request — commit 50b5595",
+      "track": "code",
+      "priority": "P1",
+      "week": "W-ENT",
+      "status": "done",
+      "doc": "../สถานะงานที่เหลือ.md"
+    },
+    {
+      "id": "c-ent-p1-retention",
+      "system": true,
+      "title": "ENT-P1 Retention cleanup job",
+      "desc": "retention_cleanup.py leader-gated รายวัน; per-tenant override — commit 8d6119f",
+      "track": "code",
+      "priority": "P1",
+      "week": "W-ENT",
+      "status": "done",
+      "doc": "../สถานะงานที่เหลือ.md"
+    },
+    {
+      "id": "c-ent-p1-resume",
+      "system": true,
+      "title": "ENT-P1 Pipeline auto-resume + metrics",
+      "desc": "health monitor re-enqueue + cap 3/10min; pipeline_fps/frames wired — commit ea17d00",
+      "track": "code",
+      "priority": "P1",
+      "week": "W-ENT",
+      "status": "done",
+      "doc": "../สถานะงานที่เหลือ.md"
+    },
+    {
+      "id": "c-ent-p1-slo",
+      "system": true,
+      "title": "ENT-P1 SLO + burn-rate + Grafana",
+      "desc": "docs/slo.md, recording rules, dashboard IVAP — SLO; fix status label bug — commit 272d4bb",
+      "track": "code",
+      "priority": "P1",
+      "week": "W-ENT",
+      "status": "done",
+      "doc": "../สถานะงานที่เหลือ.md"
+    },
+    {
+      "id": "c-ent-p1-e2e",
+      "system": true,
+      "title": "ENT-P1 E2E business flow",
+      "desc": "e2e/business-flow.spec.ts ผ่าน 3/3; จับบั๊ก cache interceptor + read-your-writes — commits 2e9e14a/4e5d538/96d4c65",
+      "track": "code",
+      "priority": "P1",
+      "week": "W-ENT",
+      "status": "done",
+      "doc": "../สถานะงานที่เหลือ.md"
+    },
+    {
+      "id": "c-ent-p1-eslint",
+      "system": true,
+      "title": "ENT-P1 ESLint errors = 0",
+      "desc": "module-boundary rules ใหม่ + CROSS_FEATURE_DEBT list — commit 8715650",
+      "track": "code",
+      "priority": "P1",
+      "week": "W-ENT",
+      "status": "done",
+      "doc": "../สถานะงานที่เหลือ.md"
     }
   ]
 }

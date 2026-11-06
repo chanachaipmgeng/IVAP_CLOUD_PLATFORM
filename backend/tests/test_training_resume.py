@@ -26,10 +26,7 @@ def test_read_completed_epochs_from_run(tmp_path):
     run_dir = tmp_path / "_train_runs" / run_name
     run_dir.mkdir(parents=True)
     (run_dir / "results.csv").write_text(
-        "epoch,train/box_loss\n"
-        "42,1.0\n"
-        "43,0.9\n"
-        "44,0.8\n",
+        "epoch,train/box_loss\n42,1.0\n43,0.9\n44,0.8\n",
         encoding="utf-8",
     )
     assert read_completed_epochs_from_run(str(tmp_path), run_name) == 44

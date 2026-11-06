@@ -1,5 +1,10 @@
 import { test, expect } from '@playwright/test';
 
+// Exercises the login page itself → must start unauthenticated (the suite-wide
+// storageState from auth.setup.ts would redirect straight into the app).
+test.use({ storageState: { cookies: [], origins: [] } });
+
+
 /**
  * Smoke E2E: a real user can log in and reach the app shell, then open the
  * Live hub. Requires a running stack + a seeded tenant user supplied via

@@ -10,6 +10,7 @@
       <span class="font-mono text-xs ml-1" style="color: var(--accent-cyan);">{{ companyContextId() }}</span>
     </div>
   }
+
   <app-page-header titleKey="USERS.TITLE" subtitleKey="USERS.SUBTITLE">
     <div actions class="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-end gap-2 w-full sm:w-auto sm:max-w-none">
       <mat-form-field ivapField="toolbar" subscriptSizing="dynamic" class="w-full sm:w-72" [ivapFieldWidth]="fieldWidthFull">
@@ -18,30 +19,21 @@
         <input
           matInput
           [formControl]="searchControl"
-          [placeholder]="('USERS.FULL_NAME' | translate) + ' / ' + ('USERS.EMAIL' | translate)"
+          [placeholder]="'USERS.SEARCH_PLACEHOLDER' | translate"
         />
         @if (searchControl.value) {
-          <button
-            mat-icon-button
-            matSuffix
-            (click)="searchControl.setValue('')"
-            [attr.aria-label]="'COMMON.CLOSE' | translate"
-          >
+          <button mat-icon-button matSuffix (click)="searchControl.setValue('')" [attr.aria-label]="'COMMON.CLOSE' | translate">
             <mat-icon aria-hidden="true">close</mat-icon>
           </button>
         }
       </mat-form-field>
 
       <div class="flex flex-wrap items-center gap-2 shrink-0">
-        <button mat-flat-button color="primary" (click)="openDialog()">
+        <button mat-flat-button color="primary" class="!rounded-xl" (click)="openDialog()">
           <mat-icon class="!text-lg mr-1" aria-hidden="true">person_add</mat-icon>
           {{ 'USERS.ADD_USER' | translate }}
         </button>
-        <button
-          mat-stroked-button
-          [matMenuTriggerFor]="exportMenu"
-          [attr.aria-label]="'COMMON.EXPORT' | translate"
-        >
+        <button mat-stroked-button class="!rounded-xl" [matMenuTriggerFor]="exportMenu" [attr.aria-label]="'COMMON.EXPORT' | translate">
           <mat-icon class="mr-1 !text-lg" aria-hidden="true">download</mat-icon>
           {{ 'COMMON.EXPORT' | translate }}
         </button>
@@ -60,7 +52,7 @@
   </app-page-header>
 
   @if (!companyContextId()) {
-    <div class="rounded-xl ivap-panel px-6">
+    <div class="ivap-panel ivap-panel-body">
       <app-empty-state
         icon="business"
         [title]="'USERS.TITLE' | translate"
@@ -70,7 +62,7 @@
   } @else if (loading()) {
     <app-skeleton-loader type="card" [count]="5" />
   } @else if (loadError() && users().length === 0) {
-    <div class="rounded-xl ivap-panel px-6">
+    <div class="ivap-panel ivap-panel-body">
       <app-empty-state
         icon="cloud_off"
         [title]="'COMMON.LOAD_FAILED_TITLE' | translate"
@@ -83,7 +75,7 @@
       </app-empty-state>
     </div>
   } @else if (users().length === 0) {
-    <div class="rounded-xl ivap-panel px-6">
+    <div class="ivap-panel ivap-panel-body">
       <app-empty-state
         icon="group"
         [title]="'USERS.EMPTY_TITLE' | translate"
@@ -96,138 +88,260 @@
       </app-empty-state>
     </div>
   } @else {
-  <div class="rounded-xl overflow-x-auto ivap-panel">
-    <table mat-table [dataSource]="users()" class="w-full min-w-[800px]">
-      <ng-container matColumnDef="full_name">
-        <th mat-header-cell *matHeaderCellDef>{{ 'USERS.FULL_NAME' | translate }}</th>
-        <td mat-cell *matCellDef="let row">
-          <div class="flex items-center gap-3">
-            <div class="w-8 h-8 rounded-lg ivap-avatar-initial text-xs">
-              {{ row.full_name.charAt(0) }}
-            </div>
-            <span class="font-medium text-primary">{{ row.full_name }}</span>
-          </div>
-        </td>
-      </ng-container>
-      <ng-container matColumnDef="email">
-        <th mat-header-cell *matHeaderCellDef>{{ 'USERS.EMAIL' | translate }}</th>
-        <td mat-cell *matCellDef="let row" class="text-secondary">{{ row.email }}</td>
-      </ng-container>
-      <ng-container matColumnDef="role">
-        <th mat-header-cell *matHeaderCellDef>{{ 'USERS.ROLE' | translate }}</th>
-        <td mat-cell *matCellDef="let row">
-          <span class="px-2.5 py-1 rounded-full text-xs font-medium"
-                [style.background]="roleChipStyle(row).background"
-                [style.color]="roleChipStyle(row).color"
-                [style.border]="roleChipStyle(row).border">
-            {{ roleLabel(row) }}
+    <app-kpi-grid [cols]="4">
+      <app-statistics-card
+        icon="groups"
+        [label]="'USERS.STAT_TOTAL' | translate"
+        [value]="total()"
+        tone="cyan"
+      />
+      <app-statistics-card
+        icon="check_circle"
+        [label]="'USERS.STAT_ACTIVE' | translate"
+        [value]="statActive()"
+        [hint]="'USERS.STAT_PAGE_HINT' | translate"
+        tone="green"
+      />
+      <app-statistics-card
+        icon="face"
+        [label]="'USERS.STAT_FACE' | translate"
+        [value]="statFace()"
+        [hint]="'USERS.STAT_PAGE_HINT' | translate"
+        tone="purple"
+      />
+      <app-statistics-card
+        icon="person_off"
+        [label]="'USERS.STAT_INACTIVE' | translate"
+        [value]="statInactive()"
+        [hint]="'USERS.STAT_PAGE_HINT' | translate"
+        tone="orange"
+      />
+    </app-kpi-grid>
+
+    <div class="ivap-panel ivap-panel-body space-y-4">
+      <div class="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-3 ivap-filter-toolbar">
+        <mat-form-field ivapField="toolbar" subscriptSizing="dynamic" class="w-full sm:w-52">
+          <mat-label>{{ 'COMMON.STATUS' | translate }}</mat-label>
+          <mat-select [formControl]="statusFilter">
+            <mat-option value="all">{{ 'USERS.FILTER_ALL' | translate }}</mat-option>
+            <mat-option value="active">{{ 'USERS.STATUS_ACTIVE' | translate }}</mat-option>
+            <mat-option value="inactive">{{ 'USERS.STATUS_INACTIVE' | translate }}</mat-option>
+            <mat-option value="face_enrolled">{{ 'USERS.ENROLLED' | translate }}</mat-option>
+          </mat-select>
+        </mat-form-field>
+
+        <div class="flex items-center gap-2 sm:ml-auto">
+          <span class="text-xs hidden md:inline" style="color: var(--text-muted);">
+            {{ 'USERS.SHOWING' | translate: { count: filteredUsers().length, total: total() } }}
           </span>
-        </td>
-      </ng-container>
-      <ng-container matColumnDef="face_status">
-        <th mat-header-cell *matHeaderCellDef>{{ 'USERS.FACE_ENROLLMENT' | translate }}</th>
-        <td mat-cell *matCellDef="let row">
-          @if (row.has_face_enrolled) {
-            <div class="inline-flex flex-wrap items-center gap-1">
-              <span class="ivap-stat-chip ivap-stat-chip--green !px-2 !py-0.5 !text-xs font-medium">
-                <mat-icon class="!text-sm !w-4 !h-4" aria-hidden="true">check_circle</mat-icon>
-                {{ 'USERS.ENROLLED' | translate }}
-              </span>
-              <button
-                mat-icon-button
-                class="!w-8 !h-8"
-                (click)="openFaceFullPage(row)"
-                [matTooltip]="'COMMON.OPEN' | translate"
-                [attr.aria-label]="'COMMON.OPEN' | translate"
-              >
-                <mat-icon class="!text-lg" style="color: var(--accent-cyan);" aria-hidden="true">open_in_new</mat-icon>
-              </button>
-              <button
-                mat-icon-button
-                class="!w-8 !h-8"
-                (click)="clearFaceEmbedding(row)"
-                [matTooltip]="'COMMON.DELETE' | translate"
-                [attr.aria-label]="'COMMON.DELETE' | translate"
-              >
-                <mat-icon class="!text-lg" style="color: var(--accent-orange);" aria-hidden="true">face_retouching_off</mat-icon>
-              </button>
-            </div>
-          } @else {
-            <div class="inline-flex flex-wrap items-center gap-1">
-              <button
-                mat-stroked-button
-                class="!h-7 !text-xs !min-w-0 !px-2"
-                (click)="openFaceEnroll(row)"
-              >
-                <mat-icon class="!text-sm !w-4 !h-4 mr-0.5" aria-hidden="true">face</mat-icon>
-                {{ 'USERS.NOT_ENROLLED' | translate }}
-              </button>
-              <button
-                mat-icon-button
-                class="!w-8 !h-8"
-                (click)="openFaceFullPage(row)"
-                [matTooltip]="'COMMON.OPEN' | translate"
-                [attr.aria-label]="'COMMON.OPEN' | translate"
-              >
-                <mat-icon class="!text-lg" style="color: var(--accent-cyan);" aria-hidden="true">open_in_new</mat-icon>
-              </button>
-            </div>
-          }
-        </td>
-      </ng-container>
-      <ng-container matColumnDef="is_active">
-        <th mat-header-cell *matHeaderCellDef>{{ 'COMMON.STATUS' | translate }}</th>
-        <td mat-cell *matCellDef="let row">
-          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium"
-                [class]="row.is_active ? 'status-live' : 'status-offline'">
-            <mat-icon class="!text-sm !w-3.5 !h-3.5" aria-hidden="true">{{ row.is_active ? 'check_circle' : 'block' }}</mat-icon>
-            {{ row.is_active ? ('COMMON.ACTIVE' | translate) : ('COMMON.INACTIVE' | translate) }}
-          </span>
-        </td>
-      </ng-container>
-      <ng-container matColumnDef="actions">
-        <th mat-header-cell *matHeaderCellDef>{{ 'COMMON.ACTIONS' | translate }}</th>
-        <td mat-cell *matCellDef="let row">
-          <button
-            mat-icon-button
-            (click)="openDialog(row)"
-            [matTooltip]="'COMMON.EDIT' | translate"
-            [attr.aria-label]="'COMMON.EDIT' | translate"
-          >
-            <mat-icon aria-hidden="true">edit</mat-icon>
-          </button>
-          <button
-            mat-icon-button
-            (click)="openFaceEnroll(row)"
-            [matTooltip]="'USERS.FACE_ENROLLMENT' | translate"
-            [attr.aria-label]="'USERS.FACE_ENROLLMENT' | translate"
-          >
-            <mat-icon aria-hidden="true">face</mat-icon>
-          </button>
-          @if (row.is_active) {
+          <app-view-toggle
+            groupLabelKey="USERS.VIEW_MODE"
+            [options]="viewOptions"
+            [value]="viewMode()"
+            (valueChange)="onViewModeChange($event)"
+          />
+        </div>
+      </div>
+
+      @if (filteredUsers().length === 0) {
+        <app-empty-state
+          icon="filter_alt_off"
+          [title]="'USERS.FILTER_EMPTY_TITLE' | translate"
+          [subtitle]="'USERS.FILTER_EMPTY_SUBTITLE' | translate"
+        />
+      } @else if (viewMode() === 'grid') {
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-4">
+          @for (row of filteredUsers(); track row.id) {
             <button
-              mat-icon-button
-              color="warn"
-              (click)="deactivateUser(row.id)"
-              [matTooltip]="'COMMON.DELETE' | translate"
-              [attr.aria-label]="'COMMON.DELETE' | translate"
+              type="button"
+              class="rounded-xl p-0 text-left ivap-panel overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-cyan)]"
+              (click)="openDetail(row)"
             >
-              <mat-icon aria-hidden="true">person_off</mat-icon>
+              <div class="m3-chrome-bar px-4 py-2 border-b" style="border-color: var(--border-color);">
+                <span class="m3-chrome-dot"></span>
+                <span class="m3-chrome-dot"></span>
+                <span class="m3-chrome-dot"></span>
+              </div>
+              <div class="p-4 flex flex-col gap-3">
+                <div class="flex items-start gap-3">
+                  <div
+                    class="w-14 h-14 rounded-xl overflow-hidden border shrink-0 flex items-center justify-center"
+                    style="border-color: var(--border-color); background: color-mix(in srgb, var(--accent-cyan) 8%, transparent);"
+                  >
+                    @if (avatarUrl(row); as src) {
+                      <img [src]="src" [alt]="row.full_name" class="w-full h-full object-cover" />
+                    } @else {
+                      <span class="text-lg font-semibold" style="color: var(--accent-cyan);">{{ initials(row.full_name) }}</span>
+                    }
+                  </div>
+                  <div class="min-w-0 flex-1">
+                    <p class="font-semibold m-0 truncate" style="color: var(--text-primary);">{{ row.full_name }}</p>
+                    <p class="text-xs m-0 mt-0.5 truncate" style="color: var(--text-muted);">{{ row.email }}</p>
+                    @if (row.job_title || row.department) {
+                      <p class="text-[11px] m-0 mt-1 truncate" style="color: var(--text-secondary);">
+                        {{ row.job_title || row.department }}
+                      </p>
+                    }
+                  </div>
+                </div>
+                <div class="flex flex-wrap gap-1.5">
+                  <span
+                    class="px-2 py-0.5 rounded-full text-[10px] font-medium"
+                    [style.background]="roleChipStyle(row).background"
+                    [style.color]="roleChipStyle(row).color"
+                    [style.border]="roleChipStyle(row).border"
+                  >
+                    {{ roleLabel(row) }}
+                  </span>
+                  <span
+                    class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium"
+                    [class]="row.is_active ? 'status-live' : 'status-offline'"
+                  >
+                    {{ row.is_active ? ('COMMON.ACTIVE' | translate) : ('COMMON.INACTIVE' | translate) }}
+                  </span>
+                  @if (row.has_face_enrolled) {
+                    <span class="ivap-stat-chip ivap-stat-chip--green !px-2 !py-0.5 !text-[10px]">
+                      {{ 'USERS.ENROLLED' | translate }}
+                    </span>
+                  }
+                </div>
+              </div>
             </button>
           }
-        </td>
-      </ng-container>
-      <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
-      <tr mat-row *matRowDef="let row; columns: displayedColumns;" class="hover:!bg-white/[0.02] transition-colors"></tr>
-    </table>
-    
-    <app-ivap-paginator
-      variant="bar"
-      [length]="total()"
-      [pageSize]="pageSize"
-      [pageIndex]="pageIndex()"
-      (page)="onPage($event)"
-    />
-  </div>
+        </div>
+      } @else {
+        <div class="rounded-xl overflow-x-auto border" style="border-color: var(--border-color);">
+          <table mat-table [dataSource]="filteredUsers()" class="w-full min-w-[920px]">
+            <ng-container matColumnDef="avatar">
+              <th mat-header-cell *matHeaderCellDef></th>
+              <td mat-cell *matCellDef="let row">
+                <div
+                  class="w-10 h-10 rounded-lg overflow-hidden border flex items-center justify-center my-1"
+                  style="border-color: var(--border-color); background: color-mix(in srgb, var(--accent-cyan) 8%, transparent);"
+                >
+                  @if (avatarUrl(row); as src) {
+                    <img [src]="src" [alt]="row.full_name" class="w-full h-full object-cover" />
+                  } @else {
+                    <span class="text-sm font-semibold" style="color: var(--accent-cyan);">{{ initials(row.full_name) }}</span>
+                  }
+                </div>
+              </td>
+            </ng-container>
+            <ng-container matColumnDef="full_name">
+              <th mat-header-cell *matHeaderCellDef>{{ 'USERS.FULL_NAME' | translate }}</th>
+              <td mat-cell *matCellDef="let row">
+                <button type="button" class="text-left hover:underline font-medium" style="color: var(--text-primary);" (click)="openDetail(row)">
+                  {{ row.full_name }}
+                </button>
+                @if (row.employee_id) {
+                  <p class="text-[10px] m-0 font-mono" style="color: var(--text-muted);">{{ row.employee_id }}</p>
+                }
+              </td>
+            </ng-container>
+            <ng-container matColumnDef="email">
+              <th mat-header-cell *matHeaderCellDef>{{ 'USERS.EMAIL' | translate }}</th>
+              <td mat-cell *matCellDef="let row" class="text-secondary">{{ row.email }}</td>
+            </ng-container>
+            <ng-container matColumnDef="role">
+              <th mat-header-cell *matHeaderCellDef>{{ 'USERS.ROLE' | translate }}</th>
+              <td mat-cell *matCellDef="let row">
+                <span
+                  class="px-2.5 py-1 rounded-full text-xs font-medium"
+                  [style.background]="roleChipStyle(row).background"
+                  [style.color]="roleChipStyle(row).color"
+                  [style.border]="roleChipStyle(row).border"
+                >
+                  {{ roleLabel(row) }}
+                </span>
+              </td>
+            </ng-container>
+            <ng-container matColumnDef="face_status">
+              <th mat-header-cell *matHeaderCellDef>{{ 'USERS.FACE_ENROLLMENT' | translate }}</th>
+              <td mat-cell *matCellDef="let row">
+                @if (row.has_face_enrolled) {
+                  <span class="ivap-stat-chip ivap-stat-chip--green !px-2 !py-0.5 !text-xs font-medium">
+                    <mat-icon class="!text-sm !w-4 !h-4" aria-hidden="true">check_circle</mat-icon>
+                    {{ 'USERS.ENROLLED' | translate }}
+                  </span>
+                } @else {
+                  <span class="text-xs" style="color: var(--text-muted);">{{ 'USERS.NOT_ENROLLED' | translate }}</span>
+                }
+              </td>
+            </ng-container>
+            <ng-container matColumnDef="is_active">
+              <th mat-header-cell *matHeaderCellDef>{{ 'COMMON.STATUS' | translate }}</th>
+              <td mat-cell *matCellDef="let row">
+                <span
+                  class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium"
+                  [class]="row.is_active ? 'status-live' : 'status-offline'"
+                >
+                  {{ row.is_active ? ('COMMON.ACTIVE' | translate) : ('COMMON.INACTIVE' | translate) }}
+                </span>
+              </td>
+            </ng-container>
+            <ng-container matColumnDef="actions">
+              <th mat-header-cell *matHeaderCellDef>{{ 'COMMON.ACTIONS' | translate }}</th>
+              <td mat-cell *matCellDef="let row">
+                <button mat-icon-button (click)="openDetail(row); $event.stopPropagation()" [matTooltip]="'COMMON.OPEN' | translate">
+                  <mat-icon>visibility</mat-icon>
+                </button>
+                <button mat-icon-button (click)="openDialog(row); $event.stopPropagation()" [matTooltip]="'COMMON.EDIT' | translate">
+                  <mat-icon>edit</mat-icon>
+                </button>
+                <button mat-icon-button [matMenuTriggerFor]="sharedRowMenu" (click)="openRowMenu(row, $event)" [attr.aria-label]="'COMMON.ACTIONS' | translate">
+                  <mat-icon>more_vert</mat-icon>
+                </button>
+              </td>
+            </ng-container>
+            <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+            <tr mat-row *matRowDef="let row; columns: displayedColumns;" class="hover:!bg-white/[0.02] transition-colors cursor-pointer" (click)="openDetail(row)"></tr>
+          </table>
+        </div>
+      }
+
+      <app-ivap-paginator
+        variant="bar"
+        [length]="total()"
+        [pageSize]="pageSize"
+        [pageIndex]="pageIndex()"
+        (page)="onPage($event)"
+      />
+    </div>
   }
+
+  <app-user-detail-drawer
+    [open]="drawerOpen()"
+    [user]="selectedUser()"
+    [roleLabelFn]="roleLabelBound"
+    [roleChipStyleFn]="roleChipStyleBound"
+    (closed)="closeDrawer()"
+    (edit)="openDialog(selectedUser()!)"
+    (enrollFace)="openFaceEnroll(selectedUser()!)"
+    (deactivate)="deactivateUser(selectedUser()!.id)"
+  />
+
+  <mat-menu #sharedRowMenu="matMenu">
+    @if (rowMenuUser(); as menuUser) {
+      <button mat-menu-item (click)="openFaceEnroll(menuUser)">
+        <mat-icon>face</mat-icon>
+        {{ 'USERS.ENROLL_FACE' | translate }}
+      </button>
+      <button mat-menu-item (click)="openFaceFullPage(menuUser)">
+        <mat-icon>open_in_new</mat-icon>
+        {{ 'USERS.FACE_ENROLL_BTN_FULLPAGE' | translate }}
+      </button>
+      @if (menuUser.has_face_enrolled) {
+        <button mat-menu-item (click)="clearFaceEmbedding(menuUser)">
+          <mat-icon>face_retouching_off</mat-icon>
+          {{ 'USERS.CLEAR_FACE' | translate }}
+        </button>
+      }
+      @if (menuUser.is_active) {
+        <button mat-menu-item (click)="deactivateUser(menuUser.id)">
+          <mat-icon color="warn">person_off</mat-icon>
+          {{ 'USERS.DEACTIVATE' | translate }}
+        </button>
+      }
+    }
+  </mat-menu>
 </div>

@@ -35,3 +35,43 @@
     </button>
   </form>
 </div>
+
+<div class="ivap-panel ivap-panel-body mt-6">
+  <h3 class="text-base font-semibold m-0 mb-1" style="color: var(--text-primary);">
+    {{ 'SETTINGS.MFA_POLICY_TITLE' | translate }}
+  </h3>
+  <p class="text-sm m-0 mb-4" style="color: var(--text-muted);">
+    {{ 'SETTINGS.MFA_POLICY_HINT' | translate }}
+  </p>
+
+  @if (policy(); as pol) {
+    <div class="flex flex-col gap-2 max-w-lg">
+      @for (role of pol.available_roles; track role) {
+        <mat-checkbox
+          [checked]="isRequired(role)"
+          [disabled]="isPlatformLocked(role) || saving()"
+          (change)="toggleRole(role, $event.checked)"
+        >
+          {{ 'ROLES.' + (role | uppercase) | translate }}
+          @if (isPlatformLocked(role)) {
+            <span class="text-xs ml-2" style="color: var(--text-muted);">
+              {{ 'SETTINGS.MFA_POLICY_PLATFORM_LOCKED' | translate }}
+            </span>
+          }
+        </mat-checkbox>
+      }
+
+      <button
+        mat-flat-button
+        color="primary"
+        type="button"
+        class="self-start mt-3"
+        [disabled]="saving() || !dirty()"
+        (click)="saveMfaPolicy()"
+      >
+        <mat-icon class="!text-lg" aria-hidden="true">save</mat-icon>
+        {{ 'SETTINGS.MFA_POLICY_SAVE' | translate }}
+      </button>
+    </div>
+  }
+</div>

@@ -1,12 +1,14 @@
-import uuid
 import logging
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select
+import uuid
 
-from app.models.vision import AIModel
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from app.core.platform_models import PLATFORM_MODEL_CATALOG
+from app.models.vision import AIModel
 
 logger = logging.getLogger(__name__)
+
 
 async def provision_starter_models(db: AsyncSession, company_id: uuid.UUID) -> None:
     """
@@ -23,7 +25,7 @@ async def provision_starter_models(db: AsyncSession, company_id: uuid.UUID) -> N
     for catalog_model in PLATFORM_MODEL_CATALOG:
         if catalog_model["file_path"] in existing_paths:
             continue
-            
+
         m = AIModel(
             company_id=company_id,
             name=catalog_model["name"],
@@ -38,4 +40,6 @@ async def provision_starter_models(db: AsyncSession, company_id: uuid.UUID) -> N
     if models_to_add:
         db.add_all(models_to_add)
         await db.flush()
-        logger.info(f"Provisioned {len(models_to_add)} starter models for company {company_id}.")
+        logger.info(
+            f"Provisioned {len(models_to_add)} starter models for company {company_id}."
+        )

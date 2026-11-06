@@ -35,10 +35,10 @@ import { TranslateModule } from '@ngx-translate/core';
       </p>
       
       <div class="flex flex-col sm:flex-row gap-4 mb-12">
-        <a mat-flat-button color="primary" class="!px-8 !py-6 !text-base" (click)="reload()">
+        <button type="button" mat-flat-button color="primary" class="!px-8 !py-6 !text-base" (click)="reload()">
           <mat-icon>refresh</mat-icon>
           {{ 'ERROR.RETRY' | translate: { default: 'Try Again' } }}
-        </a>
+        </button>
         <a mat-stroked-button class="!px-8 !py-6 !text-base" routerLink="/app/dashboard">
           <mat-icon>dashboard</mat-icon>
           {{ 'ERROR.GO_HOME' | translate: { default: 'Go to Dashboard' } }}

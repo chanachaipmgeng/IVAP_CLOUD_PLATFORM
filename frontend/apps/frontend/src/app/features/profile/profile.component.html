@@ -7,48 +7,106 @@
       <h2 class="text-xl font-bold mb-4" style="color: var(--text-primary);">{{ 'PROFILE.USER_INFO' | translate }}</h2>
 
       @if (currentUser()) {
-        <form [formGroup]="profileForm" (ngSubmit)="onSaveProfile()" class="space-y-4">
-          <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
-            <mat-label>{{ 'PROFILE.FULL_NAME' | translate }}</mat-label>
-            <input matInput formControlName="full_name" autocomplete="name" />
-            @if (profileForm.get('full_name')?.invalid && profileForm.get('full_name')?.touched) {
-              <mat-error>{{ 'COMMON.ERROR' | translate }}</mat-error>
-            }
-          </mat-form-field>
-
-          <div>
-            <label class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">{{ 'PROFILE.EMAIL' | translate }}</label>
-            <div class="p-3 rounded-lg" style="background: var(--bg-secondary); color: var(--text-primary);">
-              {{ currentUser()?.email }}
-            </div>
-          </div>
-
-          <div>
-            <label class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">{{ 'PROFILE.ROLE' | translate }}</label>
-            <div class="p-3 rounded-lg" style="background: var(--bg-secondary); color: var(--text-primary);">
-              <span class="px-2 py-1 text-xs rounded-full uppercase" style="background: var(--accent-purple); color: white;">
-                {{ currentUser()?.role }}
-              </span>
-            </div>
-          </div>
-
-          <div class="flex justify-end pt-2">
-            <button
-              mat-flat-button
-              color="primary"
-              type="submit"
-              [disabled]="profileSaving() || profileForm.invalid || profileForm.pristine"
+        <form [formGroup]="profileForm" (ngSubmit)="onSaveProfile()" class="flex flex-col lg:flex-row gap-6">
+          <section class="flex flex-col items-center gap-3 shrink-0 lg:w-44">
+            <div
+              class="w-28 h-28 rounded-2xl overflow-hidden border flex items-center justify-center"
+              style="border-color: var(--border-color); background: color-mix(in srgb, var(--accent-cyan) 8%, transparent);"
             >
-              @if (profileSaving()) {
-                <span class="inline-flex items-center gap-2">
-                  <span class="spinner" aria-hidden="true"></span>
-                  {{ 'PROFILE.SAVING' | translate }}
-                </span>
+              @if (avatarPreviewUrl()) {
+                <img [src]="avatarPreviewUrl()!" [alt]="profileForm.controls.full_name.value" class="w-full h-full object-cover" />
+              } @else if (existingAvatarUrl()) {
+                <img [src]="existingAvatarUrl()!" [alt]="profileForm.controls.full_name.value" class="w-full h-full object-cover" />
               } @else {
-                {{ 'PROFILE.SAVE_PROFILE' | translate }}
+                <span class="text-2xl font-semibold" style="color: var(--accent-cyan);">{{ initials() }}</span>
               }
-            </button>
-          </div>
+            </div>
+            <input #avatarInput type="file" accept="image/jpeg,image/png,image/webp" class="hidden" (change)="onAvatarSelected($event)" />
+            <div class="flex flex-col gap-1 w-full">
+              <button mat-stroked-button type="button" class="!rounded-xl !text-xs" (click)="avatarInput.click()" [disabled]="profileSaving()">
+                <mat-icon class="!text-base mr-1">photo_camera</mat-icon>
+                {{ 'USERS.UPLOAD_PHOTO' | translate }}
+              </button>
+              @if (avatarPreviewUrl() || existingAvatarUrl()) {
+                <button mat-button type="button" class="!text-xs" (click)="clearAvatarSelection()" [disabled]="profileSaving()">
+                  {{ 'USERS.REMOVE_PHOTO' | translate }}
+                </button>
+              }
+            </div>
+            <p class="text-[10px] text-center m-0 leading-relaxed" style="color: var(--text-muted);">
+              {{ 'USERS.PHOTO_HINT' | translate }}
+            </p>
+          </section>
+
+          <section class="flex-1 min-w-0 space-y-4">
+            <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
+              <mat-label>{{ 'PROFILE.FULL_NAME' | translate }}</mat-label>
+              <input matInput formControlName="full_name" autocomplete="name" />
+              @if (profileForm.get('full_name')?.invalid && profileForm.get('full_name')?.touched) {
+                <mat-error>{{ 'COMMON.ERROR' | translate }}</mat-error>
+              }
+            </mat-form-field>
+
+            <div>
+              <span class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">{{ 'PROFILE.EMAIL' | translate }}</span>
+              <div class="p-3 rounded-lg" style="background: var(--bg-secondary); color: var(--text-primary);">
+                {{ currentUser()?.email }}
+              </div>
+            </div>
+
+            <div>
+              <span class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">{{ 'PROFILE.ROLE' | translate }}</span>
+              <div class="p-3 rounded-lg" style="background: var(--bg-secondary); color: var(--text-primary);">
+                <span class="px-2 py-1 text-xs rounded-full uppercase" style="background: var(--accent-purple); color: white;">
+                  {{ currentUser()?.assigned_role_name || currentUser()?.role }}
+                </span>
+              </div>
+            </div>
+
+            <h3 class="text-[10px] font-semibold uppercase tracking-wider m-0 pt-2" style="color: var(--text-muted);">
+              {{ 'USERS.SECTION_EMPLOYEE' | translate }}
+            </h3>
+            <div formGroupName="employee_profile" class="grid grid-cols-1 sm:grid-cols-2 gap-x-3">
+              <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
+                <mat-label>{{ 'USERS.EMPLOYEE_ID' | translate }}</mat-label>
+                <input matInput formControlName="employee_id" />
+              </mat-form-field>
+              <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
+                <mat-label>{{ 'USERS.PHONE' | translate }}</mat-label>
+                <input matInput formControlName="phone" type="tel" autocomplete="tel" />
+              </mat-form-field>
+              <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
+                <mat-label>{{ 'USERS.DEPARTMENT' | translate }}</mat-label>
+                <input matInput formControlName="department" />
+              </mat-form-field>
+              <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
+                <mat-label>{{ 'USERS.JOB_TITLE' | translate }}</mat-label>
+                <input matInput formControlName="job_title" />
+              </mat-form-field>
+              <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full sm:col-span-2">
+                <mat-label>{{ 'USERS.NOTES' | translate }}</mat-label>
+                <textarea matInput formControlName="notes" rows="2"></textarea>
+              </mat-form-field>
+            </div>
+
+            <div class="flex justify-end pt-2">
+              <button
+                mat-flat-button
+                color="primary"
+                type="submit"
+                [disabled]="profileSaving() || profileForm.invalid || (profileForm.pristine && !pendingAvatarFile() && !removeExistingAvatar())"
+              >
+                @if (profileSaving()) {
+                  <span class="inline-flex items-center gap-2">
+                    <span class="spinner" aria-hidden="true"></span>
+                    {{ 'PROFILE.SAVING' | translate }}
+                  </span>
+                } @else {
+                  {{ 'PROFILE.SAVE_PROFILE' | translate }}
+                }
+              </button>
+            </div>
+          </section>
         </form>
       } @else {
         <div class="space-y-4">
@@ -65,6 +123,89 @@
             <app-skeleton-loader type="text" width="100%" height="48px" />
           </div>
         </div>
+      }
+    </div>
+
+    <!-- MFA (TOTP) Card -->
+    <div class="ivap-panel ivap-panel-body">
+      <div class="flex items-center justify-between mb-2">
+        <h2 class="text-xl font-bold m-0" style="color: var(--text-primary);">{{ 'PROFILE.MFA_TITLE' | translate }}</h2>
+        @if (currentUser()?.mfa_enabled) {
+          <span class="px-2 py-1 text-xs rounded-full uppercase" style="background: var(--accent-green); color: white;">
+            {{ 'PROFILE.MFA_STATUS_ENABLED' | translate }}
+          </span>
+        } @else {
+          <span class="px-2 py-1 text-xs rounded-full uppercase" style="background: var(--bg-secondary); color: var(--text-muted);">
+            {{ 'PROFILE.MFA_STATUS_DISABLED' | translate }}
+          </span>
+        }
+      </div>
+      <p class="text-sm mb-4" style="color: var(--text-secondary);">{{ 'PROFILE.MFA_DESCRIPTION' | translate }}</p>
+
+      @if (mfaEnrollmentRequired() && !currentUser()?.mfa_enabled) {
+        <div class="flex items-start gap-2 p-3 mb-4 rounded-lg"
+             style="background: var(--accent-amber-soft, rgba(245, 158, 11, 0.12)); color: var(--text-primary);">
+          <mat-icon class="!text-base shrink-0" style="color: var(--accent-amber, #f59e0b);">shield</mat-icon>
+          <p class="text-sm m-0">{{ 'PROFILE.MFA_ENROLLMENT_REQUIRED_HINT' | translate }}</p>
+        </div>
+      }
+
+      @if (currentUser()?.mfa_enabled) {
+        <!-- Enabled → disable with a valid current code -->
+        <form [formGroup]="mfaForm" (ngSubmit)="disableMfa()" class="flex flex-col sm:flex-row gap-3 sm:items-start">
+          <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full sm:max-w-xs">
+            <mat-label>{{ 'PROFILE.MFA_CODE_LABEL' | translate }}</mat-label>
+            <input matInput formControlName="code" autocomplete="one-time-code" inputmode="numeric" maxlength="8" />
+          </mat-form-field>
+          <button mat-stroked-button type="submit" [disabled]="mfaBusy() || mfaForm.invalid">
+            {{ 'PROFILE.MFA_DISABLE' | translate }}
+          </button>
+        </form>
+      } @else if (mfaSetup(); as setup) {
+        <!-- Pending setup → scan the QR (or type the key) + verify first code -->
+        <div class="space-y-4">
+          @if (mfaQr(); as qr) {
+            <div class="flex flex-col items-center gap-2 p-4 rounded-lg" style="background: #ffffff;">
+              <!-- White plate regardless of theme: QR contrast is what scanners read -->
+              <div class="ivap-mfa-qr" [innerHTML]="qr"></div>
+              <p class="text-xs m-0 text-center" style="color: #4b5563;">
+                {{ 'PROFILE.MFA_QR_HINT' | translate }}
+              </p>
+            </div>
+          }
+          <div class="p-3 rounded-lg" style="background: var(--bg-secondary);">
+            <p class="text-xs uppercase tracking-wider mb-1 m-0" style="color: var(--text-muted);">
+              {{ 'PROFILE.MFA_SECRET_LABEL' | translate }}
+            </p>
+            <div class="flex items-center gap-2 flex-wrap">
+              <code class="text-sm font-mono break-all" style="color: var(--text-primary);">{{ setup.secret }}</code>
+              <button mat-icon-button type="button" (click)="copyMfaSecret()" [attr.aria-label]="'COMMON.COPY' | translate">
+                <mat-icon class="!text-base">content_copy</mat-icon>
+              </button>
+            </div>
+            <p class="text-xs m-0 mt-2" style="color: var(--text-muted);">{{ 'PROFILE.MFA_SECRET_HINT' | translate }}</p>
+          </div>
+
+          <form [formGroup]="mfaForm" (ngSubmit)="confirmMfaEnable()" class="flex flex-col sm:flex-row gap-3 sm:items-start">
+            <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full sm:max-w-xs">
+              <mat-label>{{ 'PROFILE.MFA_CODE_LABEL' | translate }}</mat-label>
+              <input matInput formControlName="code" autocomplete="one-time-code" inputmode="numeric" maxlength="8" />
+            </mat-form-field>
+            <div class="flex gap-2">
+              <button mat-flat-button color="primary" type="submit" [disabled]="mfaBusy() || mfaForm.invalid">
+                {{ 'PROFILE.MFA_ACTIVATE' | translate }}
+              </button>
+              <button mat-stroked-button type="button" (click)="cancelMfaSetup()" [disabled]="mfaBusy()">
+                {{ 'COMMON.CANCEL' | translate }}
+              </button>
+            </div>
+          </form>
+        </div>
+      } @else {
+        <button mat-flat-button color="primary" type="button" (click)="startMfaSetup()" [disabled]="mfaBusy() || !currentUser()">
+          <mat-icon class="!text-base mr-1">phonelink_lock</mat-icon>
+          {{ 'PROFILE.MFA_SETUP_BUTTON' | translate }}
+        </button>
       }
     </div>
 

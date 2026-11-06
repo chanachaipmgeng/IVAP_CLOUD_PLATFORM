@@ -6,7 +6,7 @@ import { TranslateModule } from '@ngx-translate/core';
 import { CanComponentDeactivate } from '@app/core/guards/unsaved-changes.guard';
 import { RbacService } from '@app/core/services/rbac.service';
 import { PageHeaderComponent } from '@app/shared/components/page-header/page-header.component';
-import { CompanyProfilePanelComponent } from './company-profile-panel.component';
+import { CompanyProfilePanelComponent } from '@app/shared/components/company-profile-panel/company-profile-panel.component';
 
 @Component({
   selector: 'app-company-general',

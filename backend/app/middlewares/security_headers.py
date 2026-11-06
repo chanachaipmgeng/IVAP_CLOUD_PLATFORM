@@ -33,8 +33,7 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
                 "frame-ancestors 'none';"
             ),
             "Permissions-Policy": (
-                "geolocation=(), microphone=(), camera=(), "
-                "payment=(), usb=()"
+                "geolocation=(), microphone=(), camera=(), payment=(), usb=()"
             ),
         }
         self._swagger_csp = (

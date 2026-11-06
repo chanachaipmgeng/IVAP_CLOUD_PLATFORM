@@ -93,7 +93,9 @@ async def test_apply_s3_presigned_replaces_urls(monkeypatch, tmp_path):
     )
     attachments = integration_media.collect_media_attachments(event)
     outbound = {"imageUrl": "https://api.example.com/snapshots/a.jpg"}
-    updated = await integration_media.apply_s3_presigned_media(outbound, event, attachments)
+    updated = await integration_media.apply_s3_presigned_media(
+        outbound, event, attachments
+    )
     assert updated["imageUrl"].startswith("https://s3.example.com/")
 
 

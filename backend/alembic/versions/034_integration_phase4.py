@@ -5,8 +5,9 @@ Revises: 033_integration_rate_limit
 Create Date: 2026-06-01
 """
 
-from alembic import op
 import sqlalchemy as sa
+
+from alembic import op
 
 revision = "034_integration_phase4"
 down_revision = "033_integration_rate_limit"

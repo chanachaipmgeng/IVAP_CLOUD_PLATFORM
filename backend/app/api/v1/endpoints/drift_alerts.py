@@ -1,7 +1,8 @@
 """Endpoints for ``model_drift_alerts`` (Phase 1.4)."""
+
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query
@@ -10,6 +11,8 @@ from sqlalchemy import desc, func, select
 from app.core.dependencies import (
     DBSession,
     require_permission,
+)
+from app.core.dependencies import (
     resolve_tenant_company_id as _resolve,
 )
 from app.core.exceptions import NotFoundException
@@ -42,10 +45,16 @@ async def list_alerts(
 
     total = await db.scalar(select(func.count()).select_from(base.subquery())) or 0
     rows = (
-        await db.execute(
-            base.order_by(desc(ModelDriftAlert.created_at)).offset(skip).limit(limit)
+        (
+            await db.execute(
+                base.order_by(desc(ModelDriftAlert.created_at))
+                .offset(skip)
+                .limit(limit)
+            )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     return DriftAlertListResponse(
         items=[DriftAlertResponse.model_validate(r) for r in rows],
         total=int(total),
@@ -69,7 +78,7 @@ async def acknowledge_alert(
         raise NotFoundException(detail="alert_not_found")
     alert.status = "acknowledged"
     alert.acknowledged_by = current_user.id
-    alert.acknowledged_at = datetime.now(timezone.utc)
+    alert.acknowledged_at = datetime.now(UTC)
     await db.commit()
     await db.refresh(alert)
     return DriftAlertResponse.model_validate(alert)

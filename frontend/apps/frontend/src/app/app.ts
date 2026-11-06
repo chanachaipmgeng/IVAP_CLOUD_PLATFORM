@@ -30,8 +30,15 @@ export class App implements OnInit {
     this.translate.addLangs(['en', 'th']);
     this.translate.setFallbackLang('th');
 
-    const savedLang = localStorage.getItem('lang');
-    this.translate.use(savedLang || 'th');
+    const savedLang = localStorage.getItem('lang') === 'en' ? 'en' : 'th';
+    this.translate.use(savedLang);
+    // WCAG 3.1.1 (Language of Page): keep <html lang> matching what actually
+    // renders. The app defaults to Thai, so a stale lang="en" mislabels the page
+    // for screen readers. Sync now and on every language switch.
+    document.documentElement.lang = savedLang;
+    this.translate.onLangChange.subscribe((event) => {
+      document.documentElement.lang = event.lang;
+    });
 
     try {
       sessionStorage.removeItem('ivap_chunk_reload_attempted');

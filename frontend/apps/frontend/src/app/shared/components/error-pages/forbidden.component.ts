@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { Location } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
@@ -40,16 +40,16 @@ import { TranslateModule } from '@ngx-translate/core';
           <mat-icon>dashboard</mat-icon>
           {{ 'ERROR.GO_HOME' | translate: { default: 'Go to Dashboard' } }}
         </a>
-        <a mat-stroked-button class="!px-8 !py-6 !text-base" (click)="goBack()">
+        <button type="button" mat-stroked-button class="!px-8 !py-6 !text-base" (click)="goBack()">
           <mat-icon>arrow_back</mat-icon>
           {{ 'ERROR.GO_BACK' | translate: { default: 'Go Back' } }}
-        </a>
+        </button>
       </div>
     </div>
   `,
 })
 export class ForbiddenComponent {
-  constructor(private location: Location) {}
+  private location = inject(Location);
 
   goBack() {
     this.location.back();

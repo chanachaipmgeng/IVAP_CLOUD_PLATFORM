@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 from uuid import uuid4
 
@@ -21,7 +21,7 @@ async def upsert_worker_node(
     worker_type: str = "inference",
     metadata: dict[str, Any] | None = None,
 ) -> WorkerNode:
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     result = await db.execute(
         select(WorkerNode).where(WorkerNode.worker_id == worker_id)
     )

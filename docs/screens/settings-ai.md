@@ -115,9 +115,13 @@ Body: `{ ai_default_config: { confidence_threshold, nms_threshold, face_threshol
 
 ## 12. Screenshots
 
-| ไฟล์ | Viewport |
-|------|----------|
-| `settings-ai.png` | 1440×900 |
+
+| ไฟล์ | Viewport | หมายเหตุ |
+|------|----------|----------|
+| `settings-ai.png` | ~1184×814 (#main-content) | — |
+
+**มาตรฐานแคป:** ดู [README.md](./README.md#มาตรฐาน-screenshot) · `..\..\scripts\capture-product-hub-screenshots.ps1 -Light` (จาก repo root)
+
 
 ---
 

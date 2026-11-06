@@ -40,6 +40,24 @@ class YOLODetector:
         self._model.to(self._device)
         logger.info("YOLO model loaded successfully")
 
+    @property
+    def model_path(self) -> str | None:
+        """Weight path ที่ใช้โหลด (None = default yolov8n.pt) — ใช้ตัดสิน Triton routing."""
+        return self._model_path
+
+    @property
+    def tracking_enabled(self) -> bool:
+        return self._tracker_yaml is not None
+
+    @property
+    def names(self) -> dict[int, str]:
+        """class_id → label name ของโมเดลที่โหลดแล้ว (ว่างถ้ายังไม่ load)."""
+        try:
+            names = getattr(self._model, "names", None)
+            return dict(names) if names else {}
+        except Exception:
+            return {}
+
     def enable_tracking(self, tracker_yaml: str | None = "bytetrack.yaml") -> None:
         """Phase 3.4 — Switch ``predict`` over to Ultralytics ``model.track``.
 
@@ -149,12 +167,14 @@ class YOLODetector:
                     cls = int(boxes.cls[i].cpu().numpy())
                     label = result.names.get(cls, str(cls))
 
-                    detections.append({
-                        "bbox": xyxy.tolist(),
-                        "confidence": c,
-                        "label": label,
-                        "class_id": cls,
-                    })
+                    detections.append(
+                        {
+                            "bbox": xyxy.tolist(),
+                            "confidence": c,
+                            "label": label,
+                            "class_id": cls,
+                        }
+                    )
             batch_detections.append(detections)
 
         return batch_detections

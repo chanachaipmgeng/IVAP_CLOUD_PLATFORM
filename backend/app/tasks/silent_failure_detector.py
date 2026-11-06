@@ -2,7 +2,7 @@
 
 ตรวจสภาพ pipeline ที่ ``is_active=True`` + camera ``is_active=True`` แต่
 ไม่มี ``Event`` ใหม่ใน N ชั่วโมง (default 12) → publish ``MODEL_HEALTH_DEGRADED``
-ไปยัง Redis ``ai_vision:pipeline_status`` channel เพื่อให้ Frontend แสดง alert
+ไปยัง Redis ``ai_vision:pipeline_status_updates`` channel เพื่อให้ Frontend แสดง alert
 และ notification service ส่งแจ้งเตือนตาม channel ปกติ.
 
 หากต้องการตัด silent ผ่านการเช็ค worker heartbeat: เราเช็ค
@@ -10,13 +10,14 @@
 แสดงว่า worker หลุด (จัดการโดย ``pipeline_health_service`` อยู่แล้ว) → ข้าม
 silent_failure detection.
 """
+
 from __future__ import annotations
 
 import asyncio
 import json
 import logging
 import os
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import redis.asyncio as aioredis
 from sqlalchemy import func, select
@@ -24,21 +25,30 @@ from sqlalchemy import func, select
 logger = logging.getLogger(__name__)
 
 
-SILENT_FAILURE_ENABLED = os.environ.get("ENABLE_SILENT_FAILURE_DETECTOR", "1") not in ("0", "false", "")
-SILENT_FAILURE_INTERVAL_SECONDS = int(os.environ.get("SILENT_FAILURE_INTERVAL_SECONDS", "1800"))
-SILENT_FAILURE_THRESHOLD_HOURS = int(os.environ.get("SILENT_FAILURE_THRESHOLD_HOURS", "12"))
+SILENT_FAILURE_ENABLED = os.environ.get("ENABLE_SILENT_FAILURE_DETECTOR", "1") not in (
+    "0",
+    "false",
+    "",
+)
+SILENT_FAILURE_INTERVAL_SECONDS = int(
+    os.environ.get("SILENT_FAILURE_INTERVAL_SECONDS", "1800")
+)
+SILENT_FAILURE_THRESHOLD_HOURS = int(
+    os.environ.get("SILENT_FAILURE_THRESHOLD_HOURS", "12")
+)
 
-PIPELINE_STATUS_CHANNEL = "ai_vision:pipeline_status"
+# Must match RedisService.PIPELINE_STATUS_CHANNEL / /ws/pipeline-status subscribers.
+PIPELINE_STATUS_CHANNEL = "ai_vision:pipeline_status_updates"
 PIPELINE_HEARTBEAT_PREFIX = "ai_vision:pipeline_heartbeat:"
 
 
 async def _detect_once(redis_client: aioredis.Redis) -> None:
     from app.db.session import AsyncSessionLocal
-    from app.models.event import Event
-    from app.models.vision import Pipeline, Camera
     from app.models.drift_alert import ALERT_SILENT_FAILURE, ModelDriftAlert
+    from app.models.event import Event
+    from app.models.vision import Camera, Pipeline
 
-    cutoff = datetime.now(timezone.utc) - timedelta(hours=SILENT_FAILURE_THRESHOLD_HOURS)
+    cutoff = datetime.now(UTC) - timedelta(hours=SILENT_FAILURE_THRESHOLD_HOURS)
 
     async with AsyncSessionLocal() as db:
         # Get all active pipelines with their cameras
@@ -96,7 +106,9 @@ async def _detect_once(redis_client: aioredis.Redis) -> None:
                 current_value=SILENT_FAILURE_THRESHOLD_HOURS,
                 severity="warning",
                 detail={
-                    "last_event_at": last_event_at.isoformat() if last_event_at else None,
+                    "last_event_at": last_event_at.isoformat()
+                    if last_event_at
+                    else None,
                     "threshold_hours": SILENT_FAILURE_THRESHOLD_HOURS,
                 },
             )
@@ -112,9 +124,11 @@ async def _detect_once(redis_client: aioredis.Redis) -> None:
                     "payload": {
                         "reason": "silent_failure",
                         "threshold_hours": SILENT_FAILURE_THRESHOLD_HOURS,
-                        "last_event_at": last_event_at.isoformat() if last_event_at else None,
+                        "last_event_at": last_event_at.isoformat()
+                        if last_event_at
+                        else None,
                     },
-                    "timestamp": datetime.now(timezone.utc).isoformat(),
+                    "timestamp": datetime.now(UTC).isoformat(),
                 }
                 await redis_client.publish(PIPELINE_STATUS_CHANNEL, json.dumps(ev))
             except Exception:
@@ -134,7 +148,9 @@ async def _loop(redis_client: aioredis.Redis) -> None:
         await asyncio.sleep(SILENT_FAILURE_INTERVAL_SECONDS)
 
 
-async def start_silent_failure_detector(redis_client: aioredis.Redis) -> asyncio.Task | None:
+async def start_silent_failure_detector(
+    redis_client: aioredis.Redis,
+) -> asyncio.Task | None:
     if not SILENT_FAILURE_ENABLED:
         logger.info("silent_failure_detector disabled")
         return None

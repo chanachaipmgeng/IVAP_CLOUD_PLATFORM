@@ -14,7 +14,7 @@ import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { AIModelService } from '@app/core/services/ai-model.service';
 import { AIModelResponse } from '@app/core/models';
 // Dialog dynamically imported in openDialog(); keep only the payload type.
-import type { AIModelDialogPayload } from './ai-model-dialog.component';
+import type { AIModelDialogPayload } from '@app/shared/components/ai-model-dialog/ai-model-dialog.component';
 import { SkeletonLoaderComponent } from '@app/shared/components/skeleton-loader/skeleton-loader.component';
 import { EmptyStateComponent } from '@app/shared/components/empty-state/empty-state.component';
 import { PageHeaderComponent } from '@app/shared/components/page-header/page-header.component';
@@ -109,7 +109,7 @@ export class GlobalModelsComponent implements OnInit {
     const data: AIModelDialogPayload | null = model
       ? { model, mode: 'superadmin' }
       : null;
-    const { AIModelDialogComponent } = await import('./ai-model-dialog.component');
+    const { AIModelDialogComponent } = await import('@app/shared/components/ai-model-dialog/ai-model-dialog.component');
     this.dialog
       .open(AIModelDialogComponent, { ...APP_M3_DIALOG_DEFAULTS, data })
       .afterClosed()

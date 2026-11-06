@@ -72,9 +72,36 @@ class SessionPolicyUpdate(BaseModel):
 
 class SessionPolicyResponse(BaseModel):
     idle_timeout_minutes: int = Field(description="Effective idle logout threshold")
-    idle_warning_lead_minutes: int = Field(description="Minutes before timeout to show warning")
-    access_token_expire_minutes: int = Field(description="JWT access token lifetime (platform)")
+    idle_warning_lead_minutes: int = Field(
+        description="Minutes before timeout to show warning"
+    )
+    access_token_expire_minutes: int = Field(
+        description="JWT access token lifetime (platform)"
+    )
     refresh_token_enabled: bool = Field(description="Whether refresh tokens are issued")
+
+
+class SecurityPolicyUpdate(BaseModel):
+    """Tenant MFA enrollment requirements.
+
+    Sending the list replaces it; sending ``null`` clears the tenant layer and
+    falls back to the platform floor alone. The floor itself is not editable
+    here — a tenant can only require MFA of *more* roles, never fewer."""
+
+    mfa_required_roles: list[str] | None = Field(
+        default=None,
+        description="Role codes that must have TOTP enrolled (tenant addition to the platform floor)",
+    )
+
+
+class SecurityPolicyResponse(BaseModel):
+    mfa_required_roles: list[str] = Field(
+        description="Effective roles requiring TOTP (platform floor ∪ tenant policy)"
+    )
+    platform_required_roles: list[str] = Field(
+        description="Deploy-level floor — shown disabled in the UI, cannot be unset by a tenant"
+    )
+    available_roles: list[str] = Field(description="Selectable role codes")
 
 
 class RetentionPolicyUpdate(BaseModel):
@@ -102,6 +129,7 @@ class CompanySettingResponse(BaseModel):
     ai_default_config: dict[str, Any] | None
     session_policy: dict[str, Any] | None = None
     retention_policy: dict[str, Any] | None = None
+    security_policy: dict[str, Any] | None = None
     sound_registry: dict[str, Any] | None = None
     created_at: datetime
     updated_at: datetime

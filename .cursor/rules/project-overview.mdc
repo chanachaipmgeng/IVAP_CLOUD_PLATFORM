@@ -17,12 +17,16 @@ IVAP = multi-tenant SaaS สำหรับ AI camera-vision (PPE / safety analy
 `api/v1/endpoints/` (routers, ~20 ไฟล์) · `services/` (business logic, ~64 ไฟล์) · `models/` (SQLAlchemy) · `schemas/` (Pydantic) · `core/` (config, dependencies, security, exceptions, platform_models) · `middlewares/` · `tasks/` · `db/`
 
 ## Multi-tenancy
-ทุก tenant = `companies` row; ข้อมูลผูก `company_id` (FK CASCADE) เสมอ ใช้ `resolve_tenant_company_id(user, company_id)` แยก superadmin (ระบุ company ได้) vs tenant (บังคับ `user.company_id`)
+ทุก tenant = `companies` row; ข้อมูลผูก `company_id` (FK CASCADE) เสมอ ใช้ `resolve_tenant_company_id(user, company_id)` แยก superadmin (ระบุ company ได้) vs tenant (บังคับ `user.company_id`). RLS `ivap_tenant_isolation` + CI heuristic `scripts/check_tenant_company_id.py`
 
 ## Feature flags
-- **Deploy-level (env)** — `ENABLE_*` อ่านผ่าน `FeatureFlagsService` (`app/services/feature_flags.py`) + endpoint `GET /system/features` (`SystemFeaturesService` ฝั่ง FE)
-- **Per-tenant override** — `Company.feature_overrides` (JSONB) merge เข้า `/system/features` เมื่อ authenticated (whitelist `OVERRIDABLE_FEATURE_KEYS`, bool-only) — ดู [[enterprise-platform]]
+- **Canonical (FE + snapshot):** `GET /system/features` — `SystemFeaturesService` ฝั่ง Angular (รวม `ai_studio` / `face_recognition` / `training` / `sms_gateway` + flags deploy)
+- **Backend gate:** `FeatureFlagsService` (`app/services/feature_flags.py`) สำหรับ `require_flag` / dependencies — ชื่อ `ENABLE_*` ต้องตรงกับ SystemFeatures
+- **Per-tenant override** — `Company.feature_overrides` (JSONB) merge เมื่อ authenticated (whitelist `OVERRIDABLE_FEATURE_KEYS`, bool-only) — ดู [[enterprise-platform]]
+
+## Media
+`get_media_storage()` (`MEDIA_STORAGE_BACKEND=local|s3`) — API categories (logos/avatars/sounds/floor plans/previews) เขียนผ่าน abstraction แล้ว; worker snapshots/clips ยัง local — `docs/media-storage-s3.md`
 
 ## เอกสาร/แผน
-- สถานะฟีเจอร์: `gap_analysis.md` · หน้าจอ: `docs/product-hub/*` ([[product-hub]]) · แผนงาน: `docs/plan-hub/*` ([[saas-ppe-go-live]])
+- สถานะงานค้าง: `docs/สถานะงานที่เหลือ.md` · หน้าจอ: `docs/product-hub/*` ([[product-hub]]) · แผนงาน: `docs/plan-hub/*` ([[saas-ppe-go-live]])
 - Skills อัตโนมัติ: `.cursor/skills/` ([[agent-skills]])

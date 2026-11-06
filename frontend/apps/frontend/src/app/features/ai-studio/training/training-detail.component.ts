@@ -35,6 +35,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSelectModule } from '@angular/material/select';
+import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
@@ -54,12 +55,14 @@ import {
   TrainingRunArtifactsResponse,
 } from '@app/core/models';
 import { APP_M3_DIALOG_DEFAULTS } from '@app/core/dialog/app-dialog-defaults';
+import '@app/core/echarts/register-echarts-gl';
 import { IvapFormFieldDirective } from '@app/shared/components/ivap-form-field/ivap-form-field.directive';
 import {
   extractTrainingScalars,
   formatMetricPercent,
   hasTrainingScalars,
 } from '@app/core/utils/training-metrics';
+import { buildTrainingMetrics3DChartOptions } from '@app/core/utils/training-metrics-3d-chart';
 import { DetailHeaderComponent } from '@app/shared/components/detail-header/detail-header.component';
 
 interface LogEntry {
@@ -84,6 +87,7 @@ interface LogEntry {
     MatInputModule,
     MatSelectModule,
     MatButtonModule,
+    MatSlideToggleModule,
     IvapFormFieldDirective,
   ],
   template: `
@@ -110,16 +114,22 @@ interface LogEntry {
         </mat-select>
       </mat-form-field>
       <mat-form-field ivapField="form" subscriptSizing="dynamic" appearance="outline" class="w-full">
-        <mat-label>version</mat-label>
+        <mat-label>{{ 'AI_STUDIO.MODEL_VERSION' | translate }}</mat-label>
         <input matInput [(ngModel)]="version" placeholder="e.g. v2.1" />
       </mat-form-field>
+      <mat-slide-toggle [(ngModel)]="setActive" color="primary">
+        {{ 'AI_STUDIO.PROMOTE_SET_ACTIVE' | translate }}
+      </mat-slide-toggle>
+      <p class="text-xs m-0 mt-1" style="color: var(--text-muted);">
+        {{ 'AI_STUDIO.PROMOTE_SET_ACTIVE_HINT' | translate }}
+      </p>
     </mat-dialog-content>
     <mat-dialog-actions align="end">
       <button mat-stroked-button (click)="ref.close()">{{ 'COMMON.CANCEL' | translate }}</button>
       <button
         mat-flat-button
         color="primary"
-        (click)="ref.close({ name, algorithmCode, modelType, version })"
+        (click)="ref.close({ name, algorithmCode, modelType, version, setActive })"
         [disabled]="!name.trim() || !algorithmCode"
       >
         {{ 'AI_STUDIO.PROMOTE_BTN' | translate }}
@@ -136,6 +146,7 @@ export class TrainingDetailPromoteDialogComponent implements OnInit {
   algorithmCode = '';
   modelType = 'yolov8';
   version = '';
+  setActive = true;
   promotableAlgorithms = signal<AlgorithmDefinition[]>([]);
 
   ngOnInit(): void {
@@ -245,6 +256,21 @@ export class TrainingDetailComponent implements OnDestroy {
         },
       ],
     };
+  });
+
+  readonly metrics3DChartOptions = computed(() => {
+    this.chartTheme.themeEpoch();
+    const curve = this.runArtifacts()?.curve;
+    if (!curve?.series?.length) return null;
+    const theme = this.chartTheme;
+    return buildTrainingMetrics3DChartOptions(curve, {
+      tooltipBg: theme.tooltipBg,
+      tooltipBorder: theme.tooltipBorder,
+      tooltipText: theme.tooltipText,
+      axisLabel: theme.axisLabel,
+      labelMuted: theme.labelMuted,
+      palette: theme.palette,
+    });
   });
 
   readonly lossChartOptions = computed(() => {
@@ -499,7 +525,13 @@ export class TrainingDetailComponent implements OnDestroy {
       .subscribe(
         (
           result:
-            | { name: string; algorithmCode: string; modelType: string; version: string }
+            | {
+                name: string;
+                algorithmCode: string;
+                modelType: string;
+                version: string;
+                setActive: boolean;
+              }
             | undefined,
         ) => {
         if (!result) return;
@@ -510,6 +542,7 @@ export class TrainingDetailComponent implements OnDestroy {
             algorithm_code: result.algorithmCode,
             model_type: result.modelType,
             version: result.version || null,
+            set_active: result.setActive,
           })
           .subscribe({
             next: () => {

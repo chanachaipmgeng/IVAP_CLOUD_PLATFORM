@@ -108,9 +108,13 @@ create form stack บน mobile (`flex-col sm:flex-row`)
 
 ## 12. Screenshots
 
-| ไฟล์ | Viewport |
-|------|----------|
-| `settings-api-keys.png` | 1440×900 |
+
+| ไฟล์ | Viewport | หมายเหตุ |
+|------|----------|----------|
+| `settings-api-keys.png` | ~1184×814 (#main-content) | — |
+
+**มาตรฐานแคป:** ดู [README.md](./README.md#มาตรฐาน-screenshot) · `..\..\scripts\capture-product-hub-screenshots.ps1 -Light` (จาก repo root)
+
 
 ---
 

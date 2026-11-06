@@ -12,7 +12,7 @@ groups:
 
       - alert: ApiHighErrorRate
         expr: |
-          sum(rate(http_requests_total{status_code=~"5.."}[5m]))
+          (sum(rate(http_requests_total{status="5xx"}[5m])) or vector(0))
             / clamp_min(sum(rate(http_requests_total[5m])), 1) > 0.05
         for: 5m
         labels:
@@ -81,6 +81,55 @@ groups:
           summary: "Frequent pipeline reconnects"
           description: "Camera/pipeline reconnect rate has been elevated for 10m — check the upstream RTSP/stream sources."
 
+  # Per-pipeline health recording rules (evaluated before the ivap-pipeline
+  # alerts that consume them). Frames are counted per stage in the runner's
+  # heartbeat: stage="read" (pulled off the stream) vs stage="ai" (actually
+  # inferred), so the gap between them is the frame-drop signal.
+  - name: ivap-pipeline-recording
+    rules:
+      - record: pipeline:read_fps:rate5m
+        expr: sum by (pipeline_id) (rate(ai_vision_pipeline_frames_total{stage="read"}[5m]))
+      - record: pipeline:ai_fps:rate5m
+        expr: sum by (pipeline_id) (rate(ai_vision_pipeline_frames_total{stage="ai"}[5m]))
+      # Fraction of read frames the worker could NOT run inference on (0 = keeping
+      # up, 1 = dropping everything). clamp_min avoids divide-by-zero when idle.
+      - record: pipeline:frame_drop_ratio:5m
+        expr: |
+          1 - (
+            pipeline:ai_fps:rate5m
+            / clamp_min(pipeline:read_fps:rate5m, 0.001)
+          )
+      - record: pipeline:inference_latency:p95_5m
+        expr: |
+          histogram_quantile(
+            0.95,
+            sum by (le, model_code) (rate(ai_vision_inference_duration_seconds_bucket[5m]))
+          )
+
+  - name: ivap-pipeline
+    rules:
+      # Distinct from PipelineLowFps: the stream is fine (reading frames) but the
+      # worker can't infer fast enough — GPU/CPU saturated or the model is too
+      # heavy for the requested FPS. Gated on actually reading (>1 fps) so it
+      # never fires on an idle pipeline.
+      - alert: PipelineFrameDropHigh
+        expr: pipeline:frame_drop_ratio:5m > 0.5 and pipeline:read_fps:rate5m > 1
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Pipeline dropping frames ({{ $labels.pipeline_id }})"
+          description: "Pipeline {{ $labels.pipeline_id }} inferred on < 50% of the frames it read for 10m — the worker is behind (GPU/CPU saturated or model too heavy). Lower the pipeline FPS, batch inference, or scale the worker."
+
+      - alert: InferenceLatencyHigh
+        expr: pipeline:inference_latency:p95_5m > 1
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Inference p95 latency high ({{ $labels.model_code }})"
+          description: "Model {{ $labels.model_code }} p95 inference latency has exceeded 1s for 10m — pipelines using it will fall behind and drop frames. Check GPU load, batch size, or model size."
+
   - name: ivap-gpu
     rules:
       # Only fires when the optional DCGM exporter (job: gpu-dcgm) is scraped.
@@ -94,3 +143,138 @@ groups:
         annotations:
           summary: "GPU memory > 95% ({{ $labels.gpu }})"
           description: "GPU framebuffer usage has exceeded 95% for 10m — risk of CUDA OOM in the worker."
+
+  # ── SLO recording rules + multiwindow burn-rate alerts ──
+  # SLOs (docs/slo.md): API availability 99.9% (30d), API latency 95% < 500ms.
+  # Burn rate = (error ratio) / (error budget). Page on fast burns confirmed by
+  # a short window; ticket on slow burns. (Google SRE workbook, ch.5)
+  - name: ivap-slo-recording
+    rules:
+      - record: slo:api_error_ratio:rate5m
+        expr: |
+          (sum(rate(http_requests_total{status="5xx"}[5m])) or vector(0))
+            / clamp_min(sum(rate(http_requests_total[5m])), 1e-9)
+      - record: slo:api_error_ratio:rate1h
+        expr: |
+          (sum(rate(http_requests_total{status="5xx"}[1h])) or vector(0))
+            / clamp_min(sum(rate(http_requests_total[1h])), 1e-9)
+      - record: slo:api_error_ratio:rate6h
+        expr: |
+          (sum(rate(http_requests_total{status="5xx"}[6h])) or vector(0))
+            / clamp_min(sum(rate(http_requests_total[6h])), 1e-9)
+      - record: slo:api_error_ratio:rate3d
+        expr: |
+          (sum(rate(http_requests_total{status="5xx"}[3d])) or vector(0))
+            / clamp_min(sum(rate(http_requests_total[3d])), 1e-9)
+      - record: slo:api_slow_ratio:rate1h
+        expr: |
+          1 - (
+            sum(rate(http_request_duration_seconds_bucket{le="0.5"}[1h]))
+              / clamp_min(sum(rate(http_request_duration_seconds_count[1h])), 1e-9)
+          )
+      - record: slo:api_slow_ratio:rate6h
+        expr: |
+          1 - (
+            sum(rate(http_request_duration_seconds_bucket{le="0.5"}[6h]))
+              / clamp_min(sum(rate(http_request_duration_seconds_count[6h])), 1e-9)
+          )
+
+  - name: ivap-slo-burn-rate
+    rules:
+      # Availability SLO 99.9% → budget 0.001.
+      # Fast burn (14.4x = ใช้ budget 2% ของเดือนใน 1 ชม.) → page
+      - alert: ApiAvailabilityFastBurn
+        expr: |
+          slo:api_error_ratio:rate1h > (14.4 * 0.001)
+            and slo:api_error_ratio:rate5m > (14.4 * 0.001)
+        for: 2m
+        labels:
+          severity: critical
+          slo: api-availability
+        annotations:
+          summary: "SLO burn: API availability (fast)"
+          description: "Error-budget burn rate > 14.4x on both 1h and 5m windows — at this pace the 30-day budget is gone in ~2 days."
+
+      # Slow burn (6x over 6h, ยืนยันด้วย 1h) → page ช่วงเวลาทำการ
+      - alert: ApiAvailabilitySlowBurn
+        expr: |
+          slo:api_error_ratio:rate6h > (6 * 0.001)
+            and slo:api_error_ratio:rate1h > (6 * 0.001)
+        for: 15m
+        labels:
+          severity: warning
+          slo: api-availability
+        annotations:
+          summary: "SLO burn: API availability (slow)"
+          description: "Error-budget burn rate > 6x on both 6h and 1h windows."
+
+      # Trickle burn (1x over 3d) → ticket
+      - alert: ApiAvailabilityBudgetBurn3d
+        expr: slo:api_error_ratio:rate3d > 0.001
+        for: 1h
+        labels:
+          severity: info
+          slo: api-availability
+        annotations:
+          summary: "SLO burn: API availability (3-day trickle)"
+          description: "3-day error ratio exceeds the 99.9% budget — file a ticket and investigate before the monthly budget runs out."
+
+      # Latency SLO: 95% ของ requests < 500ms → budget 0.05
+      - alert: ApiLatencySloBurn
+        expr: |
+          slo:api_slow_ratio:rate6h > (2 * 0.05)
+            and slo:api_slow_ratio:rate1h > (2 * 0.05)
+        for: 15m
+        labels:
+          severity: warning
+          slo: api-latency
+        annotations:
+          summary: "SLO burn: API latency"
+          description: "More than 10% of requests slower than 500ms on both 6h and 1h windows (SLO allows 5%)."
+
+  # ── Event pipeline end-to-end latency ──
+  # detection (worker) → API delivery (persist + WebSocket/notify). Recorded on
+  # the live consume paths only (DLQ replays excluded). SLO target: p95 < 5s.
+  - name: ivap-event-latency
+    rules:
+      - record: event:e2e_latency:p95_5m
+        expr: |
+          histogram_quantile(
+            0.95,
+            sum(rate(ai_vision_event_e2e_latency_seconds_bucket[5m])) by (le)
+          )
+      - record: event:e2e_latency:p99_5m
+        expr: |
+          histogram_quantile(
+            0.99,
+            sum(rate(ai_vision_event_e2e_latency_seconds_bucket[5m])) by (le)
+          )
+      - alert: EventE2ELatencyHigh
+        expr: event:e2e_latency:p95_5m > 5
+        for: 10m
+        labels:
+          severity: warning
+          slo: event-latency
+        annotations:
+          summary: "Event end-to-end p95 latency > 5s"
+          description: "Detection→delivery p95 has exceeded 5s for 10m — the event pipeline (worker publish, Redis/Kafka consume, or API notify) is lagging."
+      - alert: EventsStreamBacklogHigh
+        # Stream length stays elevated when the API consumer lags (or is down)
+        # while workers keep XADDing. Validate against live Prometheus after deploy.
+        expr: ai_vision_events_stream_length > 2000
+        for: 10m
+        labels:
+          severity: warning
+          slo: event-ingest
+        annotations:
+          summary: "Redis events stream backlog > 2000 for 10m"
+          description: "ai_vision:events_stream XLEN is high — check API event consumer (XREADGROUP/XAUTOCLAIM) and DB persist latency."
+      - alert: EventsStreamPendingHigh
+        expr: ai_vision_events_stream_pending > 500
+        for: 10m
+        labels:
+          severity: warning
+          slo: event-ingest
+        annotations:
+          summary: "Redis events stream pending (unacked) > 500 for 10m"
+          description: "event_consumers PEL is growing — a consumer may have crashed before XACK; XAUTOCLAIM should reclaim, else investigate API replicas."

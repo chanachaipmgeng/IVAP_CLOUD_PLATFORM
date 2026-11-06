@@ -7,7 +7,7 @@
 
   <!-- Mobile Overlay Backdrop -->
   @if (isMobileMenuOpen()) {
-    <div class="fixed inset-0 bg-mobile-scrim z-40 md:hidden" (click)="closeMobileMenu()"></div>
+    <button type="button" class="fixed inset-0 bg-mobile-scrim z-40 md:hidden border-0 p-0" [attr.aria-label]="'COMMON.CLOSE' | translate" (click)="closeMobileMenu()"></button>
   }
 
   <!-- Sidebar -->
@@ -38,7 +38,9 @@
           </div>
         }
         <div class="min-w-0 transition-opacity duration-300" [class.md:opacity-0]="isDesktopCollapsed()" [class.md:invisible]="isDesktopCollapsed()">
-          <h1 class="text-sm font-bold tracking-wider m-0 truncate" style="color: var(--text-primary);">{{ companyDisplayName() }}</h1>
+          <!-- Brand/tenant label in the nav, not the page heading — a <div> so
+               the page's single <h1> stays the page title (WCAG 1.3.1). -->
+          <div class="text-sm font-bold tracking-wider m-0 truncate" style="color: var(--text-primary);">{{ companyDisplayName() }}</div>
           @if (currentUser()) {
             <span class="text-[10px] uppercase tracking-widest block leading-none truncate" style="color: var(--accent-cyan);">{{
               currentUser()!.role
@@ -132,7 +134,7 @@
           <mat-icon>menu</mat-icon>
         </button>
         <div class="flex items-center gap-2 min-w-0">
-          <mat-icon class="!text-base shrink-0 hidden sm:block" style="color: var(--mat-sys-primary);">smart_display</mat-icon>
+          <mat-icon class="!text-base shrink-0 !hidden sm:!block" style="color: var(--mat-sys-primary);">smart_display</mat-icon>
           <span class="text-sm font-medium truncate" style="color: var(--mat-sys-on-surface);">{{
             'TENANT_NAV.HEADER_TITLE' | translate
           }}</span>
@@ -177,12 +179,13 @@
             >notifications</mat-icon>
           </button>
 
-          <app-language-switcher variant="pill" class="app-shell-lang-switcher shrink-0" />
+          <app-language-switcher variant="icon" class="app-shell-lang-switcher app-shell-lang-switcher--icon shrink-0 sm:hidden" />
+          <app-language-switcher variant="pill" class="app-shell-lang-switcher app-shell-lang-switcher--pill shrink-0 hidden sm:inline-flex" />
 
           <button
             mat-icon-button
             type="button"
-            class="hidden sm:inline-flex shrink-0"
+            class="!hidden sm:!inline-flex shrink-0"
             (click)="theme.toggle()"
             [matTooltip]="'COMMON.THEME_TOGGLE' | translate"
             [attr.aria-label]="'COMMON.THEME_TOGGLE' | translate"
@@ -251,5 +254,5 @@
 </div>
 
 <!-- Global overlays -->
-<app-command-palette [open]="commandPaletteOpen()" (close)="closeCommandPalette()" />
-<app-notification-drawer [open]="notificationsOpen()" (close)="closeNotifications()" />
+<app-command-palette [open]="commandPaletteOpen()" (closed)="closeCommandPalette()" />
+<app-notification-drawer [open]="notificationsOpen()" (closed)="closeNotifications()" />

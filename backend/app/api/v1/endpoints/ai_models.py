@@ -4,9 +4,17 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, File, Query, UploadFile, status
 
-from app.core.dependencies import DBSession, RedisClient, require_permission, resolve_tenant_company_id_strict as _resolve_company_id
+from app.core.dependencies import DBSession, RedisClient, require_permission
+from app.core.dependencies import (
+    resolve_tenant_company_id_strict as _resolve_company_id,
+)
 from app.core.exceptions import BadRequestException, NotFoundException
 from app.models.user import User
+from app.schemas.model_evaluation_schema import (
+    EvaluationCreate,
+    EvaluationListResponse,
+    EvaluationResponse,
+)
 from app.schemas.vision_schema import (
     AIModelListItemResponse,
     AIModelResponse,
@@ -16,11 +24,6 @@ from app.schemas.vision_schema import (
     AIModelUploadWeightResponse,
     AIModelVersionsResponse,
 )
-from app.schemas.model_evaluation_schema import (
-    EvaluationCreate,
-    EvaluationListResponse,
-    EvaluationResponse,
-)
 from app.services import (
     ai_model_list_service,
     ai_model_stats_service,
@@ -28,6 +31,7 @@ from app.services import (
     model_evaluation_service,
     superadmin_service,
 )
+from app.utils.upload_validation import read_capped
 
 router = APIRouter(prefix="/ai-models", tags=["AI Models"])
 
@@ -38,7 +42,9 @@ _MAX_WEIGHT_UPLOAD_BYTES = 512 * 1024 * 1024
 async def list_company_ai_models(
     db: DBSession,
     current_user: User = Depends(require_permission("models:read")),
-    company_id: UUID | None = Query(default=None, description="Required when caller is superadmin"),
+    company_id: UUID | None = Query(
+        default=None, description="Required when caller is superadmin"
+    ),
 ):
     cid = _resolve_company_id(current_user, company_id)
     return await ai_model_list_service.list_ai_models_for_api(db, cid)
@@ -48,13 +54,13 @@ async def list_company_ai_models(
 async def upload_company_model_weight(
     file: UploadFile = File(...),
     current_user: User = Depends(require_permission("models:write")),
-    company_id: UUID | None = Query(default=None, description="Required when caller is superadmin"),
+    company_id: UUID | None = Query(
+        default=None, description="Required when caller is superadmin"
+    ),
 ):
     """อัปโหลดน้ำหนัก (ชื่อไฟล์ unique) — ใช้โฟลเดอร์เดียวกับ superadmin mount ``/app/models_store``."""
     _resolve_company_id(current_user, company_id)
-    raw = await file.read()
-    if len(raw) > _MAX_WEIGHT_UPLOAD_BYTES:
-        raise BadRequestException(detail="File too large (max 512 MB)")
+    raw = await read_capped(file, _MAX_WEIGHT_UPLOAD_BYTES, "Model weight")
     return await superadmin_service.upload_global_model_weight(raw, file.filename)
 
 
@@ -63,7 +69,9 @@ async def get_ai_model_stats(
     model_id: UUID,
     db: DBSession,
     current_user: User = Depends(require_permission("models:read")),
-    company_id: UUID | None = Query(default=None, description="Required when caller is superadmin"),
+    company_id: UUID | None = Query(
+        default=None, description="Required when caller is superadmin"
+    ),
     days: int = Query(default=30, ge=1, le=365),
 ):
     cid = _resolve_company_id(current_user, company_id)
@@ -75,7 +83,9 @@ async def get_company_ai_model_versions(
     model_id: UUID,
     db: DBSession,
     current_user: User = Depends(require_permission("models:read")),
-    company_id: UUID | None = Query(default=None, description="Required when caller is superadmin"),
+    company_id: UUID | None = Query(
+        default=None, description="Required when caller is superadmin"
+    ),
 ):
     cid = _resolve_company_id(current_user, company_id)
     return await camera_service.get_ai_model_versions(db, model_id, cid)
@@ -87,10 +97,14 @@ async def update_company_ai_model(
     data: AIModelUpdate,
     db: DBSession,
     current_user: User = Depends(require_permission("models:write")),
-    company_id: UUID | None = Query(default=None, description="Required when caller is superadmin"),
+    company_id: UUID | None = Query(
+        default=None, description="Required when caller is superadmin"
+    ),
 ):
     cid = _resolve_company_id(current_user, company_id)
-    return await camera_service.update_ai_model(db, model_id, data, cid, user_id=current_user.id)
+    return await camera_service.update_ai_model(
+        db, model_id, data, cid, user_id=current_user.id
+    )
 
 
 @router.post("/{model_id}/rollback", response_model=AIModelResponse)
@@ -100,16 +114,19 @@ async def rollback_company_ai_model(
     db: DBSession,
     redis: RedisClient,
     current_user: User = Depends(require_permission("models:write")),
-    company_id: UUID | None = Query(default=None, description="Required when caller is superadmin"),
+    company_id: UUID | None = Query(
+        default=None, description="Required when caller is superadmin"
+    ),
 ):
     """Rollback น้ำหนัก AI model ไปยัง version ก่อนหน้า.
 
     Optional: ``restart_pipelines=true`` เพื่อ stop → re-start pipeline ที่ใช้ model นี้อยู่.
     """
+    from sqlalchemy import select
+
+    from app.models.vision import Pipeline
     from app.services.ai_model_versioning import rollback_to_version
     from app.services.redis_service import RedisService
-    from app.models.vision import Pipeline
-    from sqlalchemy import select
 
     cid = _resolve_company_id(current_user, company_id)
     model = await camera_service.get_ai_model(db, model_id, cid)
@@ -120,7 +137,9 @@ async def rollback_company_ai_model(
         changed_by_user_id=current_user.id,
     )
     if not ok:
-        raise BadRequestException(detail="Target file path not found in version history")
+        raise BadRequestException(
+            detail="Target file path not found in version history"
+        )
 
     await db.flush()
     await db.refresh(model)
@@ -157,7 +176,9 @@ async def create_model_evaluation(
     db: DBSession,
     redis: RedisClient,
     current_user: User = Depends(require_permission("models:write")),
-    company_id: UUID | None = Query(default=None, description="Required when caller is superadmin"),
+    company_id: UUID | None = Query(
+        default=None, description="Required when caller is superadmin"
+    ),
 ):
     """Queue a model evaluation against a chosen dataset.
 
@@ -178,7 +199,7 @@ async def create_model_evaluation(
             redis=redis,
         )
     except ValueError as exc:
-        raise BadRequestException(detail=str(exc))
+        raise BadRequestException(detail=str(exc)) from exc
     return row
 
 
@@ -187,7 +208,9 @@ async def list_model_evaluations(
     model_id: UUID,
     db: DBSession,
     current_user: User = Depends(require_permission("models:read")),
-    company_id: UUID | None = Query(default=None, description="Required when caller is superadmin"),
+    company_id: UUID | None = Query(
+        default=None, description="Required when caller is superadmin"
+    ),
     skip: int = Query(0, ge=0),
     limit: int = Query(50, ge=1, le=200),
     status_filter: str | None = Query(default=None, alias="status"),
@@ -201,7 +224,9 @@ async def list_model_evaluations(
         skip=skip,
         limit=limit,
     )
-    return EvaluationListResponse(items=[EvaluationResponse.model_validate(r) for r in items], total=total)
+    return EvaluationListResponse(
+        items=[EvaluationResponse.model_validate(r) for r in items], total=total
+    )
 
 
 @router.get("/evaluations/{evaluation_id}", response_model=EvaluationResponse)
@@ -209,10 +234,14 @@ async def get_evaluation_detail(
     evaluation_id: UUID,
     db: DBSession,
     current_user: User = Depends(require_permission("models:read")),
-    company_id: UUID | None = Query(default=None, description="Required when caller is superadmin"),
+    company_id: UUID | None = Query(
+        default=None, description="Required when caller is superadmin"
+    ),
 ):
     cid = _resolve_company_id(current_user, company_id)
-    row = await model_evaluation_service.get_evaluation(db, company_id=cid, evaluation_id=evaluation_id)
+    row = await model_evaluation_service.get_evaluation(
+        db, company_id=cid, evaluation_id=evaluation_id
+    )
     if row is None:
         raise NotFoundException(detail="evaluation_not_found")
     return row

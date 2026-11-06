@@ -161,12 +161,14 @@ Header scroll: `headerScrolled` เมื่อ `window.scrollY > 24` → class 
 
 ## 12. Screenshots
 
+
 | ไฟล์ | Viewport | หมายเหตุ |
 |------|----------|----------|
-| `landing.png` | 1440×900 | **full-page** (hero → footer) — ไม่ต้อง login |
+| `landing.png` | 1440×… (full-page) | **full-page** (hero → footer) — ไม่ต้อง login |
 | `landing-mobile.png` | 390×844 | optional — hero + header menu เปิด |
 
-**มาตรฐานแคป:** ดู [README.md](./README.md#มาตรฐาน-screenshot)
+**มาตรฐานแคป:** ดู [README.md](./README.md#มาตรฐาน-screenshot) · `..\..\scripts\capture-product-hub-screenshots.ps1 -Light` (จาก repo root)
+
 
 ---
 

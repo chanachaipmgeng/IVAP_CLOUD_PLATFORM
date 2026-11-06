@@ -1,4 +1,5 @@
 """Pydantic schemas for ``model_drift_alerts``."""
+
 from __future__ import annotations
 
 from datetime import datetime

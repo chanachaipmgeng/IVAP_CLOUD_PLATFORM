@@ -35,6 +35,8 @@
 
 **Snapshot บนการ์ด:** เก็บที่ volume **`camera_previews`**, เสิร์ฟ static **`/camera-previews/`** — Angular ใช้ **`resolveApiMediaUrl()`**
 
+**Retention:** orphan-only ใน `app/services/retention_policy.py` (reuse `snapshots_days`) — ลบไฟล์ใต้ `CAMERA_PREVIEW_DIR` ที่**ไม่**ถูก `cameras.preview_image_url` อ้างอิงและเก่ากว่า cutoff; ไม่ลบไฟล์ที่ยังผูกกล้อง
+
 **Video wall / Live กับกล้อง `browser`:** ฝังส่งฟีดด้วย **`inline-browser-webcam-push`** + canvas encode — ดูข้อ **4**
 
 ---

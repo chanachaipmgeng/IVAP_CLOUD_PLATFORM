@@ -1,7 +1,7 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from uuid import UUID
 
-from sqlalchemy import delete, func, not_, or_, select, update
+from sqlalchemy import case, delete, func, not_, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.sql import Select
 
@@ -42,6 +42,7 @@ async def create_event(db: AsyncSession, data: EventCreate) -> Event:
 
     if event.clip_url and event.camera_id:
         import os
+
         size_bytes = None
         clips_dir = os.environ.get("CLIPS_DIR", "/app/clips")
 
@@ -72,7 +73,7 @@ async def create_event(db: AsyncSession, data: EventCreate) -> Event:
             file_path=event.clip_url,
             start_time=start_time_str,
             size_bytes=size_bytes,
-            recording_type="event"
+            recording_type="event",
         )
         db.add(recording)
         await db.flush()
@@ -81,7 +82,9 @@ async def create_event(db: AsyncSession, data: EventCreate) -> Event:
     return event
 
 
-async def create_events_bulk(db: AsyncSession, data_list: list[EventCreate]) -> list[Event]:
+async def create_events_bulk(
+    db: AsyncSession, data_list: list[EventCreate]
+) -> list[Event]:
     events = [
         Event(
             pipeline_id=data.pipeline_id,
@@ -97,13 +100,15 @@ async def create_events_bulk(db: AsyncSession, data_list: list[EventCreate]) -> 
             severity=data.severity or "info",
             assigned_to=data.assigned_to,
             sla_due_at=data.sla_due_at,
-        ) for data in data_list
+        )
+        for data in data_list
     ]
     db.add_all(events)
     await db.flush()
 
     recordings = []
     import os
+
     clips_dir = os.environ.get("CLIPS_DIR", "/app/clips")
     for event in events:
         if event.clip_url and event.camera_id:
@@ -126,15 +131,17 @@ async def create_events_bulk(db: AsyncSession, data_list: list[EventCreate]) -> 
             except Exception:
                 pass
 
-            recordings.append(VideoRecording(
-                camera_id=event.camera_id,
-                company_id=event.company_id,
-                pipeline_id=event.pipeline_id,
-                file_path=event.clip_url,
-                start_time=start_time_str,
-                size_bytes=size_bytes,
-                recording_type="event"
-            ))
+            recordings.append(
+                VideoRecording(
+                    camera_id=event.camera_id,
+                    company_id=event.company_id,
+                    pipeline_id=event.pipeline_id,
+                    file_path=event.clip_url,
+                    start_time=start_time_str,
+                    size_bytes=size_bytes,
+                    recording_type="event",
+                )
+            )
 
     if recordings:
         db.add_all(recordings)
@@ -228,7 +235,7 @@ async def handle_event(
     event = await get_event(db, event_id, company_id)
     event.status = status
     event.handled_by = user.id
-    event.handled_at = datetime.now(timezone.utc)
+    event.handled_at = datetime.now(UTC)
     await db.flush()
     await db.refresh(event)
     return await get_event_response(db, event_id, company_id)
@@ -257,7 +264,9 @@ def _apply_event_list_filters(
         query = query.where(Event.event_type == event_type)
     if q and q.strip():
         term = f"%{q.strip()}%"
-        query = query.where(or_(Event.event_type.ilike(term), Event.payload_text.ilike(term)))
+        query = query.where(
+            or_(Event.event_type.ilike(term), Event.payload_text.ilike(term))
+        )
     if status:
         query = query.where(Event.status == status)
     if start_date:
@@ -295,8 +304,13 @@ async def events_status_summary(
     pending = counts.get("pending", 0)
     handled = counts.get("handled", 0)
     dismissed = counts.get("dismissed", 0)
-    total = pending + handled + dismissed + sum(
-        v for k, v in counts.items() if k not in ("pending", "handled", "dismissed")
+    total = (
+        pending
+        + handled
+        + dismissed
+        + sum(
+            v for k, v in counts.items() if k not in ("pending", "handled", "dismissed")
+        )
     )
     return EventSummaryCounts(
         total=total,
@@ -445,7 +459,9 @@ async def bulk_delete_events(
         result = await db.execute(stmt)
         rows = list(result.scalars().all())
         if len(rows) != len(set(event_ids)):
-            raise BadRequestException(detail="One or more events were not found for this tenant")
+            raise BadRequestException(
+                detail="One or more events were not found for this tenant"
+            )
         d, m = await _delete_events_batch(
             db, rows, company_id=company_id, delete_media=delete_media
         )
@@ -488,14 +504,91 @@ async def bulk_delete_events(
 
 
 async def count_pending_events(db: AsyncSession, company_id: UUID | None) -> int:
-    stmt = select(func.count()).select_from(Event).where(
-        Event.status == "pending",
-        not_(Event.event_type.startswith("PIPELINE_")),
+    stmt = (
+        select(func.count())
+        .select_from(Event)
+        .where(
+            Event.status == "pending",
+            not_(Event.event_type.startswith("PIPELINE_")),
+        )
     )
     if company_id is not None:
         stmt = stmt.where(Event.company_id == company_id)
     result = await db.execute(stmt)
     return result.scalar_one()
+
+
+_CRITICAL_SEVERITIES = ("critical", "error")
+_WARNING_SEVERITIES = ("warning", "warn")
+
+
+async def get_event_stats_by_camera(
+    db: AsyncSession, company_id: UUID | None, *, hours: int = 24
+) -> list[dict]:
+    """Per-camera event counts (severity buckets) over the last ``hours`` —
+    powers Command Center risk zones and camera badges."""
+    from datetime import timedelta
+
+    since = datetime.now(UTC) - timedelta(hours=hours)
+    critical_expr = func.sum(
+        case(
+            (
+                func.lower(func.coalesce(Event.severity, "info")).in_(
+                    _CRITICAL_SEVERITIES
+                ),
+                1,
+            ),
+            else_=0,
+        )
+    )
+    warning_expr = func.sum(
+        case(
+            (
+                func.lower(func.coalesce(Event.severity, "info")).in_(
+                    _WARNING_SEVERITIES
+                ),
+                1,
+            ),
+            else_=0,
+        )
+    )
+    pending_expr = func.sum(case((Event.status == "pending", 1), else_=0))
+    stmt = (
+        select(
+            Event.camera_id,
+            func.count().label("total"),
+            critical_expr.label("critical"),
+            warning_expr.label("warning"),
+            pending_expr.label("pending"),
+            func.max(Event.created_at).label("last_event_at"),
+        )
+        .where(
+            Event.camera_id.is_not(None),
+            Event.created_at >= since,
+            not_(Event.event_type.startswith("PIPELINE_")),
+        )
+        .group_by(Event.camera_id)
+    )
+    if company_id is not None:
+        stmt = stmt.where(Event.company_id == company_id)
+    result = await db.execute(stmt)
+    rows = []
+    for row in result.all():
+        total = int(row.total or 0)
+        critical = int(row.critical or 0)
+        warning = int(row.warning or 0)
+        rows.append(
+            {
+                "camera_id": row.camera_id,
+                "total": total,
+                "critical": critical,
+                "warning": warning,
+                "info": max(0, total - critical - warning),
+                "pending": int(row.pending or 0),
+                "last_event_at": row.last_event_at,
+            }
+        )
+    return rows
 
 
 async def bulk_handle_events(
@@ -515,7 +608,7 @@ async def bulk_handle_events(
         .values(
             status=status,
             handled_by=user.id,
-            handled_at=datetime.now(timezone.utc),
+            handled_at=datetime.now(UTC),
         )
     )
     if company_id is not None:

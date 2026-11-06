@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>IVAP Pre-PRD Local Verify</title>
+  <style>
+    :root {
+      --bg: #0f1419; --panel: #1a222c; --text: #e8eef4; --muted: #9aa8b5;
+      --pass: #3dd68c; --fail: #f07178; --line: #2a3542; --amber: #f0a500;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "Segoe UI", system-ui, sans-serif; background: var(--bg); color: var(--text); line-height: 1.45; }
+    header { padding: 1.5rem 2rem; border-bottom: 1px solid var(--line); background: var(--panel); }
+    header h1 { margin: 0 0 0.35rem; font-size: 1.45rem; }
+    header p { margin: 0; color: var(--muted); }
+    main { padding: 1.25rem 2rem 3rem; max-width: 1280px; margin: 0 auto; }
+    section { margin: 1.75rem 0; padding: 1.1rem 1.25rem; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
+    h2 { margin: 0 0 0.75rem; font-size: 1.1rem; }
+    .badge { display: inline-block; padding: 0.15rem 0.55rem; border-radius: 999px; font-size: 0.8rem; font-weight: 600; }
+    .badge.pass { background: color-mix(in srgb, var(--pass) 22%, transparent); color: var(--pass); }
+    .badge.fail { background: color-mix(in srgb, var(--fail) 22%, transparent); color: var(--fail); }
+    .summary { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    th, td { text-align: left; padding: 0.45rem 0.55rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+    th { color: var(--muted); font-weight: 600; }
+    tr.bad td { color: var(--fail); }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 0.85rem; }
+    .shot { margin: 0; background: #0b1015; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+    .shot img { display: block; width: 100%; height: 140px; object-fit: cover; background: #000; }
+    .shot figcaption { padding: 0.5rem 0.6rem; font-size: 0.8rem; color: var(--muted); }
+    .shot strong { color: var(--text); }
+    code { font-family: ui-monospace, Consolas, monospace; font-size: 0.82em; }
+    pre { overflow: auto; background: #0b1015; padding: 0.75rem; border-radius: 6px; font-size: 0.78rem; color: var(--muted); max-height: 280px; }
+    ul.manual { margin: 0; padding-left: 1.2rem; }
+    a { color: var(--amber); }
+    .meta { color: var(--muted); font-size: 0.85rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>IVAP Pre-PRD Local Verify</h1>
+    <p>ตรวจ Docker โลคัล + smoke PPE + ความครบของ snapshot หน้าจอก่อนขึ้น production</p>
+    <p class="meta">Generated: 2026-08-27T09:43:11.152Z · FE http://localhost:4200 · API http://localhost:8000</p>
+  </header>
+  <main>
+    <section>
+      <h2>Summary</h2>
+      <div class="summary">
+        <span class="badge pass">OVERALL PASS</span>
+        <span class="badge pass">Containers OK</span>
+        <span class="badge pass">Probes OK</span>
+        <span class="badge pass">Smoke PASS</span>
+        <span class="badge pass">Screens 49/49</span>
+      </div>
+    </section>
+
+    <section>
+      <h2>Containers</h2>
+      <table>
+        <thead><tr><th>Service</th><th>Container</th><th>Status</th><th>Health</th><th>Result</th></tr></thead>
+        <tbody><tr class="ok">
+      <td>alertmanager</td>
+      <td>ai_vision-alertmanager-1</td>
+      <td>Up 2 hours</td>
+      <td>—</td>
+      <td>PASS</td>
+    </tr>
+<tr class="ok">
+      <td>api</td>
+      <td>ai_vision-api-1</td>
+      <td>Up 2 hours (healthy)</td>
+      <td>healthy</td>
+      <td>PASS</td>
+    </tr>
+<tr class="ok">
+      <td>frontend</td>
+      <td>ai_vision-frontend-1</td>
+      <td>Up 2 hours (healthy)</td>
+      <td>healthy</td>
+      <td>PASS</td>
+    </tr>
+<tr class="ok">
+      <td>grafana</td>
+      <td>ai_vision-grafana-1</td>
+      <td>Up 2 hours</td>
+      <td>—</td>
+      <td>PASS</td>
+    </tr>
+<tr class="ok">
+      <td>jaeger</td>
+      <td>ai_vision-jaeger-1</td>
+      <td>Up 2 hours</td>
+      <td>—</td>
+      <td>PASS</td>
+    </tr>
+<tr class="ok">
+      <td>kafka</td>
+      <td>ai_vision-kafka-1</td>
+      <td>Up 2 hours (healthy)</td>
+      <td>healthy</td>
+      <td>PASS</td>
+    </tr>
+<tr class="ok">
+      <td>loki</td>
+      <td>ai_vision-loki-1</td>
+      <td>Up 2 hours</td>
+      <td>—</td>
+      <td>PASS</td>
+    </tr>
+<tr class="ok">
+      <td>mediamtx</td>
+      <td>ai_vision-mediamtx-1</td>
+      <td>Up 2 hours</td>
+      <td>—</td>
+      <td>PASS</td>
+    </tr>
+<tr class="ok">
+      <td>pgbouncer</td>
+      <td>ai_vision-pgbouncer-1</td>
+      <td>Up 2 hours (healthy)</td>
+      <td>healthy</td>
+      <td>PASS</td>
+    </tr>
+<tr class="ok">
+      <td>postgres</td>
+      <td>ai_vision-postgres-1</td>
+      <td>Up 2 hours (healthy)</td>
+      <td>healthy</td>
+      <td>PASS</td>
+    </tr>
+<tr class="ok">
+      <td>prometheus</td>
+      <td>ai_vision-prometheus-1</td>
+      <td>Up 2 hours</td>
+      <td>—</td>
+      <td>PASS</td>
+    </tr>
+<tr class="ok">
+      <td>promtail</td>
+      <td>ai_vision-promtail-1</td>
+      <td>Up 2 hours</td>
+      <td>—</td>
+      <td>PASS</td>
+    </tr>
+<tr class="ok">
+      <td>redis</td>
+      <td>ai_vision-redis-1</td>
+      <td>Up 2 hours (healthy)</td>
+      <td>healthy</td>
+      <td>PASS</td>
+    </tr>
+<tr class="ok">
+      <td>schema-registry</td>
+      <td>ai_vision-schema-registry-1</td>
+      <td>Up 2 hours (healthy)</td>
+      <td>healthy</td>
+      <td>PASS</td>
+    </tr>
+<tr class="ok">
+      <td>training-worker</td>
+      <td>ai_vision-training-worker-1</td>
+      <td>Up 2 hours (healthy)</td>
+      <td>healthy</td>
+      <td>PASS</td>
+    </tr>
+<tr class="ok">
+      <td>triton</td>
+      <td>ai_vision-triton-1</td>
+      <td>Up 2 hours (healthy)</td>
+      <td>healthy</td>
+      <td>PASS</td>
+    </tr>
+<tr class="ok">
+      <td>worker</td>
+      <td>ai_vision-worker-1</td>
+      <td>Up 2 hours (healthy)</td>
+      <td>healthy</td>
+      <td>PASS</td>
+    </tr></tbody>
+      </table>
+    </section>
+
+    <section>
+      <h2>API / Frontend / Infra probes</h2>
+      <table>
+        <thead><tr><th>Kind</th><th>Target</th><th>HTTP</th><th>Latency</th><th>Result</th></tr></thead>
+        <tbody><tr class="ok">
+      <td>HTTP</td><td>http://localhost:8000/health</td>
+      <td>200</td><td>72 ms</td><td>PASS</td>
+    </tr>
+<tr class="ok">
+      <td>HTTP</td><td>http://localhost:8000/readyz</td>
+      <td>200</td><td>32 ms</td><td>PASS</td>
+    </tr>
+<tr class="ok">
+      <td>HTTP</td><td>http://localhost:8000/livez</td>
+      <td>200</td><td>32 ms</td><td>PASS</td>
+    </tr>
+<tr class="ok">
+      <td>HTTP</td><td>http://localhost:8000/health/detailed</td>
+      <td>200</td><td>31 ms</td><td>PASS</td>
+    </tr>
+<tr class="ok">
+      <td>HTTP</td><td>http://localhost:4200/</td>
+      <td>200</td><td>52 ms</td><td>PASS</td>
+    </tr>
+<tr class="ok">
+      <td>HTTP</td><td>http://localhost:9090/-/ready</td>
+      <td>200</td><td>70 ms</td><td>PASS</td>
+    </tr>
+<tr class="ok">
+      <td>exec</td><td>postgres</td>
+      <td>—</td><td>—</td><td>PASS</td>
+    </tr>
+<tr class="ok">
+      <td>exec</td><td>redis</td>
+      <td>—</td><td>—</td><td>PASS</td>
+    </tr></tbody>
+      </table>
+    </section>
+
+    <section>
+      <h2>Smoke PPE (<code>--ppe-flow</code>)</h2>
+      <p><span class="badge pass">PASS</span></p>
+      <pre>==================================================
+ SaaS PPE Go-Live Smoke Test
+==================================================
+Target URL : http://localhost:8000
+User       : admin@ivap.io
+==================================================
+[[94mINFO[0m] Logging in as admin@ivap.io...
+[[92mPASS[0m] Login successful
+[[94mINFO[0m] Checking core health (/health/detailed)...
+[[92mPASS[0m] Core health is OK. DB: healthy
+[[94mINFO[0m] Checking platform models (/api/v1/superadmin/platform-models/health)...
+[[92mPASS[0m] All platform models are ready on disk (2 catalog entries).
+[[94mINFO[0m] PPE preset flow as admin@acmemfg.com...
+[[94mINFO[0m] Logging in as admin@acmemfg.com...
+[[92mPASS[0m] Login successful
+[[92mPASS[0m] Preset th_ppe_core is available
+[[92mPASS[0m] Using camera: กล้องโน๊ตบุ๊ค (fba78436-1253-4eb9-ad1c-8506d0ca4063)
+[[92mPASS[0m] Pipeline created: PPE Core smoke f4eff047 (id=aea80f04-cb43-4f2e-9090-f86bdb228e5b)
+[[92mPASS[0m] Pipeline start queued — status=starting
+[[92mPASS[0m] Cascade models[] OK: ['person_detection', 'safety_helmet']
+[[94mINFO[0m] Stop pipeline aea80f04-cb43-4f2e-9090-f86bdb228e5b...
+[[92mPASS[0m] Pipeline stopped
+[[94mINFO[0m] Restart pipeline...
+[[92mPASS[0m] Pipeline restart queued — status=starting (G.1 step 6 partial)
+[[94mINFO[0m] Polling events (30s) — need video frames for detections...
+[[94mINFO[0m] No events yet (total=0). Open /app/live/{id} with webcam or use RTSP camera — then check /app/events for label 'head'
+
+[92mALL TESTS PASSED SUCCESSFULLY.[0m</pre>
+    </section>
+
+    <section>
+      <h2>Screenshots (49 / 49)</h2>
+      <p class="meta">ครบตามรายการ capture.mjs</p>
+      <div class="grid"><figure class="shot">
+      <a href="../product-hub/screenshots/landing.png" target="_blank" rel="noopener">
+        <img src="../product-hub/screenshots/landing.png" alt="landing" loading="lazy" />
+      </a>
+      <figcaption><strong>landing</strong><br/><code>/</code></figcaption>
+    </figure>
+<figure class="shot">
+      <a href="../product-hub/screenshots/login.png" target="_blank" rel="noopener">
+        <img src="../product-hub/screenshots/login.png" alt="login" loading="lazy" />
+      </a>
+      <figcaption><strong>login</strong><br/><code>/login</code></figcaption>
+    </figure>
+<figure class="shot">
+      <a href="../product-hub/screenshots/register.png" target="_blank" rel="noopener">
+        <img src="../product-hub/screenshots/register.png" alt="register" loading="lazy" />
+      </a>
+      <figcaption><strong>register</strong><br/><code>/register</code></figcaption>
+    </figure>
+<figure class="shot">
+      <a href="../product-hub/screenshots/forgot-password.png" target="_blank" rel="noopener">
+        <img src="../product-hub/screenshots/forgot-password.png" alt="forgot-password" loading="lazy" />
+      </a>
+      <figcaption><strong>forgot-password</strong><br/><code>/forgot-password</code></figcaption>
+    </figure>
+<figure class="shot">
+      <a href="../product-hub/screenshots/dashboard.png" target="_blank" rel="noopener">
+        <img src="../product-hub/screenshots/dashboard.png" alt="dashboard" loading="lazy" />
+      </a>
+      <figcaption><strong>dashboard</strong><br/><code>/app/dashboard</code></figcaption>
+    </figure>
+<figure class="shot">
+      <a href="../product-hub/screenshots/analytics.png" target="_blank" rel="noopener">
+        <img src="../product-hub/screenshots/analytics.png" alt="analytics" loading="lazy" />
+      </a>
+      <figcaption><strong>analytics</strong><br/><code>/app/analytics</code></figcaption>
+    </figure>
+<figure class="shot">
+      <a href="../product-hub/screenshots/events.png" target="_blank" rel="noopener">
+        <img src="../product-hub/screenshots/events.png" alt="events" loading="lazy" />
+      </a>
+      <figcaption><strong>events</strong><br/><code>/app/events</code></figcaption>
+    </figure>
+<figure class="shot">
+      <a href="../product-hub/screenshots/command-center.png" target="_blank" rel="noopener">
+        <img src="../product-hub/screenshots/command-center.png" alt="command-center" loading="lazy" />
+      </a>
+      <figcaption><strong>command-center</strong><br/><code>/app/command-center/map</code></figcaption>
+    </figure>
+<figure class="shot">
+      <a href="../product-hub/screenshots/live-wall.png" target="_blank" rel="noopener">
+        <img src="../product-hub/screenshots/live-wall.png" alt="live-wall" loading="lazy" />
+      </a>
+      <figcaption><strong>live-wall</strong><br/><code>/app/command-center/wall</code></figcaption>
+    </figure>
+<figure class="shot">
+      <a href="../product-hub/screenshots/playback.png" target="_blank" rel="noopener">
+        <img src="../product-hub/screenshots/playback.png" alt="playback" loading="lazy" />
+      </a>
+      <figcaption><strong>playback</strong><br/><code>/app/live/playback</code></figcaption>
+    </figure>
+<figure class="shot">
+      <a href="../product-hub/screenshots/live-stream.png" target="_blank" rel="noopener">
+        <img src="../product-hub/screenshots/live-stream.png" alt="live-stream" loading="lazy" />
+      </a>
+      <figcaption><strong>live-stream</strong><br/><code>/app/live/:pipelineId</code></figcaption>
+    </figure>
+<figure class="shot">
+      <a href="../product-hub/screenshots/face-monitor.png" target="_blank" rel="noopener">
+        <img src="../product-hub/screenshots/face-monitor.png" alt="face-monitor" loading="lazy" />
+      </a>
+      <figcaption><strong>face-monitor</strong><br/><code>/app/face-monitor</code></figcaption>
+    </figure>
+<figure class="shot">
+      <a href="../product-hub/screenshots/cameras-list.png" target="_blank" rel="noopener">
+        <img src="../product-hub/screenshots/cameras-list.png" alt="cameras-list" loading="lazy" />
+      </a>
+      <figcaption><strong>cameras-list</strong><br/><code>/app/cameras/list</code></figcaption>
+    </figure>
+<figure class="shot">
+      <a href="../product-hub/screenshots/cameras-health.png" target="_blank" rel="noopener">
+        <img src="../product-hub/screenshots/cameras-health.png" alt="cameras-health" loading="lazy" />
+      </a>
+      <figcaption><strong>cameras-health</strong><br/><code>/app/cameras/health</code></figcaption>
+    </figure>
+<figure class="shot">
+      <a href="../product-hub/screenshots/pipelines.png" target="_blank" rel="noopener">
+        <img src="../product-hub/screenshots/pipelines.png" alt="pipelines" loading="lazy" />
+      </a>
+      <figcaption><strong>pipelines</strong><br/><code>/app/pipelines</code></figcaption>
+    </figure>
+<figure class="shot">
+      <a href="../product-hub/screenshots/locations.png" target="_blank" rel="noopener">
+        <img src="../product-hub/screenshots/locations.png" alt="locations" loading="lazy" />
+      </a>
+      <figcaption><strong>locations</strong><br/><code>/app/locations</code></figcaption>
+    </figure>
+<figure class="shot">
+      <a href="../product-hub/screenshots/emap.png" target="_blank" rel="noopener">
+        <img src="../product-hub/screenshots/emap.png" alt="emap" loading="lazy" />
+      </a>
+      <figcaption><strong>emap</strong><br/><code>/app/locations/:id/map</code></figcaption>
+    </figure>
+<figure class="shot">
+      <a href="../product-hub/screenshots/algorithms.png" target="_blank" rel="noopener">
+        <img src="../product-hub/screenshots/algorithms.png" alt="algorithms" loading="lazy" />
+      </a>
+      <figcaption><strong>algorithms</strong><br/><code>/app/algorithms</code></figcaption>
+    </figure>
+<figure class="shot">
+      <a href="../product-hub/screenshots/ai-models.png" target="_blank" rel="noopener">
+        <img src="../product-hub/screenshots/ai-models.png" alt="ai-models" loading="lazy" />
+      </a>
+      <figcaption><strong>ai-models</strong><br/><code>/app/ai-models</code></figcaption>
+    </figure>
+<figure class="shot">
+      <a href="../product-hub/screenshots/users.png" target="_blank" rel="noopener">
+        <img src="../product-hub/screenshots/users.png" alt="users" loading="lazy" />
+      </a>
+      <figcaption><strong>users</strong><br/><code>/app/users</code></figcaption>
+    </figure>
+<figure class="shot">
+      <a href="../product-hub/screenshots/face-enroll.png" target="_blank" rel="noopener">
+        <img src="../product-hub/screenshots/face-enroll.png" alt="face-enroll" loading="lazy" />
+      </a>
+      <figcaption><strong>face-enroll</strong><br/><code>/app/users/:id/face</code></figcaption>
+    </figure>
+<figure class="shot">
+      <a href="../product-hub/screenshots/company.png" target="_blank" rel="noopener">
+        <img src="../product-hub/screenshots/company.png" alt="company" loading="lazy" />
+      </a>
+      <figcaption><strong>company</strong><br/><code>/app/company</code></figcaption>
+    </figure>
+<figure class="shot">
+      <a href="../product-hub/screenshots/camera-ingest.png" target="_blank" rel="noopener">
+        <img src="../product-hub/screenshots/camera-ingest.png" alt="camera-ingest" loading="lazy" />
+      </a>
+      <figcaption><strong>camera-ingest</strong><br/><code>/app/cameras/ingest/:feedId</code></figcaption>
+    </figure>
+<figure class="shot">
+      <a href="../product-hub/screenshots/ai-studio-playground.png" target="_blank" rel="noopener">
+        <img src="../product-hub/screenshots/ai-studio-playground.png" alt="ai-studio-playground" loading="lazy" />
+      </a>
+      <figcaption><strong>ai-studio-playground</strong><br/><code>/app/ai-studio/playground</code></figcaption>
+    </figure>
+<figure class="shot">
+      <a href="../product-hub/screenshots/ai-studio-datasets.png" target="_blank" rel="noopener">
+        <img src="../product-hub/screenshots/ai-studio-datasets.png" alt="ai-studio-datasets" loading="lazy" />
+      </a>
+      <figcaption><strong>ai-studio-datasets</strong><br/><code>/app/ai-studio/datasets</code></figcaption>
+    </figure>
+<figure class="shot">
+      <a href="../product-hub/screenshots/ai-studio-training.png" target="_blank" rel="noopener">
+        <img src="../product-hub/screenshots/ai-studio-training.png" alt="ai-studio-training" loading="lazy" />
+      </a>
+      <figcaption><strong>ai-studio-training</strong><br/><code>/app/ai-studio/training</code></figcaption>
+    </figure>
+<figure class="shot">
+      <a href="../product-hub/screenshots/ai-studio-drift-alerts.png" target="_blank" rel="noopener">
+        <img src="../product-hub/screenshots/ai-studio-drift-alerts.png" alt="ai-studio-drift-alerts" loading="lazy" />
+      </a>
+      <figcaption><strong>ai-studio-drift-alerts</strong><br/><code>/app/ai-studio/drift-alerts</code></figcaption>
+    </figure>
+<figure class="shot">
+      <a href="../product-hub/screenshots/settings-notifications.png" target="_blank" rel="noopener">
+        <img src="../product-hub/screenshots/settings-notifications.png" alt="settings-notifications" loading="lazy" />
+      </a>
+      <figcaption><strong>settings-notifications</strong><br/><code>/app/settings/notifications</code></figcaption>
+    </figure>
+<figure class="shot">
+      <a href="../product-hub/screenshots/settings-ai.png" target="_blank" rel="noopener">
+        <img src="../product-hub/screenshots/settings-ai.png" alt="settings-ai" loading="lazy" />
+      </a>
+      <figcaption><strong>settings-ai</strong><br/><code>/app/settings/ai</code></figcaption>
+    </figure>
+<figure class="shot">
+      <a href="../product-hub/screenshots/settings-security.png" target="_blank" rel="noopener">
+        <img src="../product-hub/screenshots/settings-security.png" alt="settings-security" loading="lazy" />
+      </a>
+      <figcaption><strong>settings-security</strong><br/><code>/app/settings/security</code></figcaption>
+    </figure>
+<figure class="shot">
+      <a href="../product-hub/screenshots/settings-retention.png" target="_blank" rel="noopener">
+        <img src="../product-hub/screenshots/settings-retention.png" alt="settings-retention" loading="lazy" />
+      </a>
+      <figcaption><strong>settings-retention</strong><br/><code>/app/settings/retention</code></figcaption>
+    </figure>
+<figure class="shot">
+      <a href="../product-hub/screenshots/settings-worker.png" target="_blank" rel="noopener">
+        <img src="../product-hub/screenshots/settings-worker.png" alt="settings-worker" loading="lazy" />
+      </a>
+      <figcaption><strong>settings-worker</strong><br/><code>/app/settings/worker</code></figcaption>
+    </figure>
+<figure class="shot">
+      <a href="../product-hub/screenshots/settings-api-keys.png" target="_blank" rel="noopener">
+        <img src="../product-hub/screenshots/settings-api-keys.png" alt="settings-api-keys" loading="lazy" />
+      </a>
+      <figcaption><strong>settings-api-keys</strong><br/><code>/app/settings/api-keys</code></figcaption>
+    </figure>
+<figure class="shot">
+      <a href="../product-hub/screenshots/settings-data-exports.png" target="_blank" rel="noopener">
+        <img src="../product-hub/screenshots/settings-data-exports.png" alt="settings-data-exports" loading="lazy" />
+      </a>
+      <figcaption><strong>settings-data-exports</strong><br/><code>/app/settings/data-exports</code></figcaption>
+    </figure>
+<figure class="shot">
+      <a href="../product-hub/screenshots/settings-delivery-logs.png" target="_blank" rel="noopener">
+        <img src="../product-hub/screenshots/settings-delivery-logs.png" alt="settings-delivery-logs" loading="lazy" />
+      </a>
+      <figcaption><strong>settings-delivery-logs</strong><br/><code>/app/settings/delivery-logs</code></figcaption>
+    </figure>
+<figure class="shot">
+      <a href="../product-hub/screenshots/settings-integration.png" target="_blank" rel="noopener">
+        <img src="../product-hub/screenshots/settings-integration.png" alt="settings-integration" loading="lazy" />
+      </a>
+      <figcaption><strong>settings-integration</strong><br/><code>/app/settings/integration</code></figcaption>
+    </figure>
+<figure class="shot">
+      <a href="../product-hub/screenshots/settings-enterprise.png" target="_blank" rel="noopener">
+        <img src="../product-hub/screenshots/settings-enterprise.png" alt="settings-enterprise" loading="lazy" />
+      </a>
+      <figcaption><strong>settings-enterprise</strong><br/><code>/app/settings/enterprise</code></figcaption>
+    </figure>
+<figure class="shot">
+      <a href="../product-hub/screenshots/profile.png" target="_blank" rel="noopener">
+        <img src="../product-hub/screenshots/profile.png" alt="profile" loading="lazy" />
+      </a>
+      <figcaption><strong>profile</strong><br/><code>/app/profile</code></figcaption>
+    </figure>
+<figure class="shot">
+      <a href="../product-hub/screenshots/error-403.png" target="_blank" rel="noopener">
+        <img src="../product-hub/screenshots/error-403.png" alt="error-403" loading="lazy" />
+      </a>
+      <figcaption><strong>error-403</strong><br/><code>/error/403</code></figcaption>
+    </figure>
+<figure class="shot">
+      <a href="../product-hub/screenshots/error-500.png" target="_blank" rel="noopener">
+        <img src="../product-hub/screenshots/error-500.png" alt="error-500" loading="lazy" />
+      </a>
+      <figcaption><strong>error-500</strong><br/><code>/error/500</code></figcaption>
+    </figure>
+<figure class="shot">
+      <a href="../product-hub/screenshots/error-404.png" target="_blank" rel="noopener">
+        <img src="../product-hub/screenshots/error-404.png" alt="error-404" loading="lazy" />
+      </a>
+      <figcaption><strong>error-404</strong><br/><code>/**</code></figcaption>
+    </figure>
+<figure class="shot">
+      <a href="../product-hub/screenshots/superadmin-companies.png" target="_blank" rel="noopener">
+        <img src="../product-hub/screenshots/superadmin-companies.png" alt="superadmin-companies" loading="lazy" />
+      </a>
+      <figcaption><strong>superadmin-companies</strong><br/><code>/superadmin/companies</code></figcaption>
+    </figure>
+<figure class="shot">
+      <a href="../product-hub/screenshots/superadmin-users.png" target="_blank" rel="noopener">
+        <img src="../product-hub/screenshots/superadmin-users.png" alt="superadmin-users" loading="lazy" />
+      </a>
+      <figcaption><strong>superadmin-users</strong><br/><code>/superadmin/users</code></figcaption>
+    </figure>
+<figure class="shot">
+      <a href="../product-hub/screenshots/superadmin-models.png" target="_blank" rel="noopener">
+        <img src="../product-hub/screenshots/superadmin-models.png" alt="superadmin-models" loading="lazy" />
+      </a>
+      <figcaption><strong>superadmin-models</strong><br/><code>/superadmin/models</code></figcaption>
+    </figure>
+<figure class="shot">
+      <a href="../product-hub/screenshots/superadmin-observability.png" target="_blank" rel="noopener">
+        <img src="../product-hub/screenshots/superadmin-observability.png" alt="superadmin-observability" loading="lazy" />
+      </a>
+      <figcaption><strong>superadmin-observability</strong><br/><code>/superadmin/observability</code></figcaption>
+    </figure>
+<figure class="shot">
+      <a href="../product-hub/screenshots/superadmin-logs.png" target="_blank" rel="noopener">
+        <img src="../product-hub/screenshots/superadmin-logs.png" alt="superadmin-logs" loading="lazy" />
+      </a>
+      <figcaption><strong>superadmin-logs</strong><br/><code>/superadmin/logs</code></figcaption>
+    </figure>
+<figure class="shot">
+      <a href="../product-hub/screenshots/superadmin-audit.png" target="_blank" rel="noopener">
+        <img src="../product-hub/screenshots/superadmin-audit.png" alt="superadmin-audit" loading="lazy" />
+      </a>
+      <figcaption><strong>superadmin-audit</strong><br/><code>/superadmin/audit-logs</code></figcaption>
+    </figure>
+<figure class="shot">
+      <a href="../product-hub/screenshots/superadmin-flags.png" target="_blank" rel="noopener">
+        <img src="../product-hub/screenshots/superadmin-flags.png" alt="superadmin-flags" loading="lazy" />
+      </a>
+      <figcaption><strong>superadmin-flags</strong><br/><code>/superadmin/feature-flags</code></figcaption>
+    </figure>
+<figure class="shot">
+      <a href="../product-hub/screenshots/superadmin-docs.png" target="_blank" rel="noopener">
+        <img src="../product-hub/screenshots/superadmin-docs.png" alt="superadmin-docs" loading="lazy" />
+      </a>
+      <figcaption><strong>superadmin-docs</strong><br/><code>/superadmin/docs/product-overview</code></figcaption>
+    </figure></div>
+      <p class="meta" style="margin-top:1rem">ดูแบบเต็มใน <a href="../product-hub/ivap-product-overview.html">Product Hub</a></p>
+    </section>
+
+    <section>
+      <h2>Manual sign-off (ยังไม่ครอบโดยสคริปต์)</h2>
+      <ul class="manual">
+        <li>☐ Live เปิด pipeline แล้วมีภาพต่อเนื่อง ≥ 5 นาที</li>
+        <li>☐ Event label <code>head</code> ปรากฏใน /app/events</li>
+        <li>☐ LINE / Webhook ทดสอบส่งถึงจริง</li>
+        <li>☐ RTSP ≥ 3 สถานการณ์ (กลางแจ้ง / ในอาคาร / กลางคืน)</li>
+      </ul>
+      <p class="meta">ดูรายละเอียด: <a href="../ops-go-live-checklist.md">ops-go-live-checklist.md</a> · <a href="../สถานะงานที่เหลือ.md">สถานะงานที่เหลือ.md</a></p>
+    </section>
+
+    <section>
+      <h2>Next — ก่อน PRD</h2>
+      <p>รายงานนี้เป็น <strong>local gate</strong> เท่านั้น — ยังต้องทำ W1–W4 บนเครื่อง prod ตาม
+        <a href="../สถานะงานที่เหลือ.md">สถานะงานที่เหลือ.md</a>
+        (deploy, secrets, TLS, tenant จริง, เอกสาร 【FILL】).</p>
+    </section>
+  </main>
+</body>
+</html>

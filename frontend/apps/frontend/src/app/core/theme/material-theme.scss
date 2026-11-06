@@ -13,6 +13,7 @@ $_ivap-typography: (
 $ivap-dark-theme: mat.define-theme((
   color: (
     theme-type: dark,
+    // M3 has no teal palette; cyan is closest — CSS bridge maps primary to our teal tokens.
     primary: mat.$cyan-palette,
     tertiary: mat.$violet-palette,
   ),

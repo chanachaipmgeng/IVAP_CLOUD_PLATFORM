@@ -1,5 +1,5 @@
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
-import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
+import { FormBuilder, FormControl, ReactiveFormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { MatTableModule } from '@angular/material/table';
 import { MatButtonModule } from '@angular/material/button';
@@ -18,8 +18,7 @@ import { APP_M3_DIALOG_DEFAULTS } from '@app/core/dialog/app-dialog-defaults';
 import { CompanyService } from '@app/core/services/company.service';
 import { SuperadminPlatformService } from '@app/core/services/superadmin-platform.service';
 import { UserService } from '@app/core/services/user.service';
-import { CompanyResponse, PlatformUserResponse, UserDialogData } from '@app/core/models';
-// UserDialog + FaceEnrollDialog dynamically imported at their open sites.
+import { CompanyResponse, PlatformUserResponse, UserDialogData, UserResponse } from '@app/core/models';
 import {
   DataTableToolbarComponent,
   DataTableColumn,
@@ -39,6 +38,12 @@ import {
   IVAP_FIELD_WIDTH_PLATFORM_SEARCH,
 } from '@app/shared/components/ivap-form-field/ivap-form-field.constants';
 import { PageHeaderComponent } from '@app/shared/components/page-header/page-header.component';
+import { KpiGridComponent } from '@app/shared/components/kpi-grid/kpi-grid.component';
+import { StatisticsCardComponent } from '@app/shared/components/statistics-card/statistics-card.component';
+import { UserDetailDrawerComponent } from '@app/shared/components/user-detail-drawer/user-detail-drawer.component';
+import { userAvatarUrl, userInitials } from '@app/core/utils/user-avatar-url';
+
+type PlatformStatusFilter = 'all' | 'active' | 'inactive' | 'face_enrolled' | 'platform_admin';
 
 @Component({
   selector: 'app-platform-users',
@@ -64,6 +69,9 @@ import { PageHeaderComponent } from '@app/shared/components/page-header/page-hea
     SkeletonLoaderComponent,
     EmptyStateComponent,
     PageHeaderComponent,
+    KpiGridComponent,
+    StatisticsCardComponent,
+    UserDetailDrawerComponent,
   ],
   templateUrl: './platform-users.component.html',
 })
@@ -72,6 +80,10 @@ export class PlatformUsersComponent implements OnInit {
   readonly fieldWidthCompany = IVAP_FIELD_WIDTH_PLATFORM_COMPANY;
   readonly fieldWidthRole = IVAP_FIELD_WIDTH_PLATFORM_ROLE;
   readonly fieldWidthSearch = IVAP_FIELD_WIDTH_PLATFORM_SEARCH;
+  readonly roleLabelBound = (u: UserResponse): string => this.roleLabel(u as PlatformUserResponse);
+  readonly roleChipStyleBound = (u: UserResponse): { background: string; color: string; border: string } =>
+    this.roleChipStyle(u as PlatformUserResponse);
+
   private fb = inject(FormBuilder);
   private platform = inject(SuperadminPlatformService);
   private companyService = inject(CompanyService);
@@ -87,8 +99,10 @@ export class PlatformUsersComponent implements OnInit {
   pageSize = 25;
   pageIndex = signal(0);
   loading = signal(false);
-  /** True when the last fetch failed — inline error+retry vs empty state. */
   loadError = signal(false);
+  drawerOpen = signal(false);
+  selectedUser = signal<PlatformUserResponse | null>(null);
+  statusFilter = new FormControl<PlatformStatusFilter>('all', { nonNullable: true });
 
   filterForm = this.fb.nonNullable.group({
     company_id: [''],
@@ -98,6 +112,7 @@ export class PlatformUsersComponent implements OnInit {
 
   readonly tableId = 'platform-users';
   readonly tableColumns: DataTableColumn[] = [
+    { id: 'avatar', labelKey: 'USERS.AVATAR', required: true },
     { id: 'full_name', labelKey: 'USERS.FULL_NAME', required: true },
     { id: 'email', labelKey: 'USERS.EMAIL' },
     { id: 'role', labelKey: 'USERS.ROLE' },
@@ -107,6 +122,7 @@ export class PlatformUsersComponent implements OnInit {
     { id: 'actions', labelKey: 'COMMON.ACTIONS', required: true },
   ];
   visibleColumns = signal<string[]>([
+    'avatar',
     'full_name',
     'email',
     'role',
@@ -115,12 +131,28 @@ export class PlatformUsersComponent implements OnInit {
     'is_active',
     'actions',
   ]);
+
+  readonly filteredUsers = computed(() => {
+    const filter = this.statusFilter.value;
+    const rows = this.users();
+    if (filter === 'active') return rows.filter((u) => u.is_active);
+    if (filter === 'inactive') return rows.filter((u) => !u.is_active);
+    if (filter === 'face_enrolled') return rows.filter((u) => u.has_face_enrolled);
+    if (filter === 'platform_admin') return rows.filter((u) => !u.company_id);
+    return rows;
+  });
+
   displayedColumns = computed(() => {
     const v = this.visibleColumns();
-    const base = ['full_name', 'email', 'role', 'company_name', 'face_status', 'is_active', 'actions'];
+    const base = ['avatar', 'full_name', 'email', 'role', 'company_name', 'face_status', 'is_active', 'actions'];
     if (!v.length) return base;
-    return base.filter((id) => v.includes(id) || id === 'full_name' || id === 'actions');
+    return base.filter((id) => v.includes(id) || id === 'avatar' || id === 'full_name' || id === 'actions');
   });
+
+  readonly statActive = computed(() => this.users().filter((u) => u.is_active).length);
+  readonly statInactive = computed(() => this.users().filter((u) => !u.is_active).length);
+  readonly statFace = computed(() => this.users().filter((u) => u.has_face_enrolled).length);
+  readonly statPlatform = computed(() => this.users().filter((u) => !u.company_id).length);
 
   ngOnInit(): void {
     this.companyService.list({ skip: 0, limit: 500 }).subscribe({
@@ -128,6 +160,7 @@ export class PlatformUsersComponent implements OnInit {
       error: (err) =>
         this.toastr.error(err.error?.detail || this.translate.instant('TOAST.ERROR'), this.translate.instant('TOAST.ERROR')),
     });
+    this.statusFilter.valueChanges.subscribe(() => this.closeDrawer());
     this.fetch();
   }
 
@@ -148,6 +181,11 @@ export class PlatformUsersComponent implements OnInit {
           this.users.set(res.items);
           this.total.set(res.total);
           this.loading.set(false);
+          const sel = this.selectedUser();
+          if (sel) {
+            const updated = res.items.find((u) => u.id === sel.id);
+            if (updated) this.selectedUser.set(updated);
+          }
         },
         error: (err) => {
           this.loading.set(false);
@@ -165,7 +203,31 @@ export class PlatformUsersComponent implements OnInit {
 
   applyFilters(): void {
     this.pageIndex.set(0);
+    this.closeDrawer();
     this.fetch();
+  }
+
+  openUser(row: PlatformUserResponse): void {
+    this.selectedUser.set(row);
+    this.drawerOpen.set(true);
+  }
+
+  closeDrawer(): void {
+    this.drawerOpen.set(false);
+  }
+
+  drawerCompanyName(user: PlatformUserResponse | null): string | null {
+    if (!user) return null;
+    if (!user.company_id) return this.translate.instant('PLATFORM_USERS.NO_TENANT');
+    return user.company_name?.trim() || '—';
+  }
+
+  avatarUrl(user: PlatformUserResponse): string | null {
+    return userAvatarUrl(user);
+  }
+
+  initials(name: string): string {
+    return userInitials(name);
   }
 
   goTenantUsers(companyId: string | null | undefined): void {
@@ -173,16 +235,17 @@ export class PlatformUsersComponent implements OnInit {
     void this.router.navigate(['/app', 'users'], { queryParams: { company_id: companyId } });
   }
 
-  async openDialog(user?: PlatformUserResponse): Promise<void> {
-    const companyId =
-      user?.company_id?.trim() ||
-      this.filterForm.getRawValue().company_id?.trim() ||
-      null;
-    if (!user && !companyId) {
-      this.toastr.warning(this.translate.instant('SUPERADMIN.COMPANY_FILTER_WARN'));
-      return;
-    }
-    const data: UserDialogData = { user: user ?? null, companyId };
+  async openDialog(
+    user?: PlatformUserResponse,
+    createAccountType?: 'tenant' | 'platform',
+  ): Promise<void> {
+    const data: UserDialogData = {
+      user: user ?? null,
+      companyId: (user?.company_id ?? this.filterForm.getRawValue().company_id?.trim()) || null,
+      platformContext: true,
+      companies: this.companies().map((c) => ({ id: c.id, name: c.name })),
+      createAccountType,
+    };
     const { UserDialogComponent } = await import('../../users/user-dialog.component');
     this.dialog
       .open(UserDialogComponent, { ...APP_M3_DIALOG_DEFAULTS, data })
@@ -263,6 +326,7 @@ export class PlatformUsersComponent implements OnInit {
               this.translate.instant('TOAST.USER_DEACTIVATED'),
               this.translate.instant('TOAST.SUCCESS'),
             );
+            this.closeDrawer();
             this.fetch();
           },
           error: (err) =>
@@ -311,5 +375,4 @@ export class PlatformUsersComponent implements OnInit {
       border: '1px solid rgba(34,211,238,0.25)',
     };
   }
-
 }
