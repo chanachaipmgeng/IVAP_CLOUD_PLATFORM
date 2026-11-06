@@ -12,6 +12,7 @@ __pycache__/
 htmlcov/
 .coverage
 coverage.xml
+coverage.json
 .hypothesis/
 .ruff_cache/
 

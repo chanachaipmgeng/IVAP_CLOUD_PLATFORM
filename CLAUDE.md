@@ -77,7 +77,7 @@ ruff check app/
 
 # Tests (run on in-memory SQLite + FakeRedis via conftest — no services needed)
 pytest tests/ --tb=short
-pytest tests/ --cov=app --cov-report=term-missing --cov-fail-under=55
+pytest tests/ --cov=app --cov-report=term-missing --cov-fail-under=65
 pytest tests/path/to/test_file.py::test_name   # single test
 
 # Migrations
@@ -180,7 +180,7 @@ Key design points:
 
 All must pass before merge:
 - `ruff check app/` (backend lint)
-- `pytest --cov-fail-under=55` (backend coverage — ratchet toward ~75) · `python scripts/check_tenant_company_id.py` · `promtool check rules`
+- `pytest --cov-fail-under=65` (backend coverage — ratchet toward ~75) · `python scripts/check_tenant_company_id.py` · `promtool check rules`
 - `npm run i18n:check` (i18n key parity)
 - `npx nx affected -t lint` (ESLint — errors are blocking)
 - `npx nx build frontend --configuration production` (prod build)

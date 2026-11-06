@@ -93,7 +93,7 @@ Thai or English is fine in the body; keep the summary line in English so
 ```bash
 ruff check app/                              # lint — do not change rule selection in pyproject.toml casually
 python scripts/check_tenant_company_id.py    # tenant-scoping heuristic
-pytest tests/ -m "not contract" --tb=short --cov=app --cov-fail-under=55
+pytest tests/ -m "not contract" --tb=short --cov=app --cov-fail-under=65
 pytest tests/ -m contract --no-cov           # schemathesis (needs Redis; slower)
 ```
 

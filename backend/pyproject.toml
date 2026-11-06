@@ -135,3 +135,8 @@ module = [
     "app.utils.image_helpers",
 ]
 ignore_errors = true
+
+[tool.coverage.report]
+fail_under = 65
+show_missing = true
+skip_covered = true

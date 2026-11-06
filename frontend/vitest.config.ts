@@ -14,15 +14,15 @@ export default defineConfig({
     },
     // Coverage gate (enabled in CI via `ng test --coverage`). Scope = the files
     // the specs exercise; thresholds set just below the current baseline
-    // (~49% stmts / 51% lines, after the store specs). Ratchet upward as specs grow.
+    // (~57% stmts / 58% lines after Phase 1 utility/store specs). Ratchet upward.
     coverage: {
       provider: 'v8',
       reporter: ['text-summary', 'json-summary'],
       thresholds: {
-        statements: 47,
-        branches: 43,
-        functions: 45,
-        lines: 49,
+        statements: 55,
+        branches: 50,
+        functions: 52,
+        lines: 56,
       },
     },
   },
