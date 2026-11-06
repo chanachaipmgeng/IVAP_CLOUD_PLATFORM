@@ -239,8 +239,14 @@ async def test_delete_dataset_blocks_and_success(tmp_path, monkeypatch):
         assert "training" in ei.value.detail.lower()
 
         jobs = (
-            await db.execute(select(TrainingJob).where(TrainingJob.dataset_id == ds_row.id))
-        ).scalars().all()
+            (
+                await db.execute(
+                    select(TrainingJob).where(TrainingJob.dataset_id == ds_row.id)
+                )
+            )
+            .scalars()
+            .all()
+        )
         for j in jobs:
             await db.delete(j)
         await db.commit()
@@ -427,7 +433,10 @@ async def test_import_export_dataset_format(monkeypatch, tmp_path):
     monkeypatch.setattr(ds, "_datasets_root", lambda: root)
     cid = uuid4()
 
-    from app.services.dataset_format_converters import ConvertedAnnotation, ConvertResult
+    from app.services.dataset_format_converters import (
+        ConvertedAnnotation,
+        ConvertResult,
+    )
 
     def fake_convert_to_yolo(fmt: str, raw: bytes) -> ConvertResult:
         assert fmt.lower() == "coco"
@@ -458,7 +467,8 @@ async def test_import_export_dataset_format(monkeypatch, tmp_path):
         "app.services.dataset_format_converters.convert_to_yolo", fake_convert_to_yolo
     )
     monkeypatch.setattr(
-        "app.services.dataset_format_converters.convert_from_yolo", fake_convert_from_yolo
+        "app.services.dataset_format_converters.convert_from_yolo",
+        fake_convert_from_yolo,
     )
 
     async with TestSessionLocal() as db:

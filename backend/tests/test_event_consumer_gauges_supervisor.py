@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import asyncio
-import contextlib
 import sys
 import types
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -183,7 +182,9 @@ async def test_consume_events_kafka_start_failed(monkeypatch):
         async def start(self):
             raise RuntimeError("no brokers")
 
-    with patch.dict(sys.modules, {"aiokafka": types.SimpleNamespace(AIOKafkaConsumer=_BadConsumer)}):
+    with patch.dict(
+        sys.modules, {"aiokafka": types.SimpleNamespace(AIOKafkaConsumer=_BadConsumer)}
+    ):
         await ec.consume_events_kafka()
 
 
@@ -250,6 +251,8 @@ async def test_consume_events_kafka_decode_failure_then_cancel(monkeypatch):
                 return _Msg()
             raise asyncio.CancelledError()
 
-    with patch.dict(sys.modules, {"aiokafka": types.SimpleNamespace(AIOKafkaConsumer=_Consumer)}):
+    with patch.dict(
+        sys.modules, {"aiokafka": types.SimpleNamespace(AIOKafkaConsumer=_Consumer)}
+    ):
         # consume_events_kafka catches CancelledError internally (flush + stop, no re-raise).
         await ec.consume_events_kafka()

@@ -7,7 +7,11 @@ from uuid import uuid4
 
 import pytest
 
-from app.core.exceptions import BadRequestException, ForbiddenException, NotFoundException
+from app.core.exceptions import (
+    BadRequestException,
+    ForbiddenException,
+    NotFoundException,
+)
 from app.models.tenant import Company, Location
 from app.models.user import User, UserRole
 from app.models.vision import AIModel, Camera, Pipeline
@@ -247,7 +251,7 @@ async def test_create_get_update_delete_camera(monkeypatch, _no_quota):
 
     async with TestSessionLocal() as db:
         cu2 = CameraUpdate(stream_url="rtsp://changed", protocol="rtsp")
-        updated2, nstop2 = await cs.update_camera(db, cam.id, cu2, cid, redis=redis)
+        _updated2, nstop2 = await cs.update_camera(db, cam.id, cu2, cid, redis=redis)
         assert nstop2 == 1
 
     redis.enqueue_task = AsyncMock()

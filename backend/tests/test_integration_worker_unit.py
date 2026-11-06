@@ -215,9 +215,7 @@ async def test_process_delivery_next_retry_future(monkeypatch):
     monkeypatch.setattr("app.db.session.AsyncSessionLocal", _session_local_factory(db))
     spawn = _mock_spawn_close_coro()
     monkeypatch.setattr(iw, "_spawn", spawn)
-    monkeypatch.setattr(
-        iw, "try_acquire_delivery_slot", AsyncMock(return_value=True)
-    )
+    monkeypatch.setattr(iw, "try_acquire_delivery_slot", AsyncMock(return_value=True))
     await iw._process_delivery(AsyncMock(), str(delivery.id))
     spawn.assert_called_once()
 
@@ -549,7 +547,7 @@ async def test_process_batch_flush_success_and_failure_paths(monkeypatch):
     )
 
     async def _send(*args, **kwargs):
-        body = kwargs.get("payload") or args
+        _ = kwargs.get("payload") or args
         return (True, 200, "ok", None, 5.0)
 
     monkeypatch.setattr(

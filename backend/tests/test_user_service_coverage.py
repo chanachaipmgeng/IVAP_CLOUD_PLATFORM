@@ -8,7 +8,6 @@ from uuid import uuid4
 import pytest
 
 from app.core.exceptions import (
-    BadRequestException,
     ConflictException,
     ForbiddenException,
     UnauthorizedException,
@@ -164,8 +163,12 @@ async def test_authenticate_user_success_and_fail(monkeypatch):
         await db.commit()
 
     monkeypatch.setattr(us.rbac_service, "sync_user_role_assignment", AsyncMock())
-    monkeypatch.setattr(us.rbac_service, "primary_assigned_role_code", AsyncMock(return_value="user"))
-    monkeypatch.setattr(us.rbac_service, "jwt_permission_claims", AsyncMock(return_value=[]))
+    monkeypatch.setattr(
+        us.rbac_service, "primary_assigned_role_code", AsyncMock(return_value="user")
+    )
+    monkeypatch.setattr(
+        us.rbac_service, "jwt_permission_claims", AsyncMock(return_value=[])
+    )
     monkeypatch.setattr(us, "mfa_enrollment_pending", AsyncMock(return_value=False))
 
     async with TestSessionLocal() as db:
@@ -178,7 +181,9 @@ async def test_authenticate_user_success_and_fail(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_get_user_by_id_and_update_soft_delete_change_password(monkeypatch):
-    monkeypatch.setattr(us.rbac_service, "user_has_any_role", AsyncMock(return_value=False))
+    monkeypatch.setattr(
+        us.rbac_service, "user_has_any_role", AsyncMock(return_value=False)
+    )
     monkeypatch.setattr(us.current_user_cache, "invalidate_cached_user", AsyncMock())
 
     async with TestSessionLocal() as db:
@@ -215,7 +220,9 @@ async def test_get_user_by_id_and_update_soft_delete_change_password(monkeypatch
         got = await us.get_user_by_id(db, tid)
         assert got.email == "tgt@x.com"
 
-        upd = UserUpdate(full_name="New Name", employee_profile=UserEmployeeProfile(phone="099"))
+        upd = UserUpdate(
+            full_name="New Name", employee_profile=UserEmployeeProfile(phone="099")
+        )
         await us.update_user(db, tid, upd, current_user=actor)
 
         await us.change_password(db, tid, "OldUnique88!", "BrandNew99!")
@@ -272,7 +279,9 @@ async def test_upload_and_delete_user_avatar(monkeypatch):
 
     monkeypatch.setattr(us, "get_media_storage", lambda: store)
     monkeypatch.setattr(us, "delete_stored_media", MagicMock())
-    monkeypatch.setattr(us.rbac_service, "user_has_any_role", AsyncMock(return_value=False))
+    monkeypatch.setattr(
+        us.rbac_service, "user_has_any_role", AsyncMock(return_value=False)
+    )
     monkeypatch.setattr(us.current_user_cache, "invalidate_cached_user", AsyncMock())
 
     async with TestSessionLocal() as db:

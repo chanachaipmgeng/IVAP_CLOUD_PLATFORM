@@ -87,8 +87,8 @@ jobs:
           # executed in their own step below.
           pytest tests/ -m "not contract" --tb=short \
             --cov=app --cov-report=xml --cov-report=term-missing \
-            --cov-fail-under=65
-          # Floor ratcheted 55→65 after Phase 1 coverage PR. Target remains 75%.
+            --cov-fail-under=75
+          # Floor ratcheted 65→75 after Phase 2 coverage PR.
           # Bump the floor every time the measured baseline moves upward.
 
       - name: Contract tests (schemathesis, no 5xx on fuzzed GETs)

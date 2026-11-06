@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-import os
 from datetime import UTC, datetime
 from pathlib import Path
 from types import SimpleNamespace
@@ -83,7 +82,9 @@ def test_training_progress_from_run_csv_monkeypatch(monkeypatch):
     def fake_read(_models_dir: str, run_name: str) -> int:
         return 5
 
-    monkeypatch.setattr("worker.yolo_train_runner.read_completed_epochs_from_run", fake_read)
+    monkeypatch.setattr(
+        "worker.yolo_train_runner.read_completed_epochs_from_run", fake_read
+    )
     pct = aist._training_progress_from_run_csv(j)
     assert pct == 50  # min(99, 5/10*100)
 
@@ -143,7 +144,7 @@ async def test_wait_playground_worker_result_success_and_error():
             self._del_exc = del_exc
 
         async def get(self, _k):
-            return self._payload if self._raw else self._payload
+            return self._payload
 
         async def delete(self, _k):
             if self._del_exc:

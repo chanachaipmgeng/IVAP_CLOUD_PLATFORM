@@ -127,8 +127,14 @@ async def test_create_event_and_bulk_with_clip_recording(
         )
         await db.commit()
         recs = (
-            await db.execute(select(VideoRecording).where(VideoRecording.camera_id == cam_id))
-        ).scalars().all()
+            (
+                await db.execute(
+                    select(VideoRecording).where(VideoRecording.camera_id == cam_id)
+                )
+            )
+            .scalars()
+            .all()
+        )
         assert len(recs) == 1
         assert recs[0].size_bytes == len(b"viddata")
         assert recs[0].start_time == "12:34:56"

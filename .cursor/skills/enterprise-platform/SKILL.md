@@ -61,4 +61,4 @@ Checklist ปฏิบัติเมื่อทำงานหมวด enterp
 ## Verify
 เพิ่ม pytest ใน `backend/tests/` — รันจาก host ได้เลย (SQLite in-memory + FakeRedis); ใน container ใช้ dev override: `docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d` แล้ว `docker compose exec api pytest tests/`. ครอบคลุม happy path + auth (401/403) + tenant isolation — มี template ที่ `tests/test_cross_tenant_isolation.py` (generic JSON fingerprint walker)
 
-CI ที่เกี่ยวกับ enterprise: `ruff` · `python scripts/check_tenant_company_id.py` · `pytest --cov-fail-under=65` · `promtool check rules prometheus/alert.rules.yml`
+CI ที่เกี่ยวกับ enterprise: `ruff` · `python scripts/check_tenant_company_id.py` · `pytest --cov-fail-under=75` · `promtool check rules prometheus/alert.rules.yml`

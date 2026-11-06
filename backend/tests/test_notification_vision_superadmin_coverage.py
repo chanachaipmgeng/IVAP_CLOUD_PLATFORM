@@ -42,7 +42,11 @@ def test_notification_pure_helpers(monkeypatch):
         {"payload": {"detections": [{"label": "face:john", "matched_user": "Alice"}]}}
     ) == ["Alice"]
     assert ns._extract_matched_names(
-        {"payload": {"detections": [{"label": "face:Unknown person", "matched_user": None}]}}
+        {
+            "payload": {
+                "detections": [{"label": "face:Unknown person", "matched_user": None}]
+            }
+        }
     ) == ["Unknown Person"]
 
     monkeypatch.setenv("PUBLIC_BASE_URL", "https://api.example")
@@ -165,6 +169,8 @@ async def test_resolve_company_id_and_list_pipelines_filter():
         )
         await db.commit()
 
-        rows, total = await vs.list_pipelines(db, cid, skip=0, limit=50, status="stopped")
+        rows, total = await vs.list_pipelines(
+            db, cid, skip=0, limit=50, status="stopped"
+        )
         assert total >= 1
         assert any(p.camera is not None for p in rows)

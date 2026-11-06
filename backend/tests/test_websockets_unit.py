@@ -14,7 +14,7 @@ from fastapi import WebSocketDisconnect
 
 from app.api.v1.endpoints import websockets as ws
 from app.models.tenant import Company
-from app.models.user import User, UserRole
+from app.models.user import UserRole
 from app.models.vision import AIModel, Camera, Pipeline
 from app.services.redis_service import camera_preview_latest_key
 
@@ -183,7 +183,9 @@ async def test_verify_pipeline_access_tenant_match(monkeypatch):
     )
     assert bad is False
 
-    missing = await ws._verify_pipeline_access(w, uuid4(), str(cid), role="company_admin")
+    missing = await ws._verify_pipeline_access(
+        w, uuid4(), str(cid), role="company_admin"
+    )
     assert missing is False
 
 
@@ -230,7 +232,7 @@ class _RecordingWebSocket:
         try:
             return next(self._recv_iter)
         except StopIteration:
-            raise WebSocketDisconnect()
+            raise WebSocketDisconnect() from None
 
     async def send_bytes(self, data):
         self.sent_bytes.append(data)
@@ -505,7 +507,8 @@ async def test_stream_pipeline_detections(monkeypatch):
     redis = MagicMock()
     w2 = _async_ws_mocks(app=_ws_app_state(redis))
     monkeypatch.setattr(
-        ws, "_authenticate_ws",
+        ws,
+        "_authenticate_ws",
         AsyncMock(return_value={"company_id": "c1", "role": "user"}),
     )
     monkeypatch.setattr(ws, "_verify_pipeline_access", AsyncMock(return_value=False))
@@ -650,9 +653,7 @@ async def test_stream_events_filters_and_json_skip(monkeypatch):
             yield {"type": "message", "data": "{bad"}
             yield {
                 "type": "message",
-                "data": json.dumps(
-                    {"company_id": "other", "pipeline_id": pid_same}
-                ),
+                "data": json.dumps({"company_id": "other", "pipeline_id": pid_same}),
             }
             yield {
                 "type": "message",
@@ -745,9 +746,7 @@ async def test_stream_training_log_superadmin(monkeypatch):
     monkeypatch.setattr(
         ws,
         "_authenticate_ws",
-        AsyncMock(
-            return_value={"company_id": None, "role": UserRole.SUPERADMIN.value}
-        ),
+        AsyncMock(return_value={"company_id": None, "role": UserRole.SUPERADMIN.value}),
     )
 
     await ws.stream_training_log(w, jid)
@@ -825,6 +824,7 @@ async def test_stream_pipeline_status(monkeypatch):
     qp.get = MagicMock(return_value=None)
     w = _async_ws_mocks(app=_ws_app_state(redis))
     w.query_params = qp
+
     async def send_text(_t):
         raise WebSocketDisconnect()
 
