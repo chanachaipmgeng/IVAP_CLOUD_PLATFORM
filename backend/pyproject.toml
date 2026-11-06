@@ -1,7 +1,137 @@
+[tool.ruff]
+target-version = "py312"
+line-length = 88
+
 [tool.ruff.lint]
-select = ["E", "W", "F"]
-ignore = ["E501"]
+select = ["E", "W", "F", "I", "B", "UP", "S", "ASYNC", "RUF"]
+ignore = [
+    "E501",
+    # try/except/pass|continue (bandit LOW). The codebase deliberately swallows
+    # errors in best-effort teardown/cleanup paths; converting ~40 sites to
+    # contextlib.suppress is a follow-up ratchet, not a lint change.
+    "S110",
+    "S112",
+    # Async defs that take a `timeout` parameter wrap asyncio.wait_for on
+    # purpose (redis ops, RTSP probes); changing the signature is an API change.
+    "ASYNC109",
+    # (str, Enum) -> StrEnum changes str()/format() output of members. Enum
+    # values flow into JSON, DB rows and JWT claims, so this is a behavior change.
+    "UP042",
+    # Bilingual (Thai/English) docstrings and comments use typographic
+    # en-dash / × / ∪ intentionally.
+    "RUF001",
+    "RUF002",
+    "RUF003",
+]
+
+[tool.ruff.lint.isort]
+known-first-party = ["app", "worker", "scripts"]
+
+[tool.ruff.lint.flake8-bugbear]
+# FastAPI dependency-injection markers are evaluated once at import time by design.
+extend-immutable-calls = [
+    "fastapi.Depends",
+    "fastapi.Query",
+    "fastapi.Path",
+    "fastapi.Body",
+    "fastapi.Header",
+    "fastapi.Cookie",
+    "fastapi.Form",
+    "fastapi.File",
+    "fastapi.Security",
+    "app.core.dependencies.require_permission",
+    "app.core.dependencies.require_role",
+]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/*" = ["E402"]
+# S108: fake "/tmp/x.pt" model paths are plain strings that are never opened.
+# ASYNC240: tests assert on Path.exists() after the request completes.
+"tests/*" = ["E402", "S101", "S105", "S106", "S108", "ASYNC240"]
 "worker/utils.py" = ["E402"]
+# Interactive CLI seed prompt.
+"scripts/seed.py" = ["ASYNC250"]
+# Mock-data generator; randomness is not security-relevant.
+"scripts/seed_mockup.py" = ["S311"]
+# ASYNC230/ASYNC240: blocking file / os.path calls inside async defs.
+# Pre-existing debt — each site needs asyncio.to_thread (tracked separately).
+# New modules must comply; do not add files to this list.
+"app/services/ai_studio_service.py" = ["ASYNC230", "ASYNC240"]
+"app/services/dataset_service.py" = ["ASYNC230", "ASYNC240"]
+"app/services/event_feedback_service.py" = ["ASYNC230", "ASYNC240"]
+"app/services/event_service.py" = ["ASYNC240"]
+"app/services/integration_transports.py" = ["ASYNC230"]
+"app/tasks/feedback_curator.py" = ["ASYNC230", "ASYNC240"]
+"backfill_recordings.py" = ["ASYNC240"]
+"worker/auto_label_runner.py" = ["ASYNC240"]
+"worker/evaluation_runner.py" = ["ASYNC240"]
+"worker/playground_consumer.py" = ["ASYNC230"]
+"worker/training_worker.py" = ["ASYNC240"]
+
+[tool.mypy]
+python_version = "3.12"
+# The API/worker only ever run on Linux containers (os.statvfs, /dev/shm, ...).
+platform = "linux"
+plugins = ["pydantic.mypy"]
+files = ["app"]
+# Modules pulled in via imports but not listed in `files` (worker/, scripts/)
+# are type-checked for inference but their own errors are not reported yet.
+follow_imports = "silent"
+# Lenient baseline so the package passes today; strict is opted-in per module
+# below and ratcheted outward (core -> schemas -> services -> api).
+ignore_missing_imports = true
+check_untyped_defs = false
+warn_unused_configs = true
+warn_redundant_casts = true
+warn_unused_ignores = false
+no_implicit_optional = true
+show_error_codes = true
+
+# ── Strict zone ───────────────────────────────────────────────────────────────
+# NOTE: `strict = true` is a *global-only* option in mypy; inside a per-module
+# section it silently applies to every module. The strict flag set is therefore
+# spelled out here so it really is scoped to app.core / app.schemas.
+[[tool.mypy.overrides]]
+module = ["app.core.*", "app.schemas.*"]
+disallow_any_generics = true
+disallow_subclassing_any = true
+disallow_untyped_calls = true
+disallow_untyped_defs = true
+disallow_incomplete_defs = true
+check_untyped_defs = true
+disallow_untyped_decorators = true
+warn_return_any = true
+warn_unused_ignores = true
+no_implicit_reexport = true
+strict_equality = true
+extra_checks = true
+
+# ── Baseline debt (ratchet) ──────────────────────────────────────────────────
+# Modules with pre-existing type errors under the lenient baseline. Remove a
+# module from this list once it is clean; never add to it.
+[[tool.mypy.overrides]]
+module = [
+    "app.api.v1.endpoints.ai_models",
+    "app.api.v1.endpoints.ai_studio",
+    "app.api.v1.endpoints.dashboard",
+    "app.api.v1.endpoints.enterprise",
+    "app.api.v1.endpoints.events",
+    "app.api.v1.endpoints.settings",
+    "app.api.v1.endpoints.superadmin",
+    "app.api.v1.endpoints.users",
+    "app.services.ai_studio_service",
+    "app.services.api_key_service",
+    "app.services.auth_public_service",
+    "app.services.dashboard_service",
+    "app.services.data_export_runner",
+    "app.services.dataset_format_converters",
+    "app.services.dataset_service",
+    "app.services.event_service",
+    "app.services.integration_mapper",
+    "app.services.integration_service",
+    "app.services.notification_service",
+    "app.services.pipeline_preset_service",
+    "app.services.user_service",
+    "app.services.vision_service",
+    "app.utils.image_helpers",
+]
+ignore_errors = true
