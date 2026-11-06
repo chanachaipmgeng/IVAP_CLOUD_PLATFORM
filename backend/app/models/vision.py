@@ -2,7 +2,16 @@ import uuid
 from datetime import datetime
 from typing import TYPE_CHECKING
 
-from sqlalchemy import BigInteger, Boolean, DateTime, Float, ForeignKey, String, Text, func
+from sqlalchemy import (
+    BigInteger,
+    Boolean,
+    DateTime,
+    Float,
+    ForeignKey,
+    String,
+    Text,
+    func,
+)
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -38,7 +47,9 @@ class Camera(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     map_pos_y: Mapped[float | None] = mapped_column(Float, nullable=True)
     latitude: Mapped[float | None] = mapped_column(Float, nullable=True)
     longitude: Mapped[float | None] = mapped_column(Float, nullable=True)
-    force_hls: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False, server_default="false")
+    force_hls: Mapped[bool] = mapped_column(
+        Boolean, default=False, nullable=False, server_default="false"
+    )
     preview_image_url: Mapped[str | None] = mapped_column(Text, nullable=True)
     last_ping_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
@@ -47,10 +58,12 @@ class Camera(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         String(20), nullable=False, default="unknown", server_default="unknown"
     )
     last_ping_latency_ms: Mapped[int | None] = mapped_column(nullable=True)
-    external_id: Mapped[str | None] = mapped_column(String(128), nullable=True, index=True)
+    external_id: Mapped[str | None] = mapped_column(
+        String(128), nullable=True, index=True
+    )
     tags: Mapped[dict | list | None] = mapped_column(JSONB, nullable=True)
 
-    company: Mapped["Company"] = relationship(back_populates="cameras")  # noqa: F821
+    company: Mapped["Company"] = relationship(back_populates="cameras")
     location: Mapped["Location | None"] = relationship(back_populates="cameras")  # noqa: F821
     pipelines: Mapped[list["Pipeline"]] = relationship(
         back_populates="camera", cascade="all, delete-orphan"
@@ -72,9 +85,7 @@ class AIModel(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         index=True,
     )
     name: Mapped[str] = mapped_column(String(255), nullable=False)
-    model_type: Mapped[str] = mapped_column(
-        String(50), nullable=False
-    )
+    model_type: Mapped[str] = mapped_column(String(50), nullable=False)
     file_path: Mapped[str | None] = mapped_column(Text, nullable=True)
     algorithm_code: Mapped[str | None] = mapped_column(
         String(100), nullable=True, index=True
@@ -83,7 +94,7 @@ class AIModel(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     config: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
 
-    company: Mapped["Company"] = relationship(back_populates="ai_models")  # noqa: F821
+    company: Mapped["Company"] = relationship(back_populates="ai_models")
     pipelines: Mapped[list["Pipeline"]] = relationship(
         back_populates="ai_model",
         cascade="all, delete-orphan",
@@ -111,7 +122,9 @@ class AIModelVersion(UUIDPrimaryKeyMixin, Base):
     )
     version_label: Mapped[str | None] = mapped_column(String(80), nullable=True)
     file_path: Mapped[str] = mapped_column(String(500), nullable=False)
-    file_sha256: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
+    file_sha256: Mapped[str | None] = mapped_column(
+        String(64), nullable=True, index=True
+    )
     file_size_bytes: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
     source: Mapped[str] = mapped_column(
         String(20), nullable=False, default="upload", server_default="upload"
@@ -167,9 +180,7 @@ class Pipeline(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     ai_config: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
     config_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
     is_active: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
-    status: Mapped[str] = mapped_column(
-        String(20), default="stopped", nullable=False
-    )
+    status: Mapped[str] = mapped_column(String(20), default="stopped", nullable=False)
     last_error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
     last_error_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
@@ -294,9 +305,13 @@ class VideoRecording(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         index=True,
     )
     file_path: Mapped[str] = mapped_column(Text, nullable=False, index=True)
-    start_time: Mapped[str | None] = mapped_column(String(20), nullable=True) # e.g. "HH:MM:SS"
+    start_time: Mapped[str | None] = mapped_column(
+        String(20), nullable=True
+    )  # e.g. "HH:MM:SS"
     size_bytes: Mapped[int | None] = mapped_column(nullable=True)
-    recording_type: Mapped[str] = mapped_column(String(20), default="event", server_default="event")
+    recording_type: Mapped[str] = mapped_column(
+        String(20), default="event", server_default="event"
+    )
 
     camera: Mapped["Camera"] = relationship()
     company: Mapped["Company"] = relationship()

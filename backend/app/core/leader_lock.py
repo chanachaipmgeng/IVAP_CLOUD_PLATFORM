@@ -18,7 +18,7 @@ import logging
 import os
 import socket
 import uuid
-from typing import Awaitable, Callable
+from collections.abc import Awaitable, Callable
 
 from redis import asyncio as aioredis
 
@@ -80,9 +80,7 @@ class LeaderLock:
                     )
             else:
                 self._is_leader = bool(
-                    await self._redis.set(
-                        self._key, self._id, nx=True, px=self._ttl_ms
-                    )
+                    await self._redis.set(self._key, self._id, nx=True, px=self._ttl_ms)
                 )
         except Exception:
             # Fail closed: a Redis blip must not let two replicas both lead.

@@ -5,10 +5,10 @@ Revises: 022_ai_model_algorithm_code
 Create Date: 2026-05-31
 """
 
-from alembic import op
 import sqlalchemy as sa
 from sqlalchemy import inspect
 
+from alembic import op
 
 revision = "023_cameras_preview_image"
 down_revision = "022_ai_model_algorithm_code"

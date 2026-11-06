@@ -27,8 +27,6 @@ import time
 from typing import Any
 
 import cv2
-import numpy as np
-
 
 logger = logging.getLogger(__name__)
 
@@ -71,7 +69,9 @@ class _OpenCVCaptureAdapter:
 class PyAVCapture:
     """PyAV-based capture พร้อม hwaccel option. รูปแบบเฟรมเอาต์พุต: BGR (เพื่อเข้ากันได้กับ OpenCV pipeline เดิม)."""
 
-    def __init__(self, url: str, hwaccel: str | None = "cuda", rtsp_transport: str = "tcp"):
+    def __init__(
+        self, url: str, hwaccel: str | None = "cuda", rtsp_transport: str = "tcp"
+    ):
         self._url = url
         self._hwaccel = hwaccel
         self._rtsp_transport = rtsp_transport
@@ -99,7 +99,9 @@ class PyAVCapture:
         except Exception as e:
             logger.warning(
                 "PyAV failed to open %s with hwaccel=%s: %s — fallback to OpenCV",
-                self._url, self._hwaccel, e,
+                self._url,
+                self._hwaccel,
+                e,
             )
             self._container = None
             return False
@@ -170,9 +172,13 @@ def open_capture(stream_url: str, protocol: str | None) -> Any:
         return _OpenCVCaptureAdapter(cap)
 
     # ลอง PyAV+HW decode ก่อนถ้า flag เปิด
-    if is_hw_decode_enabled() and url_l.startswith(("rtsp://", "rtmp://", "http://", "https://")):
+    if is_hw_decode_enabled() and url_l.startswith(
+        ("rtsp://", "rtmp://", "http://", "https://")
+    ):
         rtsp_transport = os.environ.get("HW_DECODE_RTSP_TRANSPORT", "tcp")
-        pyav_cap = PyAVCapture(url, hwaccel=_hw_decode_device(), rtsp_transport=rtsp_transport)
+        pyav_cap = PyAVCapture(
+            url, hwaccel=_hw_decode_device(), rtsp_transport=rtsp_transport
+        )
         if pyav_cap.open():
             # อ่านเฟรมแรกเพื่อยืนยันว่าใช้งานได้จริง (NVDEC อาจ fail กลับมาเป็น decode error)
             t0 = time.monotonic()
@@ -184,13 +190,19 @@ def open_capture(stream_url: str, protocol: str | None) -> Any:
             if ok:
                 # PyAV ไม่มี API ให้ rewind; เปิดใหม่เพื่อให้เฟรมแรกของ caller ไม่หาย
                 pyav_cap.release()
-                pyav_cap = PyAVCapture(url, hwaccel=_hw_decode_device(), rtsp_transport=rtsp_transport)
+                pyav_cap = PyAVCapture(
+                    url, hwaccel=_hw_decode_device(), rtsp_transport=rtsp_transport
+                )
                 if pyav_cap.open():
-                    logger.info("HW decode enabled via PyAV+%s for %s", _hw_decode_device(), url)
+                    logger.info(
+                        "HW decode enabled via PyAV+%s for %s", _hw_decode_device(), url
+                    )
                     return pyav_cap
             else:
                 pyav_cap.release()
-                logger.info("PyAV opened but no frame in 3s — fallback OpenCV for %s", url)
+                logger.info(
+                    "PyAV opened but no frame in 3s — fallback OpenCV for %s", url
+                )
 
     # Fallback: OpenCV FFmpeg
     if url_l.startswith(("http://", "https://", "rtsp://", "rtmp://")):

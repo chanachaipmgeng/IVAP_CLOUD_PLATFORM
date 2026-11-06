@@ -5,7 +5,8 @@ from uuid import UUID
 
 from fastapi import APIRouter, Query
 
-from app.core.dependencies import CurrentUser, DBSession, RedisClient, resolve_tenant_company_id as _resolve
+from app.core.dependencies import CurrentUser, DBSession, RedisClient
+from app.core.dependencies import resolve_tenant_company_id as _resolve
 from app.services import camera_health_service as camera_health_svc
 from app.services import dashboard_service as dash_svc
 from app.services import spatial_analytics_service as spatial_svc
@@ -74,7 +75,12 @@ async def get_summary(
     """Aggregate counts: total events, pending, cameras, pipelines (active)."""
     cid = _resolve(current_user, company_id)
     return await dash_svc.get_summary_payload(
-        db, cid, start_date, end_date, pipeline_id, camera_id,
+        db,
+        cid,
+        start_date,
+        end_date,
+        pipeline_id,
+        camera_id,
     )
 
 
@@ -151,7 +157,12 @@ async def events_by_status(
     """Event count by status (pending, handled, dismissed)."""
     cid = _resolve(current_user, company_id)
     return await dash_svc.get_events_by_status_payload(
-        db, cid, start_date, end_date, pipeline_id, camera_id,
+        db,
+        cid,
+        start_date,
+        end_date,
+        pipeline_id,
+        camera_id,
     )
 
 
@@ -170,7 +181,8 @@ async def get_spatial_heatmap(
     """Spatial heatmap from detection bounding box centroids (grid NxN)."""
     cid = _resolve(current_user, company_id)
     return await spatial_svc.get_spatial_heatmap_payload(
-        db, cid,
+        db,
+        cid,
         start_date=start_date,
         end_date=end_date,
         pipeline_id=pipeline_id,
@@ -194,7 +206,8 @@ async def get_dwell_time(
     """Dwell time estimation per camera based on event session clustering."""
     cid = _resolve(current_user, company_id)
     return await spatial_svc.get_dwell_time_payload(
-        db, cid,
+        db,
+        cid,
         start_date=start_date,
         end_date=end_date,
         pipeline_id=pipeline_id,

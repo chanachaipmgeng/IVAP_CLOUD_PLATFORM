@@ -246,8 +246,12 @@ class SsoDiscoverResponse(BaseModel):
 class RbacMeResponse(BaseModel):
     """Effective roles + permissions for the authenticated user."""
 
-    roles: list[str] = Field(description="Role codes from user_role_assignments (or legacy)")
-    permissions: list[str] = Field(description="Merged permission strings for this user")
+    roles: list[str] = Field(
+        description="Role codes from user_role_assignments (or legacy)"
+    )
+    permissions: list[str] = Field(
+        description="Merged permission strings for this user"
+    )
     rbac_strict: bool = Field(description="True when ENABLE_RBAC_AUTH is on")
 
 
@@ -261,7 +265,9 @@ class TenantRoleResponse(BaseModel):
 
 
 class PermissionCatalogResponse(BaseModel):
-    permissions: list[str] = Field(description="Assignable permission strings for custom roles")
+    permissions: list[str] = Field(
+        description="Assignable permission strings for custom roles"
+    )
 
 
 class TenantRoleCreate(BaseModel):
@@ -283,7 +289,9 @@ class TenantRoleUpdate(BaseModel):
 
 
 class UserRoleAssignmentUpdate(BaseModel):
-    role_id: UUID = Field(description="Tenant role to assign (replaces current assignments)")
+    role_id: UUID = Field(
+        description="Tenant role to assign (replaces current assignments)"
+    )
 
 
 class UserRoleAssignmentResponse(BaseModel):

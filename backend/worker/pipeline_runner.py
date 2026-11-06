@@ -4,8 +4,8 @@ import json
 import logging
 import os
 import time
-from datetime import datetime, timezone
 from collections.abc import Callable
+from datetime import UTC, datetime
 from typing import Any
 from uuid import uuid4
 
@@ -14,14 +14,24 @@ import numpy as np
 import redis.asyncio as aioredis
 
 from app.utils.browser_feed import parse_browser_feed_id
-
+from worker import kafka_publisher
+from worker import metrics as worker_metrics
 from worker.config import get_worker_settings
-from worker.face_matcher import match_face, match_face_async
+from worker.face_matcher import match_face_async
+from worker.inference_batcher import global_batcher
+from worker.mediamtx_publisher import MediaMTXPublisher
+from worker.mediamtx_publisher import is_publish_enabled as is_mediamtx_publish_enabled
+
 # NOTE: ``acquire_yolo`` / ``acquire_face`` / ``resolve_model_path`` are now
 # called from inside the Phase 3.1 adapter modules — keep the imports light
 # here so adding a new adapter doesn't have to touch this file.
-from worker.models.yolo_detector import YOLODetector
+from worker.object_tracker import (
+    ObjectTracker,
+    build_detection_metadata,
+)
 from worker.utils import (
+    FPSLimiter,
+    FrameRingBuffer,
     apply_annotation_overrides,
     crop_frame_around_bbox,
     derive_non_face_event_type,
@@ -30,22 +40,11 @@ from worker.utils import (
     filter_detections_by_labels,
     filter_detections_by_roi,
     frame_to_bytes,
-    offset_detection_bboxes,
-    pick_best_bbox_for_crop,
-    should_trigger_event,
     is_within_schedule,
-    FPSLimiter,
-    FrameRingBuffer,
+    offset_detection_bboxes,
+    should_trigger_event,
     write_clip,
 )
-from worker.inference_batcher import global_batcher
-from worker.mediamtx_publisher import MediaMTXPublisher, is_publish_enabled as is_mediamtx_publish_enabled
-from worker.object_tracker import (
-    ObjectTracker,
-    build_detection_metadata,
-)
-from worker import kafka_publisher
-from worker import metrics as worker_metrics
 
 logger = logging.getLogger(__name__)
 
@@ -63,6 +62,7 @@ def _stream_jpeg_quality(ai_config: dict[str, Any]) -> int:
     except (TypeError, ValueError):
         return 72
     return max(50, min(95, q))
+
 
 # Phase 3.3 — per-pipeline scratch dict for custom_logic plug-ins (loitering /
 # dwell_time / line_crossing). Keyed by ``pipeline_id`` so multiple pipelines
@@ -124,6 +124,7 @@ def open_video_capture(stream_url: str, protocol: str | None):
     ``set()`` เหมือน ``cv2.VideoCapture`` (สำหรับ HW decode จะเป็น wrapper PyAV).
     """
     from worker.hw_video_capture import open_capture
+
     return open_capture(stream_url, protocol)
 
 
@@ -195,7 +196,11 @@ def _load_single_model(
     try:
         adapter.load()
     except Exception:
-        logger.exception("Adapter %s failed to load (model_type=%s)", adapter_cls.__name__, model_type)
+        logger.exception(
+            "Adapter %s failed to load (model_type=%s)",
+            adapter_cls.__name__,
+            model_type,
+        )
         return None, None
     model = adapter.model
     # ``custom_logic`` returns the adapter itself as a truthy sentinel — the
@@ -229,24 +234,28 @@ def _expand_cascade_models_config(
         role = row.get("role")
         fpath = row.get("file_path") or task.get("model_path")
         if role == "person_detection":
-            expanded.append({
-                "algorithm_code": "person_detection",
-                "model_type": "yolov8",
-                "model_path": fpath,
-                "confidence": 0.45,
-                "detection_labels": ["person"],
-            })
+            expanded.append(
+                {
+                    "algorithm_code": "person_detection",
+                    "model_type": "yolov8",
+                    "model_path": fpath,
+                    "confidence": 0.45,
+                    "detection_labels": ["person"],
+                }
+            )
         elif role == "attribute_detection":
-            expanded.append({
-                "algorithm_code": "safety_helmet",
-                "model_type": "yolov8",
-                "model_path": fpath,
-                "confidence": 0.35,
-                "condition": "run_only_if_person_detected",
-                "crop_from_previous": True,
-                "crop_target_labels": ["person"],
-                "crop_padding": 0.12,
-            })
+            expanded.append(
+                {
+                    "algorithm_code": "safety_helmet",
+                    "model_type": "yolov8",
+                    "model_path": fpath,
+                    "confidence": 0.35,
+                    "condition": "run_only_if_person_detected",
+                    "crop_from_previous": True,
+                    "crop_target_labels": ["person"],
+                    "crop_padding": 0.12,
+                }
+            )
     return expanded or None
 
 
@@ -270,9 +279,13 @@ def _load_models(task: dict[str, Any]) -> dict[str, Any]:
         return loaded
 
     model_type = task.get("model_type", "yolov8")
-    confidence = ai_config.get("confidence_threshold", settings.DEFAULT_CONFIDENCE_THRESHOLD)
+    confidence = ai_config.get(
+        "confidence_threshold", settings.DEFAULT_CONFIDENCE_THRESHOLD
+    )
     nms = ai_config.get("nms_threshold", settings.DEFAULT_NMS_THRESHOLD)
-    model, release = _load_single_model(model_type, task.get("model_path"), confidence, nms, device=dev)
+    model, release = _load_single_model(
+        model_type, task.get("model_path"), confidence, nms, device=dev
+    )
     return {"primary": {"model": model, "config": ai_config, "_release": release}}
 
 
@@ -319,7 +332,9 @@ async def _run_cascading_inference(
             previous = all_detections
             src = mcfg.get("crop_source_algorithm_code")
             if isinstance(src, str) and src.strip():
-                previous = [d for d in all_detections if d.get("algorithm_code") == src.strip()]
+                previous = [
+                    d for d in all_detections if d.get("algorithm_code") == src.strip()
+                ]
             new_dets = _eval_custom_logic(
                 str(mcfg.get("algorithm_code") or code),
                 frame=frame,
@@ -352,11 +367,13 @@ async def _run_cascading_inference(
                 labels = {"person"}
             src = mcfg.get("crop_source_algorithm_code")
             if isinstance(src, str) and src.strip():
-                pool = [d for d in all_detections if d.get("algorithm_code") == src.strip()]
+                pool = [
+                    d for d in all_detections if d.get("algorithm_code") == src.strip()
+                ]
             else:
                 prev = codes[idx - 1]
                 pool = [d for d in all_detections if d.get("algorithm_code") == prev]
-            
+
             bboxes = []
             for d in pool:
                 lab = str(d.get("label") or "")
@@ -364,7 +381,7 @@ async def _run_cascading_inference(
                     b = d.get("bbox")
                     if isinstance(b, (list, tuple)) and len(b) == 4:
                         bboxes.append([float(x) for x in b])
-                        
+
             padding = float(mcfg.get("crop_padding", 0.08))
             fallback = str(mcfg.get("crop_fallback", "full_frame"))
             if not bboxes:
@@ -372,33 +389,46 @@ async def _run_cascading_inference(
                     continue
                 else:
                     bboxes = [None]
-                    
+
             algo_detections = []
             for bbox in bboxes:
                 work_frame = frame
                 off_x, off_y = 0.0, 0.0
                 if bbox is not None:
-                    cropped, (off_x, off_y) = crop_frame_around_bbox(frame, bbox, padding)
-                    if cropped is not None and cropped.size > 0 and cropped.shape[0] > 3 and cropped.shape[1] > 3:
+                    cropped, (off_x, off_y) = crop_frame_around_bbox(
+                        frame, bbox, padding
+                    )
+                    if (
+                        cropped is not None
+                        and cropped.size > 0
+                        and cropped.shape[0] > 3
+                        and cropped.shape[1] > 3
+                    ):
                         work_frame = cropped
                     else:
                         continue
                 try:
-                    detections = await global_batcher.enqueue_frame(code, work_frame, model, mcfg, task or {}, frame_count)
+                    detections = await global_batcher.enqueue_frame(
+                        code, work_frame, model, mcfg, task or {}, frame_count
+                    )
                     offset_detection_bboxes(detections, off_x, off_y)
                     for d in detections:
                         d["algorithm_code"] = code
                     algo_detections.extend(
-                        filter_detections_by_labels(detections, mcfg.get("detection_labels"))
+                        filter_detections_by_labels(
+                            detections, mcfg.get("detection_labels")
+                        )
                     )
                 except Exception:
                     logger.exception("Inference error for algorithm %s", code)
-                    
+
             all_detections.extend(algo_detections)
             continue
 
         try:
-            detections = await global_batcher.enqueue_frame(code, frame, model, mcfg, task or {}, frame_count)
+            detections = await global_batcher.enqueue_frame(
+                code, frame, model, mcfg, task or {}, frame_count
+            )
             for d in detections:
                 d["algorithm_code"] = code
             all_detections.extend(
@@ -417,8 +447,10 @@ async def _run_cascading_inference(
                 continue
             try:
                 result = await match_face_async(
-                    det["embedding"], company_id,
-                    settings.DATABASE_URL, threshold=face_threshold,
+                    det["embedding"],
+                    company_id,
+                    settings.DATABASE_URL,
+                    threshold=face_threshold,
                 )
                 if result:
                     det["matched_user"] = result["full_name"]
@@ -448,7 +480,10 @@ async def run_pipeline(
     cam_proto = task.get("camera_protocol")
     logger.info(
         "Starting pipeline %s — stream: %s protocol=%s model: %s",
-        pipeline_id, rtsp_url, cam_proto, model_type,
+        pipeline_id,
+        rtsp_url,
+        cam_proto,
+        model_type,
     )
 
     def _control_status_field(control_event: str) -> str:
@@ -469,7 +504,7 @@ async def run_pipeline(
                 "event_type": status_str,
                 "status": _control_status_field(status_str),
                 "payload": {},
-                "timestamp": datetime.now(timezone.utc).isoformat(),
+                "timestamp": datetime.now(UTC).isoformat(),
             }
             await redis_client.publish(EVENT_CHANNEL, json.dumps(ev))
             # Phase 5: mirror to Kafka pipeline_status topic (no-op when disabled)
@@ -496,7 +531,9 @@ async def run_pipeline(
                 worker_id=WORKER_ID,
             )
         except Exception:
-            logger.exception("Failed to persist pipeline error status pipeline_id=%s", pipeline_id)
+            logger.exception(
+                "Failed to persist pipeline error status pipeline_id=%s", pipeline_id
+            )
         await _publish_status("PIPELINE_ERROR")
 
     running_confirmed = False
@@ -518,7 +555,9 @@ async def run_pipeline(
                 worker_id=WORKER_ID,
             )
         except Exception:
-            logger.exception("Failed to persist pipeline running status pipeline_id=%s", pipeline_id)
+            logger.exception(
+                "Failed to persist pipeline running status pipeline_id=%s", pipeline_id
+            )
         await _publish_status("PIPELINE_STARTED")
 
     # API already set DB status to ``starting``; wait for first frame before
@@ -530,7 +569,7 @@ async def run_pipeline(
     target_fps = ai_config.get("target_fps", 12)
     ai_fps = ai_config.get("ai_fps", 6)  # Run AI at lower FPS to save GPU
     stream_jpeg_q = _stream_jpeg_quality(ai_config)
-    
+
     clip_pre_seconds = ai_config.get("clip_pre_seconds", 3)
     clip_post_seconds = ai_config.get("clip_post_seconds", 3)
     clip_fps = ai_config.get("clip_fps", 10)
@@ -643,7 +682,11 @@ async def run_pipeline(
                 if was_set:
                     new_identities.add(k)
             except Exception:
-                logger.debug("event cooldown redis failed pipeline=%s", pipeline_id, exc_info=True)
+                logger.debug(
+                    "event cooldown redis failed pipeline=%s",
+                    pipeline_id,
+                    exc_info=True,
+                )
             if not redis_ok and now - last_event_times.get(k, 0) >= event_cooldown:
                 new_identities.add(k)
         if not new_identities:
@@ -693,7 +736,9 @@ async def run_pipeline(
                     if frame_p is None:
                         break
                 elif rtsp_cap is not None:
-                    ret_p, frame_p = await asyncio.to_thread(_video_capture_read, rtsp_cap)
+                    ret_p, frame_p = await asyncio.to_thread(
+                        _video_capture_read, rtsp_cap
+                    )
                     if not ret_p:
                         break
                 else:
@@ -704,7 +749,9 @@ async def run_pipeline(
                     stream_p = frame_p.copy() if overlay_mode else ann_p
                     await redis_client.publish(
                         stream_channel,
-                        await asyncio.to_thread(frame_to_bytes, stream_p, stream_jpeg_q),
+                        await asyncio.to_thread(
+                            frame_to_bytes, stream_p, stream_jpeg_q
+                        ),
                     )
                 await asyncio.sleep(1.0 / clip_fps)
 
@@ -724,8 +771,7 @@ async def run_pipeline(
                 )
 
         has_face = any(
-            d.get("algorithm_code")
-            in ("insightface", "face_recognition", "face")
+            d.get("algorithm_code") in ("insightface", "face_recognition", "face")
             or (d.get("label") or "").startswith("face")
             for d in last_dets
         )
@@ -737,11 +783,7 @@ async def run_pipeline(
         )
 
         clean_dets = [
-            {
-                k: v
-                for k, v in d.items()
-                if k not in ("embedding", "_override_bgr")
-            }
+            {k: v for k, v in d.items() if k not in ("embedding", "_override_bgr")}
             for d in last_dets
         ]
 
@@ -761,7 +803,7 @@ async def run_pipeline(
             ),
             "snapshot_url": snapshot_url,
             "clip_url": clip_url,
-            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "timestamp": datetime.now(UTC).isoformat(),
         }
         payload_json = json.dumps(event_payload)
         # Durable ingest for the API consumer (at-least-once via consumer group).
@@ -798,7 +840,9 @@ async def run_pipeline(
             dets_draw = apply_annotation_overrides(dets, ai_config)
             if overlay_mode:
                 await _publish_detection_meta(dets_draw, frame_ai.shape)
-            annotated = await asyncio.to_thread(draw_bounding_boxes, frame_ai, dets_draw)
+            annotated = await asyncio.to_thread(
+                draw_bounding_boxes, frame_ai, dets_draw
+            )
             await _emit_detection_event_if_needed(
                 dets,
                 annotated,
@@ -838,7 +882,9 @@ async def run_pipeline(
             )
             await redis_client.publish(meta_channel, json.dumps(payload))
         except Exception:
-            logger.debug("stream_meta publish failed pipeline=%s", pipeline_id, exc_info=True)
+            logger.debug(
+                "stream_meta publish failed pipeline=%s", pipeline_id, exc_info=True
+            )
 
     # MediaMTX RTSP publisher — เปิดเมื่อ ENABLE_MEDIAMTX_PUBLISH=1 (Phase 3 plan)
     # publisher จะถูก lazy-init ครั้งแรกที่ได้ขนาดเฟรมจริง (browser/RTSP ขนาดต่างกัน)
@@ -871,13 +917,18 @@ async def run_pipeline(
         try:
             h, w = sample.shape[:2]
             pub = MediaMTXPublisher(
-                pipeline_id=pipeline_id, width=w, height=h, fps=float(target_fps),
+                pipeline_id=pipeline_id,
+                width=w,
+                height=h,
+                fps=float(target_fps),
             )
             if pub.start():
                 mediamtx_publisher = pub
                 logger.info("MediaMTX publisher (re)started pipeline=%s", pipeline_id)
         except Exception:
-            logger.exception("Failed to start MediaMTX publisher (pipeline=%s)", pipeline_id)
+            logger.exception(
+                "Failed to start MediaMTX publisher (pipeline=%s)", pipeline_id
+            )
             mediamtx_publisher = None
 
     async def _heartbeat_periodic() -> None:
@@ -894,7 +945,9 @@ async def run_pipeline(
                 try:
                     await redis_client.set(hb_key, "1", ex=90)
                 except Exception:
-                    logger.exception("Pipeline heartbeat Redis set failed for %s", pipeline_id)
+                    logger.exception(
+                        "Pipeline heartbeat Redis set failed for %s", pipeline_id
+                    )
                 try:
                     now_t = time.monotonic()
                     dt = now_t - last_t
@@ -914,7 +967,9 @@ async def run_pipeline(
                         ).inc(ai_delta)
                     last_frames, last_ai, last_t = frame_count, ai_pass_count, now_t
                 except Exception:
-                    logger.exception("Pipeline metrics flush failed for %s", pipeline_id)
+                    logger.exception(
+                        "Pipeline metrics flush failed for %s", pipeline_id
+                    )
                 await asyncio.sleep(25)
         except asyncio.CancelledError:
             raise
@@ -963,18 +1018,24 @@ async def run_pipeline(
         payload = {
             "pipeline_id": str(pipeline_id),
             "feed_status": status,
-            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "timestamp": datetime.now(UTC).isoformat(),
         }
         try:
             await redis_client.publish(meta_channel, json.dumps(payload))
         except Exception:
-            logger.debug("feed_status meta publish failed pipeline=%s", pipeline_id, exc_info=True)
+            logger.debug(
+                "feed_status meta publish failed pipeline=%s",
+                pipeline_id,
+                exc_info=True,
+            )
         try:
             # Keep in sync with RedisService.PIPELINE_STATUS_CHANNEL / /ws/pipeline-status.
             status_channel = "ai_vision:pipeline_status_updates"
             ev = {
                 "pipeline_id": str(pipeline_id),
-                "company_id": str(task.get("company_id")) if task.get("company_id") else None,
+                "company_id": str(task.get("company_id"))
+                if task.get("company_id")
+                else None,
                 "event_type": "PIPELINE_FEED_STATUS",
                 "status": "running" if status == "live" else status,
                 "payload": {"feed_status": status},
@@ -982,7 +1043,11 @@ async def run_pipeline(
             }
             await redis_client.publish(status_channel, json.dumps(ev))
         except Exception:
-            logger.debug("feed_status status publish failed pipeline=%s", pipeline_id, exc_info=True)
+            logger.debug(
+                "feed_status status publish failed pipeline=%s",
+                pipeline_id,
+                exc_info=True,
+            )
 
     try:
         hb_task = asyncio.create_task(_heartbeat_periodic())
@@ -1052,7 +1117,8 @@ async def run_pipeline(
                     )
 
                     dets_draw = apply_annotation_overrides(
-                        detection_state["last"], ai_config,
+                        detection_state["last"],
+                        ai_config,
                     )
                     do_clip_push = clip_fps_limiter.should_process()
                     stream_on = await _stream_has_viewers()
@@ -1157,13 +1223,17 @@ async def run_pipeline(
 
                 if cap is None:
                     reconnect_attempts += 1
-                    worker_metrics.pipeline_reconnects.labels(pipeline_id=pipeline_id).inc()
+                    worker_metrics.pipeline_reconnects.labels(
+                        pipeline_id=pipeline_id
+                    ).inc()
                     if reconnect_attempts >= max_reconnect_attempts:
                         logger.error(
                             "Max reconnect attempts reached for pipeline %s, stopping",
                             pipeline_id,
                         )
-                        await _fatal_pipeline_error("Max reconnect attempts reached for stream")
+                        await _fatal_pipeline_error(
+                            "Max reconnect attempts reached for stream"
+                        )
                         return
 
                     delay = min(2**reconnect_attempts, 30)
@@ -1210,7 +1280,8 @@ async def run_pipeline(
                     )
 
                     dets_draw = apply_annotation_overrides(
-                        detection_state["last"], ai_config,
+                        detection_state["last"],
+                        ai_config,
                     )
                     do_clip_push = clip_fps_limiter.should_process()
                     stream_on = await _stream_has_viewers()
@@ -1296,7 +1367,9 @@ async def run_pipeline(
             try:
                 mediamtx_publisher.stop()
             except Exception:
-                logger.exception("MediaMTX publisher cleanup failed (pipeline=%s)", pipeline_id)
+                logger.exception(
+                    "MediaMTX publisher cleanup failed (pipeline=%s)", pipeline_id
+                )
         if loaded_models is not None:
             for entry in loaded_models.values():
                 rel = entry.get("_release")

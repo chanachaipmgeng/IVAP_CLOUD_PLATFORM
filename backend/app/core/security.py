@@ -1,5 +1,5 @@
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
 import bcrypt
@@ -11,17 +11,19 @@ from app.core.jwt_keys import get_keyring
 
 
 def hash_password(password: str) -> str:
-    pwd_bytes = password.encode('utf-8')
+    pwd_bytes = password.encode("utf-8")
     salt = bcrypt.gensalt()
     hashed_password = bcrypt.hashpw(password=pwd_bytes, salt=salt)
-    return hashed_password.decode('utf-8')
+    return hashed_password.decode("utf-8")
 
 
 def verify_password(plain_password: str, hashed_password: str) -> bool:
     try:
-        password_byte_enc = plain_password.encode('utf-8')
-        hashed_password_byte_enc = hashed_password.encode('utf-8')
-        return bcrypt.checkpw(password=password_byte_enc, hashed_password=hashed_password_byte_enc)
+        password_byte_enc = plain_password.encode("utf-8")
+        hashed_password_byte_enc = hashed_password.encode("utf-8")
+        return bcrypt.checkpw(
+            password=password_byte_enc, hashed_password=hashed_password_byte_enc
+        )
     except ValueError:
         return False
 
@@ -36,10 +38,9 @@ def create_access_token(
     mfa_pending: bool = False,
 ) -> str:
     settings = get_settings()
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     expire = now + (
-        expires_delta
-        or timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
+        expires_delta or timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
     )
     payload = {
         "sub": str(user_id),
@@ -64,7 +65,7 @@ def create_access_token(
 
 def create_refresh_token(user_id: UUID, company_id: UUID | None) -> str:
     settings = get_settings()
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     expire = now + timedelta(days=settings.REFRESH_TOKEN_EXPIRE_DAYS)
     payload = {
         "sub": str(user_id),

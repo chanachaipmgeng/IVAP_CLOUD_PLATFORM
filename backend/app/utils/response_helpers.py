@@ -3,8 +3,8 @@ Response helpers – standardised JSON envelopes for success, error and
 paginated responses.
 """
 
-from datetime import datetime, timezone
-from typing import Any, Optional
+from datetime import UTC, datetime
+from typing import Any
 
 from fastapi.responses import JSONResponse
 
@@ -20,7 +20,7 @@ def success_response(
             "success": True,
             "data": data,
             "message": message,
-            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "timestamp": datetime.now(UTC).isoformat(),
         },
     )
 
@@ -28,9 +28,9 @@ def success_response(
 def error_response(
     message: str,
     status_code: int = 400,
-    code: Optional[str] = None,
-    details: Optional[dict] = None,
-    request_id: Optional[str] = None,
+    code: str | None = None,
+    details: dict | None = None,
+    request_id: str | None = None,
 ) -> JSONResponse:
     payload: dict[str, Any] = {
         "success": False,
@@ -38,7 +38,7 @@ def error_response(
             "code": code or f"HTTP_{status_code}",
             "message": message,
         },
-        "timestamp": datetime.now(timezone.utc).isoformat(),
+        "timestamp": datetime.now(UTC).isoformat(),
     }
     if details:
         payload["error"]["details"] = details

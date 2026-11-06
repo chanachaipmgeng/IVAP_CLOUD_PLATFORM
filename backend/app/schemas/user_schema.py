@@ -9,6 +9,7 @@ _MISSING_FACE_CACHE = object()
 
 # ── Token ──
 
+
 class Token(BaseModel):
     access_token: str
     token_type: str = "bearer"
@@ -39,6 +40,7 @@ class TokenPayload(BaseModel):
 
 
 # ── User ──
+
 
 class UserLogin(BaseModel):
     email: EmailStr
@@ -80,11 +82,13 @@ class UserCreate(BaseModel):
 
     _password_policy = field_validator("password")(validate_new_password)
 
+
 class ChangePasswordRequest(BaseModel):
     old_password: str
     new_password: str = Field(min_length=8, max_length=128)
 
     _password_policy = field_validator("new_password")(validate_new_password)
+
 
 class UserUpdate(BaseModel):
     full_name: str | None = Field(default=None, min_length=1, max_length=255)

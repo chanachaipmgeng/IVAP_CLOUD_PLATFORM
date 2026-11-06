@@ -5,8 +5,9 @@ Revises: 038_audit_logs_immutable
 """
 
 import sqlalchemy as sa
-from alembic import op
 from sqlalchemy.dialects import postgresql
+
+from alembic import op
 
 revision = "039_user_ui_preferences"
 down_revision = "038_audit_logs_immutable"

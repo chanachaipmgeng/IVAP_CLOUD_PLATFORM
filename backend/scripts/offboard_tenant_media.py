@@ -43,7 +43,9 @@ def _fmt_bytes(n: int) -> str:
     return f"{n} B"
 
 
-async def _resolve_company(session: AsyncSession, *, company_id: str | None, slug: str | None) -> Company:
+async def _resolve_company(
+    session: AsyncSession, *, company_id: str | None, slug: str | None
+) -> Company:
     if company_id:
         try:
             cid = UUID(company_id)
@@ -66,7 +68,9 @@ async def _resolve_company(session: AsyncSession, *, company_id: str | None, slu
 async def _run(args: argparse.Namespace) -> None:
     settings = get_settings()
     engine = create_async_engine(settings.DATABASE_URL, echo=False)
-    session_factory = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
+    session_factory = async_sessionmaker(
+        engine, class_=AsyncSession, expire_on_commit=False
+    )
 
     try:
         async with session_factory() as session:
@@ -93,7 +97,9 @@ async def _run(args: argparse.Namespace) -> None:
             mode = "DELETED" if do_delete else "DRY-RUN (nothing deleted)"
             print(f"\nTenant: {company.name} ({company.slug})  id={company.id}")
             print(f"Mode:   {mode}")
-            print(f"Files:  {report['total_files']}   Size: {_fmt_bytes(report['total_bytes'])}")
+            print(
+                f"Files:  {report['total_files']}   Size: {_fmt_bytes(report['total_bytes'])}"
+            )
             if report["counts"]:
                 print("By category:")
                 for cat, n in sorted(report["counts"].items()):

@@ -49,7 +49,7 @@ def draw_bounding_boxes(
 
     try:
         font = ImageFont.truetype("arial.ttf", 14)
-    except (OSError, IOError):
+    except OSError:
         font = ImageFont.load_default()
 
     for det in detections:

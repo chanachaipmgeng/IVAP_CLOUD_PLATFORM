@@ -2,13 +2,13 @@
 
 from __future__ import annotations
 
-import os
-from datetime import datetime, timezone
 import base64
 import hashlib
 import hmac
+import os
 import secrets
 import time
+from datetime import UTC, datetime
 from uuid import UUID, uuid4
 
 from sqlalchemy import select
@@ -17,18 +17,17 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.exceptions import NotFoundException
 from app.models.event import Event
 from app.models.integration import IntegrationDelivery, IntegrationEndpoint
-from app.utils.credential_crypto import decrypt_credentials, encrypt_credentials
 from app.services import integration_mapper
+from app.services.integration_media import (
+    normalize_media_delivery_mode,
+    validate_media_delivery_for_transport,
+)
 from app.services.integration_transports import (
     normalize_transport_config,
     normalize_transport_type,
     validate_endpoint_target,
 )
-from app.services.integration_media import (
-    normalize_media_delivery_mode,
-    validate_media_delivery_for_transport,
-)
-
+from app.utils.credential_crypto import decrypt_credentials, encrypt_credentials
 
 ALLOWED_AUTH_TYPES = {"none", "bearer", "basic", "hmac"}
 
@@ -270,7 +269,9 @@ async def update_endpoint(
     if transport_config is not None:
         endpoint.transport_config = normalize_transport_config(transport_config)
     if media_delivery_mode is not None:
-        endpoint.media_delivery_mode = normalize_media_delivery_mode(media_delivery_mode)
+        endpoint.media_delivery_mode = normalize_media_delivery_mode(
+            media_delivery_mode
+        )
     if enabled is not None:
         endpoint.enabled = enabled
     if auth_type is not None:
@@ -305,12 +306,22 @@ async def update_endpoint(
         endpoint.rate_limit_rps = _normalize_rate_limit_rps(rate_limit_rps)
     if contract_version is not None:
         endpoint.contract_version = (contract_version or "1").strip()[:20] or "1"
-    if batch_enabled is not None or batch_max_events is not None or batch_flush_seconds is not None:
+    if (
+        batch_enabled is not None
+        or batch_max_events is not None
+        or batch_flush_seconds is not None
+    ):
         batch_on, batch_max, batch_flush = _normalize_batch_settings(
-            batch_enabled=endpoint.batch_enabled if batch_enabled is None else batch_enabled,
-            batch_max_events=endpoint.batch_max_events if batch_max_events is None else batch_max_events,
+            batch_enabled=endpoint.batch_enabled
+            if batch_enabled is None
+            else batch_enabled,
+            batch_max_events=endpoint.batch_max_events
+            if batch_max_events is None
+            else batch_max_events,
             batch_flush_seconds=(
-                endpoint.batch_flush_seconds if batch_flush_seconds is None else batch_flush_seconds
+                endpoint.batch_flush_seconds
+                if batch_flush_seconds is None
+                else batch_flush_seconds
             ),
         )
         endpoint.batch_enabled = batch_on
@@ -337,7 +348,9 @@ def endpoint_matches_event(
     severity: str | None,
     pipeline_id: UUID | None = None,
 ) -> bool:
-    filter_cfg = endpoint.event_filter if isinstance(endpoint.event_filter, dict) else {}
+    filter_cfg = (
+        endpoint.event_filter if isinstance(endpoint.event_filter, dict) else {}
+    )
     pipelines_raw = filter_cfg.get("pipeline_ids")
     if isinstance(pipelines_raw, list) and pipelines_raw:
         allowed_pipeline_ids = {
@@ -354,7 +367,10 @@ def endpoint_matches_event(
     sev_raw = filter_cfg.get("severities")
     if isinstance(sev_raw, list) and sev_raw:
         allowed_sev = {str(v).strip().casefold() for v in sev_raw if str(v).strip()}
-        if allowed_sev and str(severity or "info").strip().casefold() not in allowed_sev:
+        if (
+            allowed_sev
+            and str(severity or "info").strip().casefold() not in allowed_sev
+        ):
             return False
     return True
 
@@ -591,7 +607,8 @@ async def send_outbound_delivery(
         headers=headers,
         timeout_seconds=max(1, int(timeout_seconds or endpoint.timeout_seconds or 10)),
         media_attachments=media_attachments,
-        media_delivery_mode=media_delivery_mode or getattr(endpoint, "media_delivery_mode", "url"),
+        media_delivery_mode=media_delivery_mode
+        or getattr(endpoint, "media_delivery_mode", "url"),
     )
     t0 = time.perf_counter()
     result = await dispatch_transport(ctx)
@@ -617,7 +634,7 @@ def build_auth_headers(endpoint: IntegrationEndpoint, body: bytes) -> dict[str, 
         user = str(cfg.get("username") or "").strip()
         password = str(cfg.get("password") or "")
         if user:
-            encoded = base64.b64encode(f"{user}:{password}".encode("utf-8")).decode("ascii")
+            encoded = base64.b64encode(f"{user}:{password}".encode()).decode("ascii")
             headers["Authorization"] = f"Basic {encoded}"
     elif auth_type == "hmac":
         secret = str(cfg.get("secret") or "").strip()
@@ -627,7 +644,7 @@ def build_auth_headers(endpoint: IntegrationEndpoint, body: bytes) -> dict[str, 
             digest = hashlib.sha256(body).hexdigest()
             signature = hmac.new(
                 secret.encode("utf-8"),
-                f"{ts}\n{nonce}\n{digest}".encode("utf-8"),
+                f"{ts}\n{nonce}\n{digest}".encode(),
                 hashlib.sha256,
             ).hexdigest()
             headers["X-IVAP-Timestamp"] = ts
@@ -661,7 +678,7 @@ def mark_delivery_success(
     delivery.payload_preview = payload_preview
     delivery.error_detail = None
     delivery.response_body_snippet = None
-    delivery.sent_at = datetime.now(timezone.utc)
+    delivery.sent_at = datetime.now(UTC)
 
 
 def mark_delivery_failure(

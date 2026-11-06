@@ -6,14 +6,17 @@ import os
 import uuid as uuid_mod
 from uuid import UUID
 
-from sqlalchemy.ext.asyncio import AsyncSession
-
 from fastapi import HTTPException
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import BadRequestException, ForbiddenException
 from app.models.tenant import Company
 from app.schemas.vision_schema import CompanyProfileResponse, CompanyProfileUpdate
-from app.services.media_storage import delete_stored_media, get_media_storage, resolve_media_url
+from app.services.media_storage import (
+    delete_stored_media,
+    get_media_storage,
+    resolve_media_url,
+)
 from app.services.superadmin_service import get_company
 
 _LOGO_MAX_BYTES = 2 * 1024 * 1024
@@ -74,7 +77,9 @@ async def upload_company_logo(
 
     fname = f"{company_id}_{uuid_mod.uuid4().hex[:10]}{ext or '.png'}"
     try:
-        company.logo_url = get_media_storage().save("company_logos", fname, file_content)
+        company.logo_url = get_media_storage().save(
+            "company_logos", fname, file_content
+        )
     except PermissionError as e:
         raise HTTPException(
             status_code=503,

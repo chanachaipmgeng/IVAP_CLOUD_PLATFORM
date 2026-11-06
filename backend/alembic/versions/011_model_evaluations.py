@@ -21,9 +21,11 @@ Revision ID: 011_model_evaluations
 Revises: 010_events_heatmap_mv
 Create Date: 2026-05-19
 """
-from alembic import op
+
 import sqlalchemy as sa
-from sqlalchemy.dialects.postgresql import UUID, JSONB
+from sqlalchemy.dialects.postgresql import JSONB, UUID
+
+from alembic import op
 
 revision = "011_model_evaluations"
 down_revision = "010_events_heatmap_mv"
@@ -40,13 +42,41 @@ def upgrade() -> None:
             primary_key=True,
             server_default=sa.text("uuid_generate_v4()"),
         ),
-        sa.Column("company_id", UUID(as_uuid=True), sa.ForeignKey("companies.id", ondelete="CASCADE"), nullable=False, index=True),
-        sa.Column("ai_model_id", UUID(as_uuid=True), sa.ForeignKey("ai_models.id", ondelete="CASCADE"), nullable=False, index=True),
-        sa.Column("training_job_id", UUID(as_uuid=True), sa.ForeignKey("training_jobs.id", ondelete="SET NULL"), nullable=True, index=True),
-        sa.Column("dataset_id", UUID(as_uuid=True), sa.ForeignKey("datasets.id", ondelete="SET NULL"), nullable=True, index=True),
-        sa.Column("dataset_version_id", UUID(as_uuid=True), nullable=True, index=True),  # FK added later in 014
+        sa.Column(
+            "company_id",
+            UUID(as_uuid=True),
+            sa.ForeignKey("companies.id", ondelete="CASCADE"),
+            nullable=False,
+            index=True,
+        ),
+        sa.Column(
+            "ai_model_id",
+            UUID(as_uuid=True),
+            sa.ForeignKey("ai_models.id", ondelete="CASCADE"),
+            nullable=False,
+            index=True,
+        ),
+        sa.Column(
+            "training_job_id",
+            UUID(as_uuid=True),
+            sa.ForeignKey("training_jobs.id", ondelete="SET NULL"),
+            nullable=True,
+            index=True,
+        ),
+        sa.Column(
+            "dataset_id",
+            UUID(as_uuid=True),
+            sa.ForeignKey("datasets.id", ondelete="SET NULL"),
+            nullable=True,
+            index=True,
+        ),
+        sa.Column(
+            "dataset_version_id", UUID(as_uuid=True), nullable=True, index=True
+        ),  # FK added later in 014
         sa.Column("split", sa.String(20), nullable=False, server_default="val"),
-        sa.Column("status", sa.String(20), nullable=False, server_default="queued", index=True),
+        sa.Column(
+            "status", sa.String(20), nullable=False, server_default="queued", index=True
+        ),
         sa.Column("metrics", JSONB, nullable=True),
         sa.Column("per_class", JSONB, nullable=True),
         sa.Column("confusion_matrix", JSONB, nullable=True),
@@ -54,11 +84,28 @@ def upgrade() -> None:
         sa.Column("artifact_dir", sa.Text, nullable=True),
         sa.Column("notes", sa.Text, nullable=True),
         sa.Column("error_message", sa.Text, nullable=True),
-        sa.Column("evaluator_user_id", UUID(as_uuid=True), sa.ForeignKey("users.id", ondelete="SET NULL"), nullable=True),
+        sa.Column(
+            "evaluator_user_id",
+            UUID(as_uuid=True),
+            sa.ForeignKey("users.id", ondelete="SET NULL"),
+            nullable=True,
+        ),
         sa.Column("started_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column("completed_at", sa.DateTime(timezone=True), nullable=True),
-        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now(), index=True),
-        sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now(), onupdate=sa.func.now()),
+        sa.Column(
+            "created_at",
+            sa.DateTime(timezone=True),
+            nullable=False,
+            server_default=sa.func.now(),
+            index=True,
+        ),
+        sa.Column(
+            "updated_at",
+            sa.DateTime(timezone=True),
+            nullable=False,
+            server_default=sa.func.now(),
+            onupdate=sa.func.now(),
+        ),
     )
 
     # ค้นหา latest eval ต่อ model ได้รวดเร็ว
@@ -71,5 +118,7 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    op.drop_index("ix_model_evaluations_model_completed", table_name="model_evaluations")
+    op.drop_index(
+        "ix_model_evaluations_model_completed", table_name="model_evaluations"
+    )
     op.drop_table("model_evaluations")

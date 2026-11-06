@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -24,7 +24,7 @@ async def persist_ping_result(
     camera: Camera,
     ping_result: dict[str, Any],
 ) -> Camera:
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     camera.last_ping_at = now
     camera.connectivity_status = _connectivity_from_ping(ping_result)
     lat = ping_result.get("latency_ms")

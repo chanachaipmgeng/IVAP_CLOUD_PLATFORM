@@ -5,8 +5,9 @@ Revises: 036_integration_media_delivery
 Create Date: 2026-06-02
 """
 
-from alembic import op
 import sqlalchemy as sa
+
+from alembic import op
 
 revision = "037_company_profile"
 down_revision = "036_integration_media_delivery"

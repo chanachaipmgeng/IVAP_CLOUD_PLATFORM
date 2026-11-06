@@ -11,7 +11,7 @@ from __future__ import annotations
 import hashlib
 import logging
 import os
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID
 
@@ -30,7 +30,12 @@ def _normalize_entry(raw: Any) -> dict[str, Any] | None:
     if isinstance(raw, dict) and raw.get("path"):
         return raw
     if isinstance(raw, str) and raw.strip():
-        return {"path": raw.strip(), "changed_at": None, "changed_by": None, "label": None}
+        return {
+            "path": raw.strip(),
+            "changed_at": None,
+            "changed_by": None,
+            "label": None,
+        }
     return None
 
 
@@ -42,7 +47,7 @@ def _enrich_entry(
 ) -> dict[str, Any]:
     return {
         "path": file_path.strip(),
-        "changed_at": datetime.now(timezone.utc).isoformat(),
+        "changed_at": datetime.now(UTC).isoformat(),
         "changed_by": changed_by,
         "label": label,
     }
@@ -73,7 +78,11 @@ def append_previous_file_path_on_change(
         prev_list = []
     prev_list = [e for raw in prev_list if (e := _normalize_entry(raw)) is not None]
     prev_list.append(
-        _enrich_entry(old, changed_by=str(changed_by_user_id) if changed_by_user_id else None, label=label),
+        _enrich_entry(
+            old,
+            changed_by=str(changed_by_user_id) if changed_by_user_id else None,
+            label=label,
+        ),
     )
     cfg["previous_file_paths"] = prev_list[-_MAX_PREVIOUS:]
     model.config = cfg
@@ -113,7 +122,11 @@ def rollback_to_version(
     old = (model.file_path or "").strip()
     if old and old != target:
         prev_list.append(
-            _enrich_entry(old, changed_by=str(changed_by_user_id) if changed_by_user_id else None, label="pre-rollback"),
+            _enrich_entry(
+                old,
+                changed_by=str(changed_by_user_id) if changed_by_user_id else None,
+                label="pre-rollback",
+            ),
         )
 
     # ลบ target ออกจาก history (ป้องกัน duplicate)

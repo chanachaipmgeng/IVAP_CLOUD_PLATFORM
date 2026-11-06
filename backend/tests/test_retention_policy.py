@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import os
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
 import pytest
@@ -13,8 +13,8 @@ from app.models.event import Event
 from app.models.governance import DataExportJob
 from app.models.tenant import Company
 from app.services.retention_policy import (
-    purge_orphan_exports,
     purge_orphan_dir,
+    purge_orphan_exports,
     purge_playground_tree,
 )
 
@@ -25,7 +25,7 @@ async def test_purge_orphan_dir_deletes_old_unreferenced(tmp_path):
     snap_dir.mkdir()
     old = snap_dir / "orphan_old.jpg"
     old.write_bytes(b"x")
-    old_mtime = (datetime.now(timezone.utc) - timedelta(days=40)).timestamp()
+    old_mtime = (datetime.now(UTC) - timedelta(days=40)).timestamp()
     os.utime(old, (old_mtime, old_mtime))
 
     keep = snap_dir / "still_used.jpg"
@@ -34,7 +34,7 @@ async def test_purge_orphan_dir_deletes_old_unreferenced(tmp_path):
     recent = snap_dir / "recent_orphan.jpg"
     recent.write_bytes(b"z")
 
-    cutoff = datetime.now(timezone.utc) - timedelta(days=30)
+    cutoff = datetime.now(UTC) - timedelta(days=30)
     deleted = purge_orphan_dir(str(snap_dir), {"still_used.jpg"}, cutoff)
     assert deleted == 1
     assert not old.exists()
@@ -66,7 +66,7 @@ async def test_expire_event_media_strips_snapshot_url(
         event_type="yolov8_detection",
         status="pending",
         snapshot_url=f"/snapshots/{fname}",
-        created_at=datetime.now(timezone.utc) - timedelta(days=45),
+        created_at=datetime.now(UTC) - timedelta(days=45),
     )
     db_session.add(evt)
     await db_session.commit()
@@ -76,7 +76,7 @@ async def test_expire_event_media_strips_snapshot_url(
     stripped_snaps, stripped_clips = await _expire_event_media(
         db_session,
         test_company.id,
-        datetime.now(timezone.utc),
+        datetime.now(UTC),
         global_default=30,
     )
     await db_session.commit()
@@ -96,13 +96,13 @@ async def test_purge_playground_tree_deletes_old_files(tmp_path):
     pending.mkdir(parents=True)
     old_pending = pending / "job_old.bin"
     old_pending.write_bytes(b"pending")
-    old_mtime = (datetime.now(timezone.utc) - timedelta(days=10)).timestamp()
+    old_mtime = (datetime.now(UTC) - timedelta(days=10)).timestamp()
     os.utime(old_pending, (old_mtime, old_mtime))
 
     recent = playground / "pg_recent.jpg"
     recent.write_bytes(b"jpg")
 
-    cutoff = datetime.now(timezone.utc) - timedelta(days=7)
+    cutoff = datetime.now(UTC) - timedelta(days=7)
     deleted = purge_playground_tree(str(playground), cutoff)
     assert deleted == 1
     assert not old_pending.exists()
@@ -116,14 +116,14 @@ async def test_purge_orphan_exports_respects_referenced(tmp_path):
     company_dir.mkdir(parents=True)
     orphan = company_dir / "old.zip"
     orphan.write_bytes(b"zip")
-    old_mtime = (datetime.now(timezone.utc) - timedelta(days=40)).timestamp()
+    old_mtime = (datetime.now(UTC) - timedelta(days=40)).timestamp()
     os.utime(orphan, (old_mtime, old_mtime))
 
     keep = company_dir / "keep.json"
     keep.write_bytes(b"{}")
     os.utime(keep, (old_mtime, old_mtime))
 
-    cutoff = datetime.now(timezone.utc) - timedelta(days=30)
+    cutoff = datetime.now(UTC) - timedelta(days=30)
     deleted = purge_orphan_exports(
         str(exports),
         {"company-a/keep.json"},
@@ -157,7 +157,7 @@ async def test_expire_export_jobs_clears_file_path(
         export_type="events",
         status="completed",
         file_path=f"/exports/{test_company.id}/{filename}",
-        created_at=datetime.now(timezone.utc) - timedelta(days=45),
+        created_at=datetime.now(UTC) - timedelta(days=45),
     )
     db_session.add(job)
     await db_session.commit()
@@ -167,7 +167,7 @@ async def test_expire_export_jobs_clears_file_path(
     cleared = await _expire_export_jobs(
         db_session,
         test_company.id,
-        datetime.now(timezone.utc),
+        datetime.now(UTC),
         global_default=30,
     )
     await db_session.commit()
@@ -185,14 +185,14 @@ async def test_purge_orphan_camera_streams_respects_referenced(tmp_path):
     company_dir.mkdir(parents=True)
     orphan = company_dir / "cam-old.mp4"
     orphan.write_bytes(b"vod")
-    old_mtime = (datetime.now(timezone.utc) - timedelta(days=100)).timestamp()
+    old_mtime = (datetime.now(UTC) - timedelta(days=100)).timestamp()
     os.utime(orphan, (old_mtime, old_mtime))
 
     keep = company_dir / "cam-live.mp4"
     keep.write_bytes(b"live")
     os.utime(keep, (old_mtime, old_mtime))
 
-    cutoff = datetime.now(timezone.utc) - timedelta(days=30)
+    cutoff = datetime.now(UTC) - timedelta(days=30)
     from app.services.retention_policy import purge_orphan_camera_streams
 
     deleted = purge_orphan_camera_streams(
@@ -216,13 +216,13 @@ async def test_floor_plan_filename_and_orphan_purge(tmp_path):
     plans.mkdir()
     old = plans / "orphan.png"
     old.write_bytes(b"png")
-    old_mtime = (datetime.now(timezone.utc) - timedelta(days=400)).timestamp()
+    old_mtime = (datetime.now(UTC) - timedelta(days=400)).timestamp()
     os.utime(old, (old_mtime, old_mtime))
     keep = plans / "active.png"
     keep.write_bytes(b"keep")
     os.utime(keep, (old_mtime, old_mtime))
 
-    cutoff = datetime.now(timezone.utc) - timedelta(days=30)
+    cutoff = datetime.now(UTC) - timedelta(days=30)
     deleted = purge_orphan_dir(str(plans), {"active.png"}, cutoff)
     assert deleted == 1
     assert not old.exists()
@@ -241,13 +241,13 @@ async def test_camera_preview_filename_and_orphan_purge(tmp_path):
     previews.mkdir()
     old = previews / "orphan.jpg"
     old.write_bytes(b"jpg")
-    old_mtime = (datetime.now(timezone.utc) - timedelta(days=400)).timestamp()
+    old_mtime = (datetime.now(UTC) - timedelta(days=400)).timestamp()
     os.utime(old, (old_mtime, old_mtime))
     keep = previews / "active.jpg"
     keep.write_bytes(b"keep")
     os.utime(keep, (old_mtime, old_mtime))
 
-    cutoff = datetime.now(timezone.utc) - timedelta(days=30)
+    cutoff = datetime.now(UTC) - timedelta(days=30)
     deleted = purge_orphan_dir(str(previews), {"active.jpg"}, cutoff)
     assert deleted == 1
     assert not old.exists()
@@ -258,24 +258,43 @@ async def test_camera_preview_filename_and_orphan_purge(tmp_path):
 # (Consolidated 2026-07-20 from the retired test_retention_cleanup.py — this is
 # the single retention enforcer now, started by the API leader supervisor.)
 
-from app.models.audit_log import AuditLog  # noqa: E402
-from app.models.setting import CompanySetting  # noqa: E402
-from app.models.vision import AIModel, Camera, Pipeline  # noqa: E402
-from sqlalchemy import select  # noqa: E402
-from app.services.retention_policy import run_retention_cleanup  # noqa: E402
+from sqlalchemy import select
+
+from app.models.audit_log import AuditLog
+from app.models.setting import CompanySetting
+from app.models.vision import AIModel, Camera, Pipeline
+from app.services.retention_policy import run_retention_cleanup
 
 
 async def _seed_company(db, name: str, retention_policy: dict | None = None):
-    company = Company(id=uuid4(), name=name, slug=f"{name.lower().replace(' ', '-')}-{uuid4().hex[:6]}")
+    company = Company(
+        id=uuid4(),
+        name=name,
+        slug=f"{name.lower().replace(' ', '-')}-{uuid4().hex[:6]}",
+    )
     db.add(company)
     await db.flush()
     if retention_policy is not None:
-        db.add(CompanySetting(id=uuid4(), company_id=company.id, retention_policy=retention_policy))
-    camera = Camera(id=uuid4(), company_id=company.id, name=f"{name} cam", stream_url="rtsp://x", protocol="rtsp")
-    model = AIModel(id=uuid4(), company_id=company.id, name=f"{name} model", model_type="yolo")
+        db.add(
+            CompanySetting(
+                id=uuid4(), company_id=company.id, retention_policy=retention_policy
+            )
+        )
+    camera = Camera(
+        id=uuid4(),
+        company_id=company.id,
+        name=f"{name} cam",
+        stream_url="rtsp://x",
+        protocol="rtsp",
+    )
+    model = AIModel(
+        id=uuid4(), company_id=company.id, name=f"{name} model", model_type="yolo"
+    )
     db.add_all([camera, model])
     await db.flush()
-    pipeline = Pipeline(id=uuid4(), company_id=company.id, camera_id=camera.id, model_id=model.id)
+    pipeline = Pipeline(
+        id=uuid4(), company_id=company.id, camera_id=camera.id, model_id=model.id
+    )
     db.add(pipeline)
     await db.flush()
     return company, pipeline, camera
@@ -288,7 +307,7 @@ def _event(company, pipeline, camera, *, age_days: int) -> Event:
         pipeline_id=pipeline.id,
         camera_id=camera.id,
         event_type="ppe_violation",
-        created_at=datetime.now(timezone.utc) - timedelta(days=age_days),
+        created_at=datetime.now(UTC) - timedelta(days=age_days),
     )
 
 
@@ -307,10 +326,14 @@ async def test_run_cleanup_deletes_old_events_and_audits(db_session: AsyncSessio
     assert remaining == [fresh_evt.id]
 
     audits = (
-        await db_session.execute(
-            select(AuditLog).where(AuditLog.action == "retention.cleanup")
+        (
+            await db_session.execute(
+                select(AuditLog).where(AuditLog.action == "retention.cleanup")
+            )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     assert len(audits) == 1
     assert audits[0].company_id == company.id
     assert audits[0].detail["events_deleted"] == 1
@@ -318,8 +341,12 @@ async def test_run_cleanup_deletes_old_events_and_audits(db_session: AsyncSessio
 
 @pytest.mark.asyncio
 async def test_run_cleanup_per_tenant_override_isolation(db_session: AsyncSession):
-    a, pipe_a, cam_a = await _seed_company(db_session, "Short Retn", retention_policy={"events_days": 30})
-    b, pipe_b, cam_b = await _seed_company(db_session, "Long Retn", retention_policy={"events_days": 3650})
+    a, pipe_a, cam_a = await _seed_company(
+        db_session, "Short Retn", retention_policy={"events_days": 30}
+    )
+    b, pipe_b, cam_b = await _seed_company(
+        db_session, "Long Retn", retention_policy={"events_days": 3650}
+    )
 
     ev_a = _event(a, pipe_a, cam_a, age_days=60)
     ev_b = _event(b, pipe_b, cam_b, age_days=60)
@@ -341,8 +368,12 @@ async def test_run_cleanup_no_audit_when_nothing_deleted(db_session: AsyncSessio
     await run_retention_cleanup(db_session, 90)
 
     audits = (
-        await db_session.execute(
-            select(AuditLog).where(AuditLog.action == "retention.cleanup")
+        (
+            await db_session.execute(
+                select(AuditLog).where(AuditLog.action == "retention.cleanup")
+            )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     assert audits == []

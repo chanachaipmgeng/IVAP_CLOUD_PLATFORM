@@ -16,10 +16,14 @@ from tests.conftest import get_auth_headers
 
 async def _actions_for(db: AsyncSession, resource_type: str) -> dict[str, AuditLog]:
     rows = (
-        await db.execute(
-            select(AuditLog).where(AuditLog.resource_type == resource_type)
+        (
+            await db.execute(
+                select(AuditLog).where(AuditLog.resource_type == resource_type)
+            )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     return {r.action: r for r in rows}
 
 
@@ -69,7 +73,9 @@ async def test_user_create_is_audited(
     entry = actions["user.create"]
     assert entry.user_id == company_admin_user.id
     assert entry.resource_id == resp.json()["id"]
-    assert entry.after_state and entry.after_state.get("email") == "audited@test-corp.com"
+    assert (
+        entry.after_state and entry.after_state.get("email") == "audited@test-corp.com"
+    )
 
 
 @pytest.mark.asyncio
@@ -84,13 +90,17 @@ async def test_audit_export_csv_and_json(
     )
     su = get_auth_headers(superadmin_user)
 
-    csv_resp = await client.get("/api/v1/superadmin/audit-logs/export?fmt=csv", headers=su)
+    csv_resp = await client.get(
+        "/api/v1/superadmin/audit-logs/export?fmt=csv", headers=su
+    )
     assert csv_resp.status_code == 200
     assert csv_resp.headers["content-type"].startswith("text/csv")
     assert "attachment" in csv_resp.headers.get("content-disposition", "")
     assert "action" in csv_resp.text.splitlines()[0]  # header row
 
-    json_resp = await client.get("/api/v1/superadmin/audit-logs/export?fmt=json", headers=su)
+    json_resp = await client.get(
+        "/api/v1/superadmin/audit-logs/export?fmt=json", headers=su
+    )
     assert json_resp.status_code == 200
     assert isinstance(json_resp.json(), list)
 
@@ -100,6 +110,7 @@ async def test_audit_export_requires_superadmin(
     client: AsyncClient, company_admin_user: User
 ):
     resp = await client.get(
-        "/api/v1/superadmin/audit-logs/export", headers=get_auth_headers(company_admin_user)
+        "/api/v1/superadmin/audit-logs/export",
+        headers=get_auth_headers(company_admin_user),
     )
     assert resp.status_code == 403

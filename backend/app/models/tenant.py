@@ -26,7 +26,10 @@ class Company(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     )
     max_storage_bytes: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
     default_timezone: Mapped[str] = mapped_column(
-        String(64), nullable=False, default="Asia/Bangkok", server_default="Asia/Bangkok"
+        String(64),
+        nullable=False,
+        default="Asia/Bangkok",
+        server_default="Asia/Bangkok",
     )
     logo_url: Mapped[str | None] = mapped_column(Text, nullable=True)
     legal_name: Mapped[str | None] = mapped_column(String(255), nullable=True)
@@ -61,7 +64,10 @@ class Location(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     __tablename__ = "locations"
 
     company_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("companies.id", ondelete="CASCADE"), nullable=False, index=True
+        UUID(as_uuid=True),
+        ForeignKey("companies.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
     )
     name: Mapped[str] = mapped_column(String(255), nullable=False)
     address: Mapped[str | None] = mapped_column(Text, nullable=True)

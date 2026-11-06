@@ -33,7 +33,6 @@ from typing import IO
 
 import numpy as np
 
-
 logger = logging.getLogger(__name__)
 
 
@@ -55,7 +54,9 @@ def _select_encoder() -> str:
     try:
         out = subprocess.run(
             ["ffmpeg", "-hide_banner", "-encoders"],
-            capture_output=True, text=True, timeout=5,
+            capture_output=True,
+            text=True,
+            timeout=5,
         )
         if "h264_nvenc" in out.stdout:
             return "h264_nvenc"
@@ -92,10 +93,15 @@ class MediaMTXPublisher:
     def start(self) -> bool:
         """Start the ffmpeg subprocess. Returns True if running."""
         if not is_publish_enabled():
-            logger.debug("MediaMTX publish disabled — skip start (pipeline=%s)", self.pipeline_id)
+            logger.debug(
+                "MediaMTX publish disabled — skip start (pipeline=%s)", self.pipeline_id
+            )
             return False
         if not shutil.which("ffmpeg"):
-            logger.warning("ffmpeg not found — MediaMTX publish disabled (pipeline=%s)", self.pipeline_id)
+            logger.warning(
+                "ffmpeg not found — MediaMTX publish disabled (pipeline=%s)",
+                self.pipeline_id,
+            )
             return False
         if self.is_running:
             return True
@@ -109,30 +115,67 @@ class MediaMTXPublisher:
         # -preset ultrafast/p4 ลด latency; -tune zerolatency บน libx264; NVENC ใช้ low-latency preset
         cmd: list[str] = [
             "ffmpeg",
-            "-loglevel", "warning",
-            "-fflags", "+genpts",
-            "-f", "rawvideo",
-            "-pix_fmt", "bgr24",
-            "-s", f"{self.width}x{self.height}",
-            "-r", str(self.fps),
-            "-i", "-",
-            "-c:v", encoder,
+            "-loglevel",
+            "warning",
+            "-fflags",
+            "+genpts",
+            "-f",
+            "rawvideo",
+            "-pix_fmt",
+            "bgr24",
+            "-s",
+            f"{self.width}x{self.height}",
+            "-r",
+            str(self.fps),
+            "-i",
+            "-",
+            "-c:v",
+            encoder,
         ]
         if encoder == "h264_nvenc":
-            cmd += ["-preset", "p4", "-tune", "ll", "-rc", "cbr", "-b:v", bitrate, "-bf", "0"]
+            cmd += [
+                "-preset",
+                "p4",
+                "-tune",
+                "ll",
+                "-rc",
+                "cbr",
+                "-b:v",
+                bitrate,
+                "-bf",
+                "0",
+            ]
         else:  # libx264 / fallback
-            cmd += ["-preset", "ultrafast", "-tune", "zerolatency", "-b:v", bitrate, "-bf", "0"]
+            cmd += [
+                "-preset",
+                "ultrafast",
+                "-tune",
+                "zerolatency",
+                "-b:v",
+                bitrate,
+                "-bf",
+                "0",
+            ]
         cmd += [
-            "-pix_fmt", pix_fmt,
-            "-g", str(int(self.fps * 2)),  # GOP ~2s
-            "-f", "rtsp",
-            "-rtsp_transport", "tcp",
+            "-pix_fmt",
+            pix_fmt,
+            "-g",
+            str(int(self.fps * 2)),  # GOP ~2s
+            "-f",
+            "rtsp",
+            "-rtsp_transport",
+            "tcp",
             rtsp_url,
         ]
 
         logger.info(
             "Starting MediaMTX publisher: pipeline=%s url=%s encoder=%s %dx%d@%.1f",
-            self.pipeline_id, rtsp_url, encoder, self.width, self.height, self.fps,
+            self.pipeline_id,
+            rtsp_url,
+            encoder,
+            self.width,
+            self.height,
+            self.fps,
         )
         try:
             self._proc = subprocess.Popen(
@@ -144,14 +187,19 @@ class MediaMTXPublisher:
             )
             self._stdin = self._proc.stdin
         except Exception:
-            logger.exception("Failed to spawn ffmpeg for MediaMTX publish (pipeline=%s)", self.pipeline_id)
+            logger.exception(
+                "Failed to spawn ffmpeg for MediaMTX publish (pipeline=%s)",
+                self.pipeline_id,
+            )
             self._proc = None
             self._stdin = None
             return False
 
         self._stop = False
         self._stderr_drainer = threading.Thread(
-            target=self._drain_stderr, name=f"mediamtx-stderr-{self.pipeline_id}", daemon=True,
+            target=self._drain_stderr,
+            name=f"mediamtx-stderr-{self.pipeline_id}",
+            daemon=True,
         )
         self._stderr_drainer.start()
         return True
@@ -181,16 +229,22 @@ class MediaMTXPublisher:
         # ปรับขนาดเฟรมเป็น (height, width) ที่ตั้งไว้ตอน start ถ้าจำเป็น
         if frame.shape[0] != self.height or frame.shape[1] != self.width:
             import cv2  # local import เพื่อหลีกเลี่ยง dependency loop ระดับ module
+
             frame = cv2.resize(frame, (self.width, self.height))
         try:
             self._stdin.write(frame.tobytes())
             return True
         except (BrokenPipeError, ValueError):
-            logger.warning("MediaMTX publisher pipe broken (pipeline=%s) — stopping", self.pipeline_id)
+            logger.warning(
+                "MediaMTX publisher pipe broken (pipeline=%s) — stopping",
+                self.pipeline_id,
+            )
             self.stop()
             return False
         except Exception:
-            logger.exception("MediaMTX publisher write error (pipeline=%s)", self.pipeline_id)
+            logger.exception(
+                "MediaMTX publisher write error (pipeline=%s)", self.pipeline_id
+            )
             return False
 
     def stop(self) -> None:
@@ -216,11 +270,16 @@ class MediaMTXPublisher:
                 except subprocess.TimeoutExpired:
                     proc.kill()
         except Exception:
-            logger.exception("MediaMTX publisher stop error (pipeline=%s)", self.pipeline_id)
+            logger.exception(
+                "MediaMTX publisher stop error (pipeline=%s)", self.pipeline_id
+            )
 
 
 def create_publisher_if_enabled(
-    pipeline_id: str, width: int, height: int, fps: float = 15.0,
+    pipeline_id: str,
+    width: int,
+    height: int,
+    fps: float = 15.0,
 ) -> MediaMTXPublisher | None:
     """Convenience: คืน publisher ถ้า env flag เปิด, มิฉะนั้นคืน None ให้ caller ไม่ต้อง branch."""
     if not is_publish_enabled():

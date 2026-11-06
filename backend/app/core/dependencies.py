@@ -155,7 +155,9 @@ async def get_current_user_optional(
     if not authorization or not authorization.startswith("Bearer "):
         return None
     try:
-        return await get_current_user(conn, authorization=authorization, db=db, redis=redis)
+        return await get_current_user(
+            conn, authorization=authorization, db=db, redis=redis
+        )
     except (UnauthorizedException, ForbiddenException):
         return None
 
@@ -197,7 +199,9 @@ def require_permission(*permissions: str):
     ) -> User:
         from app.services import rbac_service
 
-        if not await rbac_service.user_has_any_permission(db, current_user, *permissions):
+        if not await rbac_service.user_has_any_permission(
+            db, current_user, *permissions
+        ):
             raise ForbiddenException(
                 detail=f"Missing permission. Required one of: {', '.join(permissions)}"
             )
@@ -242,7 +246,9 @@ def resolve_tenant_company_id_strict(
     would be ``None`` — use for endpoints that always need a company context
     (e.g. cameras, pipelines).
     """
-    from app.core.exceptions import BadRequestException  # avoid circular at module level
+    from app.core.exceptions import (
+        BadRequestException,  # avoid circular at module level
+    )
 
     cid = resolve_tenant_company_id(user, company_id)
     if cid is None:

@@ -77,8 +77,13 @@ custom_histogram = Histogram(
 
 # ── Helper functions ──────────────────────────────────────────────────────
 
-def track_http_request(method: str, endpoint: str, status_code: int, duration: float) -> None:
-    http_requests_total.labels(method=method, endpoint=endpoint, status_code=status_code).inc()
+
+def track_http_request(
+    method: str, endpoint: str, status_code: int, duration: float
+) -> None:
+    http_requests_total.labels(
+        method=method, endpoint=endpoint, status_code=status_code
+    ).inc()
     http_request_duration.labels(method=method, endpoint=endpoint).observe(duration)
 
 
@@ -100,6 +105,7 @@ def track_alert(alert_type: str, severity: str) -> None:
 
 def measure_time(metric_name: str):
     """Decorator that records function duration to *custom_histogram*."""
+
     def decorator(func):
         @wraps(func)
         async def _async(*args, **kwargs):
@@ -107,7 +113,9 @@ def measure_time(metric_name: str):
             try:
                 return await func(*args, **kwargs)
             finally:
-                custom_histogram.labels(metric_name=metric_name).observe(time.time() - t0)
+                custom_histogram.labels(metric_name=metric_name).observe(
+                    time.time() - t0
+                )
 
         @wraps(func)
         def _sync(*args, **kwargs):
@@ -115,8 +123,12 @@ def measure_time(metric_name: str):
             try:
                 return func(*args, **kwargs)
             finally:
-                custom_histogram.labels(metric_name=metric_name).observe(time.time() - t0)
+                custom_histogram.labels(metric_name=metric_name).observe(
+                    time.time() - t0
+                )
 
         import asyncio
+
         return _async if asyncio.iscoroutinefunction(func) else _sync
+
     return decorator

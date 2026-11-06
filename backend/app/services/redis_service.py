@@ -3,7 +3,6 @@ from collections.abc import AsyncIterator
 
 import redis.asyncio as aioredis
 
-
 EXPORT_QUEUE_KEY = "ai_vision:export_queue"
 INTEGRATION_DELIVERY_QUEUE_KEY = "ai_vision:integration_delivery_queue"
 INTEGRATION_BATCH_QUEUE_PREFIX = "ai_vision:integration_batch:"
@@ -67,7 +66,9 @@ class RedisService:
         await self._client.rpush(INTEGRATION_BATCH_FLUSH_QUEUE, endpoint_id)
 
     async def dequeue_integration_batch_flush(self, timeout: int = 1) -> str | None:
-        result = await self._client.blpop(INTEGRATION_BATCH_FLUSH_QUEUE, timeout=timeout)
+        result = await self._client.blpop(
+            INTEGRATION_BATCH_FLUSH_QUEUE, timeout=timeout
+        )
         if result is None:
             return None
         _, raw = result

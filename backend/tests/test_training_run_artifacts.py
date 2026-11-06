@@ -2,8 +2,6 @@
 
 import os
 
-import pytest
-
 from app.services.training_run_artifacts_service import parse_results_csv
 
 

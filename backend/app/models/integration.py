@@ -20,7 +20,9 @@ class IntegrationEndpoint(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         index=True,
     )
     name: Mapped[str] = mapped_column(String(120), nullable=False)
-    enabled: Mapped[bool] = mapped_column(default=True, nullable=False, server_default="true")
+    enabled: Mapped[bool] = mapped_column(
+        default=True, nullable=False, server_default="true"
+    )
     endpoint_url: Mapped[str] = mapped_column(Text, nullable=False)
     auth_type: Mapped[str] = mapped_column(
         String(20), nullable=False, default="none", server_default="none"
@@ -31,7 +33,10 @@ class IntegrationEndpoint(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     event_filter: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
     mapping_profile: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
     payload_mode: Mapped[str] = mapped_column(
-        String(40), nullable=False, default="canonical_v1", server_default="canonical_v1"
+        String(40),
+        nullable=False,
+        default="canonical_v1",
+        server_default="canonical_v1",
     )
     timeout_seconds: Mapped[int] = mapped_column(
         Integer, nullable=False, default=10, server_default="10"
@@ -56,7 +61,10 @@ class IntegrationEndpoint(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         Integer, nullable=False, default=5, server_default="5"
     )
     transport_type: Mapped[str] = mapped_column(
-        String(30), nullable=False, default="http_webhook", server_default="http_webhook"
+        String(30),
+        nullable=False,
+        default="http_webhook",
+        server_default="http_webhook",
     )
     transport_config: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
     media_delivery_mode: Mapped[str] = mapped_column(
@@ -88,7 +96,11 @@ class IntegrationDelivery(UUIDPrimaryKeyMixin, Base):
         index=True,
     )
     status: Mapped[str] = mapped_column(
-        String(20), nullable=False, default="pending", server_default="pending", index=True
+        String(20),
+        nullable=False,
+        default="pending",
+        server_default="pending",
+        index=True,
     )
     attempt_count: Mapped[int] = mapped_column(
         Integer, nullable=False, default=0, server_default="0"
@@ -102,7 +114,9 @@ class IntegrationDelivery(UUIDPrimaryKeyMixin, Base):
     error_detail: Mapped[str | None] = mapped_column(Text, nullable=True)
     payload_preview: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
     idempotency_key: Mapped[str | None] = mapped_column(String(160), nullable=True)
-    sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    sent_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False, index=True
     )

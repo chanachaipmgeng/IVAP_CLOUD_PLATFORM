@@ -96,9 +96,7 @@ async def test_create_user_duplicate_email(
 
 
 @pytest.mark.asyncio
-async def test_create_user_invalid_email(
-    client: AsyncClient, company_admin_user: User
-):
+async def test_create_user_invalid_email(client: AsyncClient, company_admin_user: User):
     headers = get_auth_headers(company_admin_user)
     response = await client.post(
         "/api/v1/users",

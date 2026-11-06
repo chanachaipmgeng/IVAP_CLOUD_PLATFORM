@@ -21,7 +21,6 @@ import shutil
 import sys
 from pathlib import Path
 
-
 logger = logging.getLogger(__name__)
 
 
@@ -88,7 +87,9 @@ def _make_output_batch_dynamic(onnx_path: Path) -> None:
     try:
         import onnx  # type: ignore
     except Exception:
-        logger.warning("onnx not installed — skip output batch-dim patch (Triton may reject the model)")
+        logger.warning(
+            "onnx not installed — skip output batch-dim patch (Triton may reject the model)"
+        )
         return
     model = onnx.load(str(onnx_path))
     dims = model.graph.output[0].type.tensor_type.shape.dim
@@ -103,7 +104,8 @@ def main() -> int:
     logging.basicConfig(level=logging.INFO, format="[%(levelname)s] %(message)s")
     parser = argparse.ArgumentParser()
     parser.add_argument(
-        "--output", required=True,
+        "--output",
+        required=True,
         help="โฟลเดอร์ triton/model_repository (จะมี yolov8/ + insightface/ อยู่แล้ว)",
     )
     parser.add_argument("--yolo-weight", default=None, help="path .pt ของ YOLO")

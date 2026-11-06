@@ -28,7 +28,6 @@ from typing import Any
 
 import numpy as np
 
-
 logger = logging.getLogger(__name__)
 
 _client_singleton: Any = None
@@ -73,7 +72,9 @@ async def _get_client() -> Any:
         logger.info("Triton client connected (url=%s)", _triton_url())
         return client
     except Exception as e:
-        logger.warning("Triton not ready at %s: %s — fallback to local inference", _triton_url(), e)
+        logger.warning(
+            "Triton not ready at %s: %s — fallback to local inference", _triton_url(), e
+        )
         return None
 
 
@@ -91,8 +92,10 @@ def _yolo_preprocess(frames: list[np.ndarray]) -> np.ndarray:
 
 
 def _yolo_postprocess(
-    raw_outputs: list[np.ndarray], orig_shapes: list[tuple[int, int]],
-    conf_threshold: float, iou_threshold: float,
+    raw_outputs: list[np.ndarray],
+    orig_shapes: list[tuple[int, int]],
+    conf_threshold: float,
+    iou_threshold: float,
     names: dict[int, str] | None = None,
 ) -> list[list[dict[str, Any]]]:
     """แปลง raw ONNX output เป็น detection list ในรูปแบบเดียวกับ YOLODetector.predict.
@@ -112,7 +115,9 @@ def _yolo_postprocess(
         try:
             t = torch.from_numpy(arr).unsqueeze(0)  # [1, N, ...]
             preds = ops.non_max_suppression(
-                t, conf_thres=conf_threshold, iou_thres=iou_threshold,
+                t,
+                conf_thres=conf_threshold,
+                iou_thres=iou_threshold,
             )
             dets: list[dict[str, Any]] = []
             for p in preds[0].tolist():
@@ -121,14 +126,16 @@ def _yolo_postprocess(
                 sx = w0 / 640.0
                 sy = h0 / 640.0
                 class_id = int(cls)
-                dets.append({
-                    "bbox": [x1 * sx, y1 * sy, x2 * sx, y2 * sy],
-                    "confidence": float(conf),
-                    # ชื่อ label ต้องตรงกับ local YOLODetector — cascade/preset
-                    # match ด้วยชื่อ ("person", "helmet", ...) ไม่ใช่เลข class
-                    "label": (names or {}).get(class_id, str(class_id)),
-                    "class_id": class_id,
-                })
+                dets.append(
+                    {
+                        "bbox": [x1 * sx, y1 * sy, x2 * sx, y2 * sy],
+                        "confidence": float(conf),
+                        # ชื่อ label ต้องตรงกับ local YOLODetector — cascade/preset
+                        # match ด้วยชื่อ ("person", "helmet", ...) ไม่ใช่เลข class
+                        "label": (names or {}).get(class_id, str(class_id)),
+                        "class_id": class_id,
+                    }
+                )
             results.append(dets)
         except Exception:
             logger.exception("YOLO Triton post-processing failed for one frame")
@@ -137,7 +144,8 @@ def _yolo_postprocess(
 
 
 async def predict_yolo(
-    frames: list[np.ndarray], *,
+    frames: list[np.ndarray],
+    *,
     conf_threshold: float = 0.25,
     iou_threshold: float = 0.45,
     names: dict[int, str] | None = None,
@@ -172,7 +180,9 @@ async def predict_yolo(
         return [[] for _ in frames]
 
     per_frame_outputs = [arr[i] for i in range(arr.shape[0])]
-    return _yolo_postprocess(per_frame_outputs, shapes, conf_threshold, iou_threshold, names)
+    return _yolo_postprocess(
+        per_frame_outputs, shapes, conf_threshold, iou_threshold, names
+    )
 
 
 # ── Face recognition (ArcFace w600k_r50) — sync path ──────────────────────
@@ -205,7 +215,9 @@ def _get_sync_client() -> Any:
         try:
             import tritonclient.grpc as grpcclient  # type: ignore
         except Exception as e:
-            logger.warning("tritonclient not installed: %s — disable Triton face path", e)
+            logger.warning(
+                "tritonclient not installed: %s — disable Triton face path", e
+            )
             _sync_failed_until = time.monotonic() + _FACE_RETRY_COOLDOWN_SECONDS
             return None
         try:
@@ -218,7 +230,9 @@ def _get_sync_client() -> Any:
         except Exception as e:
             logger.warning(
                 "Triton not ready at %s: %s — face path falls back to local for %ss",
-                _triton_url(), e, _FACE_RETRY_COOLDOWN_SECONDS,
+                _triton_url(),
+                e,
+                _FACE_RETRY_COOLDOWN_SECONDS,
             )
             _sync_failed_until = time.monotonic() + _FACE_RETRY_COOLDOWN_SECONDS
             return None
@@ -262,7 +276,8 @@ def predict_face_embeddings_sync(crops: list[np.ndarray]) -> np.ndarray | None:
         if arr is None or arr.shape[0] != len(crops):
             logger.warning(
                 "Triton face embed returned unexpected shape %s for %d crops",
-                None if arr is None else arr.shape, len(crops),
+                None if arr is None else arr.shape,
+                len(crops),
             )
             return None
         return arr

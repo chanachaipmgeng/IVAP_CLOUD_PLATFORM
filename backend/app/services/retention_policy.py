@@ -1,7 +1,7 @@
 import asyncio
 import logging
 import os
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
 from sqlalchemy import select
@@ -39,7 +39,8 @@ def _global_retention_days() -> int:
 async def _retention_loop(global_days: int) -> None:
     logger.info(
         "Data retention loop started (global default %d days, interval %ds)",
-        global_days, CHECK_INTERVAL_SECONDS,
+        global_days,
+        CHECK_INTERVAL_SECONDS,
     )
     while True:
         try:
@@ -85,7 +86,10 @@ async def _min_retention_days(
     for company_id in company_ids:
         days.append(
             await get_effective_retention_days(
-                session, company_id, kind=kind, global_default=global_default,
+                session,
+                company_id,
+                kind=kind,
+                global_default=global_default,
             )
         )
     return min(days)
@@ -103,7 +107,9 @@ async def _collect_referenced_media(session: AsyncSession) -> tuple[set[str], se
     return snapshots, clips
 
 
-def _purge_orphan_camera_streams(streams_dir: str, referenced: set[str], cutoff: datetime) -> int:
+def _purge_orphan_camera_streams(
+    streams_dir: str, referenced: set[str], cutoff: datetime
+) -> int:
     """Orphan sweep under ``CAMERA_STREAMS_DIR/{company_id}/`` (VOD uploads)."""
     if not os.path.isdir(streams_dir):
         return 0
@@ -196,7 +202,9 @@ def _export_rel_path(file_path: str | None) -> str | None:
     return rel
 
 
-def _purge_orphan_exports(exports_dir: str, referenced: set[str], cutoff: datetime) -> int:
+def _purge_orphan_exports(
+    exports_dir: str, referenced: set[str], cutoff: datetime
+) -> int:
     if not os.path.isdir(exports_dir):
         return 0
     deleted = 0
@@ -306,7 +314,10 @@ async def _expire_export_jobs(
 ) -> int:
     """Delete export artifacts past retention; keep job rows for audit."""
     exports_days = await get_effective_retention_days(
-        session, company_id, kind="exports", global_default=global_default,
+        session,
+        company_id,
+        kind="exports",
+        global_default=global_default,
     )
     cutoff = now - timedelta(days=exports_days)
     rows = await session.execute(
@@ -332,10 +343,16 @@ async def _expire_event_media(
 ) -> tuple[int, int]:
     """Strip snapshot/clip URLs when media age exceeds per-kind retention."""
     snapshots_days = await get_effective_retention_days(
-        session, company_id, kind="snapshots", global_default=global_default,
+        session,
+        company_id,
+        kind="snapshots",
+        global_default=global_default,
     )
     clips_days = await get_effective_retention_days(
-        session, company_id, kind="clips", global_default=global_default,
+        session,
+        company_id,
+        kind="clips",
+        global_default=global_default,
     )
     snap_cutoff = now - timedelta(days=snapshots_days)
     clip_cutoff = now - timedelta(days=clips_days)
@@ -374,10 +391,12 @@ async def _run_cleanup(global_default_days: int) -> None:
         await run_retention_cleanup(session, global_default_days)
 
 
-async def run_retention_cleanup(session: AsyncSession, global_default_days: int) -> None:
+async def run_retention_cleanup(
+    session: AsyncSession, global_default_days: int
+) -> None:
     """One full retention pass on ``session`` (testable entry). ``_run_cleanup``
     wraps this with a fresh session for the background loop."""
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     logger.info("Running retention cleanup at %s", now.isoformat())
 
     company_ids = list((await session.execute(select(Company.id))).scalars().all())
@@ -390,19 +409,31 @@ async def run_retention_cleanup(session: AsyncSession, global_default_days: int)
 
     for company_id in company_ids:
         events_days = await get_effective_retention_days(
-            session, company_id, kind="events", global_default=global_default_days,
+            session,
+            company_id,
+            kind="events",
+            global_default=global_default_days,
         )
         recordings_days = await get_effective_retention_days(
-            session, company_id, kind="recordings", global_default=global_default_days,
+            session,
+            company_id,
+            kind="recordings",
+            global_default=global_default_days,
         )
 
         snap_n, clip_n = await _expire_event_media(
-            session, company_id, now, global_default_days,
+            session,
+            company_id,
+            now,
+            global_default_days,
         )
         stripped_snaps += snap_n
         stripped_clips += clip_n
         exp_n = await _expire_export_jobs(
-            session, company_id, now, global_default_days,
+            session,
+            company_id,
+            now,
+            global_default_days,
         )
         cleared_exports += exp_n
 
@@ -457,33 +488,50 @@ async def run_retention_cleanup(session: AsyncSession, global_default_days: int)
 
     referenced_snaps, referenced_clips = await _collect_referenced_media(session)
     min_snap_days = await _min_retention_days(
-        session, company_ids, kind="snapshots", global_default=global_default_days,
+        session,
+        company_ids,
+        kind="snapshots",
+        global_default=global_default_days,
     )
     min_clip_days = await _min_retention_days(
-        session, company_ids, kind="clips", global_default=global_default_days,
+        session,
+        company_ids,
+        kind="clips",
+        global_default=global_default_days,
     )
     snap_orphan_cutoff = now - timedelta(days=min_snap_days)
     clip_orphan_cutoff = now - timedelta(days=min_clip_days)
     snapshots_dir = resolve_writable_dir("SNAPSHOTS_DIR")
     clips_dir = resolve_writable_dir("CLIPS_DIR")
     deleted_orphan_snaps = _purge_orphan_dir(
-        snapshots_dir, referenced_snaps, snap_orphan_cutoff,
+        snapshots_dir,
+        referenced_snaps,
+        snap_orphan_cutoff,
     )
     deleted_orphan_clips = _purge_orphan_dir(
-        clips_dir, referenced_clips, clip_orphan_cutoff,
+        clips_dir,
+        referenced_clips,
+        clip_orphan_cutoff,
     )
 
     min_playground_days = await _min_retention_days(
-        session, company_ids, kind="playground", global_default=global_default_days,
+        session,
+        company_ids,
+        kind="playground",
+        global_default=global_default_days,
     )
     min_exports_days = await _min_retention_days(
-        session, company_ids, kind="exports", global_default=global_default_days,
+        session,
+        company_ids,
+        kind="exports",
+        global_default=global_default_days,
     )
     playground_dir = resolve_writable_dir("PLAYGROUND_DIR")
     exports_dir = resolve_writable_dir("EXPORTS_DIR")
     referenced_exports = await _collect_referenced_exports(session)
     deleted_playground = _purge_playground_tree(
-        playground_dir, now - timedelta(days=min_playground_days),
+        playground_dir,
+        now - timedelta(days=min_playground_days),
     )
     deleted_orphan_exports = _purge_orphan_exports(
         exports_dir,
@@ -492,10 +540,16 @@ async def run_retention_cleanup(session: AsyncSession, global_default_days: int)
     )
 
     min_streams_days = await _min_retention_days(
-        session, company_ids, kind="camera_streams", global_default=global_default_days,
+        session,
+        company_ids,
+        kind="camera_streams",
+        global_default=global_default_days,
     )
     min_floor_days = await _min_retention_days(
-        session, company_ids, kind="floor_plans", global_default=global_default_days,
+        session,
+        company_ids,
+        kind="floor_plans",
+        global_default=global_default_days,
     )
     streams_dir = resolve_writable_dir("CAMERA_STREAMS_DIR")
     floor_plans_dir = resolve_writable_dir("FLOOR_PLAN_DIR")
@@ -516,7 +570,10 @@ async def run_retention_cleanup(session: AsyncSession, global_default_days: int)
     # still referenced by cameras.preview_image_url. Datasets are intentionally
     # excluded — live training assets must not be age-deleted.
     min_preview_days = await _min_retention_days(
-        session, company_ids, kind="snapshots", global_default=global_default_days,
+        session,
+        company_ids,
+        kind="snapshots",
+        global_default=global_default_days,
     )
     previews_dir = resolve_writable_dir("CAMERA_PREVIEW_DIR")
     referenced_previews = await _collect_referenced_camera_previews(session)

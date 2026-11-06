@@ -24,6 +24,7 @@ Env:
 
 Requires outbound HTTPS once (picsum.photos JPEG for the YOLO zip).
 """
+
 from __future__ import annotations
 
 import io
@@ -46,7 +47,9 @@ COMPOSE_ROOT = Path(
 ).resolve()
 
 
-def _compose(args: list[str], *, check: bool = True) -> subprocess.CompletedProcess[str]:
+def _compose(
+    args: list[str], *, check: bool = True
+) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
         ["docker", "compose", *args],
         cwd=str(COMPOSE_ROOT),
@@ -71,7 +74,11 @@ def _checkpoint_on_api_volume(job_uuid: str, *, min_size: int = 500_000) -> bool
 
 
 def _tiny_yolo_zip(client: httpx.Client) -> bytes:
-    r = client.get("https://picsum.photos/seed/ivap-smoke/128/128", follow_redirects=True, timeout=30.0)
+    r = client.get(
+        "https://picsum.photos/seed/ivap-smoke/128/128",
+        follow_redirects=True,
+        timeout=30.0,
+    )
     r.raise_for_status()
     img_bytes = r.content
 
@@ -91,7 +98,9 @@ def _tiny_yolo_zip(client: httpx.Client) -> bytes:
 
 
 def main() -> int:
-    print(f"API_BASE={API_BASE} device={DEVICE} COMPOSE_ROOT={COMPOSE_ROOT}", flush=True)
+    print(
+        f"API_BASE={API_BASE} device={DEVICE} COMPOSE_ROOT={COMPOSE_ROOT}", flush=True
+    )
 
     try:
         _compose(["version"], check=True)
@@ -103,7 +112,9 @@ def main() -> int:
         return 1
 
     with httpx.Client(timeout=120.0) as client:
-        r = client.post(f"{API_BASE}/auth/login", json={"email": EMAIL, "password": PASSWORD})
+        r = client.post(
+            f"{API_BASE}/auth/login", json={"email": EMAIL, "password": PASSWORD}
+        )
         if r.status_code != 200:
             print("LOGIN FAILED", r.status_code, r.text[:500], flush=True)
             return 1
@@ -164,13 +175,20 @@ def main() -> int:
                 print(f"  poll status={st} progress={prog}", flush=True)
                 last_prog = prog
             if st == "failed":
-                print("JOB FAILED BEFORE STOP", j.get("error_message", "")[:800], flush=True)
+                print(
+                    "JOB FAILED BEFORE STOP",
+                    j.get("error_message", "")[:800],
+                    flush=True,
+                )
                 return 1
             if st == "completed":
                 print("JOB COMPLETED BEFORE STOP (increase epochs?)", flush=True)
                 return 1
             if st == "running" and prog >= 5 and _checkpoint_on_api_volume(job_id):
-                print("  running + progress + last.pt OK — ready to interrupt worker", flush=True)
+                print(
+                    "  running + progress + last.pt OK — ready to interrupt worker",
+                    flush=True,
+                )
                 break
             time.sleep(3.0)
         else:
@@ -242,7 +260,9 @@ def main() -> int:
                 print("SMOKE OK: job completed after resume.", flush=True)
                 return 0
             if st == "failed":
-                print("FAILED AFTER RESUME", j.get("error_message", "")[:1200], flush=True)
+                print(
+                    "FAILED AFTER RESUME", j.get("error_message", "")[:1200], flush=True
+                )
                 return 1
             time.sleep(6.0)
 

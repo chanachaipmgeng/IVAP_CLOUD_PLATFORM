@@ -3,10 +3,10 @@ from uuid import UUID
 from fastapi import APIRouter, Body, Depends, File, Query, UploadFile
 
 from app.core.dependencies import DBSession, RedisClient, require_role
+from app.core.exceptions import BadRequestException
 from app.models.user import User
 from app.schemas.audit_log_schema import AuditLogListResponse, AuditLogResponse
 from app.schemas.user_schema import PlatformUserListResponse, PlatformUserResponse
-from app.core.exceptions import BadRequestException
 from app.schemas.vision_schema import (
     AIModelCreate,
     AIModelResponse,
@@ -15,21 +15,25 @@ from app.schemas.vision_schema import (
     AIModelUpdate,
     AIModelUploadWeightResponse,
     AIModelVersionsResponse,
+    CompanyCloneRequest,
     CompanyCreate,
     CompanyResponse,
     CompanyUpdate,
     CompanyUsageStatsResponse,
-    CompanyCloneRequest,
 )
 from app.services import observability_service, superadmin_service, user_service
-from app.services.platform_model_health import check_platform_models_health, PlatformModelHealthSummary
 from app.services.feature_flags import FeatureFlag, feature_flags
+from app.services.platform_model_health import (
+    PlatformModelHealthSummary,
+    check_platform_models_health,
+)
 from app.utils.upload_validation import read_capped
 
 router = APIRouter(prefix="/superadmin", tags=["Superadmin"])
 
 
 # ── Company Management ──
+
 
 @router.get("/companies", response_model=list[CompanyResponse])
 async def list_companies(
@@ -89,8 +93,13 @@ async def clone_company_from_template(
     _: User = Depends(require_role("superadmin")),
 ):
     """Clone all pipelines and configurations from a template company."""
-    cloned_count = await superadmin_service.clone_pipelines_from_template(db, company_id, data.template_company_id)
-    return {"message": f"Successfully cloned {cloned_count} pipelines", "cloned_count": cloned_count}
+    cloned_count = await superadmin_service.clone_pipelines_from_template(
+        db, company_id, data.template_company_id
+    )
+    return {
+        "message": f"Successfully cloned {cloned_count} pipelines",
+        "cloned_count": cloned_count,
+    }
 
 
 # ── Platform-wide users ──
@@ -144,6 +153,7 @@ async def get_platform_observability(
 
 # ── Global AI Model Management ──
 
+
 @router.post("/models", response_model=list[AIModelResponse], status_code=201)
 async def create_global_ai_model(
     data: AIModelCreate,
@@ -177,7 +187,9 @@ async def update_global_ai_model(
     db: DBSession,
     current_user: User = Depends(require_role("superadmin")),
 ):
-    return await superadmin_service.update_global_ai_model(db, model_id, data, user_id=current_user.id)
+    return await superadmin_service.update_global_ai_model(
+        db, model_id, data, user_id=current_user.id
+    )
 
 
 @router.post("/models/{model_id}/rollback", response_model=AIModelResponse)
@@ -189,10 +201,11 @@ async def rollback_global_ai_model(
     current_user: User = Depends(require_role("superadmin")),
 ):
     """Rollback น้ำหนัก AI model ไปยัง version ก่อนหน้า (ระดับ superadmin)"""
+    from sqlalchemy import select
+
+    from app.models.vision import Pipeline
     from app.services.ai_model_versioning import rollback_to_version
     from app.services.redis_service import RedisService
-    from app.models.vision import Pipeline
-    from sqlalchemy import select
 
     model = await superadmin_service.get_global_ai_model(db, model_id)
 
@@ -202,7 +215,9 @@ async def rollback_global_ai_model(
         changed_by_user_id=current_user.id,
     )
     if not ok:
-        raise BadRequestException(detail="Target file path not found in version history")
+        raise BadRequestException(
+            detail="Target file path not found in version history"
+        )
 
     await db.flush()
     await db.refresh(model)
@@ -249,6 +264,7 @@ async def upload_global_model_weight(
 
 # ── Feature Flags ──
 
+
 @router.get("/feature-flags")
 async def get_feature_flags(
     _: User = Depends(require_role("superadmin")),
@@ -266,12 +282,14 @@ async def set_feature_flag(
         flag = FeatureFlag(flag_name)
     except ValueError:
         from app.core.exceptions import BadRequestException
+
         raise BadRequestException(detail=f"Unknown feature flag: {flag_name}")
     feature_flags.set_flag(flag, enabled)
     return {"flag": flag_name, "enabled": enabled}
 
 
 # ── Audit Logs ──
+
 
 @router.get("/audit-logs", response_model=AuditLogListResponse)
 async def list_audit_logs(
@@ -285,10 +303,15 @@ async def list_audit_logs(
     limit: int = Query(default=50, ge=1, le=200),
 ):
     from app.services import audit_service
+
     logs, total = await audit_service.list_audit_logs(
-        db, company_id=company_id, user_id=user_id,
-        action=action, resource_type=resource_type,
-        skip=skip, limit=limit,
+        db,
+        company_id=company_id,
+        user_id=user_id,
+        action=action,
+        resource_type=resource_type,
+        skip=skip,
+        limit=limit,
     )
     return AuditLogListResponse(
         items=[AuditLogResponse.model_validate(r) for r in logs],
@@ -316,25 +339,42 @@ async def export_audit_logs(
     from app.services import audit_service
 
     logs, _total = await audit_service.list_audit_logs(
-        db, company_id=company_id, user_id=user_id,
-        action=action, resource_type=resource_type,
-        skip=0, limit=limit,
+        db,
+        company_id=company_id,
+        user_id=user_id,
+        action=action,
+        resource_type=resource_type,
+        skip=0,
+        limit=limit,
     )
 
     if fmt == "json":
         return JSONResponse(
-            content=[AuditLogResponse.model_validate(r).model_dump(mode="json") for r in logs]
+            content=[
+                AuditLogResponse.model_validate(r).model_dump(mode="json") for r in logs
+            ]
         )
 
     columns = [
-        "created_at", "action", "resource_type", "resource_id",
-        "user_id", "company_id", "ip_address", "request_id",
+        "created_at",
+        "action",
+        "resource_type",
+        "resource_id",
+        "user_id",
+        "company_id",
+        "ip_address",
+        "request_id",
     ]
     buf = io.StringIO()
     writer = csv.writer(buf)
     writer.writerow(columns)
     for r in logs:
-        writer.writerow([getattr(r, c, "") if getattr(r, c, None) is not None else "" for c in columns])
+        writer.writerow(
+            [
+                getattr(r, c, "") if getattr(r, c, None) is not None else ""
+                for c in columns
+            ]
+        )
     buf.seek(0)
     return StreamingResponse(
         iter([buf.getvalue()]),

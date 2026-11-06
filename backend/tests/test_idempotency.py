@@ -17,9 +17,13 @@ async def test_repeated_key_replays_first_response(
 ):
     headers = {**get_auth_headers(company_admin_user), "Idempotency-Key": "abc-123"}
 
-    first = await client.post("/api/v1/api-keys", headers=headers, json={"name": "Idem Key"})
+    first = await client.post(
+        "/api/v1/api-keys", headers=headers, json={"name": "Idem Key"}
+    )
     assert first.status_code == 201
-    second = await client.post("/api/v1/api-keys", headers=headers, json={"name": "Idem Key"})
+    second = await client.post(
+        "/api/v1/api-keys", headers=headers, json={"name": "Idem Key"}
+    )
     assert second.status_code == 201
 
     # Same resource returned (no second key minted) + replay marker on the retry.
@@ -35,10 +39,14 @@ async def test_different_keys_are_independent(
 ):
     base = get_auth_headers(company_admin_user)
     a = await client.post(
-        "/api/v1/api-keys", headers={**base, "Idempotency-Key": "k1"}, json={"name": "A"}
+        "/api/v1/api-keys",
+        headers={**base, "Idempotency-Key": "k1"},
+        json={"name": "A"},
     )
     b = await client.post(
-        "/api/v1/api-keys", headers={**base, "Idempotency-Key": "k2"}, json={"name": "B"}
+        "/api/v1/api-keys",
+        headers={**base, "Idempotency-Key": "k2"},
+        json={"name": "B"},
     )
     assert a.json()["id"] != b.json()["id"]
 

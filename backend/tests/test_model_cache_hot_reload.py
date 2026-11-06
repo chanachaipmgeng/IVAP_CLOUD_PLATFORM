@@ -6,12 +6,18 @@ from worker.model_cache import hot_reload_models_if_idle
 
 def test_hot_reload_skipped_when_pipelines_active():
     s = WorkerSettings(DATABASE_URL="sqlite:///./_unused_worker.db")
-    assert hot_reload_models_if_idle(s, active_pipelines=1, active_previews=0) == "skipped_pipelines"
+    assert (
+        hot_reload_models_if_idle(s, active_pipelines=1, active_previews=0)
+        == "skipped_pipelines"
+    )
 
 
 def test_hot_reload_skipped_when_previews_active():
     s = WorkerSettings(DATABASE_URL="sqlite:///./_unused_worker.db")
-    assert hot_reload_models_if_idle(s, active_pipelines=0, active_previews=1) == "skipped_previews"
+    assert (
+        hot_reload_models_if_idle(s, active_pipelines=0, active_previews=1)
+        == "skipped_previews"
+    )
 
 
 def test_hot_reload_skipped_when_face_enroll_active():

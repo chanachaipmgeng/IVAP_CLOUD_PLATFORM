@@ -6,7 +6,7 @@ import asyncio
 import logging
 import os
 import time
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
 import redis.asyncio as aioredis
@@ -15,10 +15,10 @@ from app.models.event import Event
 from app.models.integration import IntegrationDelivery, IntegrationEndpoint
 from app.services import integration_media, integration_service
 from app.services.redis_service import (
+    INTEGRATION_BATCH_ACTIVE_SET,
     INTEGRATION_BATCH_FLUSH_QUEUE,
     INTEGRATION_BATCH_QUEUE_PREFIX,
     INTEGRATION_BATCH_SINCE_PREFIX,
-    INTEGRATION_BATCH_ACTIVE_SET,
     INTEGRATION_DELIVERY_QUEUE_KEY,
     RedisService,
 )
@@ -38,7 +38,9 @@ async def _requeue(redis: aioredis.Redis, delivery_id: str, delay_seconds: int) 
     await RedisService(redis).enqueue_integration_delivery(delivery_id)
 
 
-async def _requeue_batch_flush(redis: aioredis.Redis, endpoint_id: str, delay_seconds: int) -> None:
+async def _requeue_batch_flush(
+    redis: aioredis.Redis, endpoint_id: str, delay_seconds: int
+) -> None:
     await asyncio.sleep(max(1, delay_seconds))
     await redis.rpush(INTEGRATION_BATCH_FLUSH_QUEUE, endpoint_id)
 
@@ -99,7 +101,8 @@ async def _process_batch_flush(redis: aioredis.Redis, endpoint_id: str) -> None:
             await redis.rpush(INTEGRATION_BATCH_FLUSH_QUEUE, endpoint_id)
 
         delivery_ids = [
-            UUID(raw.decode() if isinstance(raw, bytes) else str(raw)) for raw in raw_ids
+            UUID(raw.decode() if isinstance(raw, bytes) else str(raw))
+            for raw in raw_ids
         ]
         deliveries: list[IntegrationDelivery] = []
         event_payloads: list[dict] = []
@@ -131,18 +134,24 @@ async def _process_batch_flush(redis: aioredis.Redis, endpoint_id: str) -> None:
         await db.commit()
 
         batch_body_obj = build_batch_envelope(event_payloads, endpoint)
-        body = __import__("json").dumps(
-            batch_body_obj, separators=(",", ":"), ensure_ascii=False
-        ).encode("utf-8")
+        body = (
+            __import__("json")
+            .dumps(batch_body_obj, separators=(",", ":"), ensure_ascii=False)
+            .encode("utf-8")
+        )
         idem = str(batch_body_obj.get("batch_id") or delivery_ids[0])
-        ok, response_status, response_body, error_detail, latency_ms = (
-            await integration_service.send_outbound_delivery(
-                endpoint,
-                body=body,
-                payload=batch_body_obj,
-                idempotency_key=idem,
-                extra_headers={"X-IVAP-Batch-Id": idem},
-            )
+        (
+            ok,
+            response_status,
+            response_body,
+            error_detail,
+            latency_ms,
+        ) = await integration_service.send_outbound_delivery(
+            endpoint,
+            body=body,
+            payload=batch_body_obj,
+            idempotency_key=idem,
+            extra_headers={"X-IVAP-Batch-Id": idem},
         )
 
         max_attempts = max(1, int(endpoint.max_attempts or 5))
@@ -166,10 +175,13 @@ async def _process_batch_flush(redis: aioredis.Redis, endpoint_id: str) -> None:
                 delivery.status = "dead_letter"
             else:
                 delay = min(
-                    (int(endpoint.backoff_seconds or 2) * (2 ** max(0, delivery.attempt_count - 1))),
+                    (
+                        int(endpoint.backoff_seconds or 2)
+                        * (2 ** max(0, delivery.attempt_count - 1))
+                    ),
                     300,
                 )
-                delivery.next_retry_at = datetime.now(timezone.utc) + timedelta(seconds=delay)
+                delivery.next_retry_at = datetime.now(UTC) + timedelta(seconds=delay)
                 delivery.status = "pending"
                 asyncio.create_task(_requeue(redis, str(delivery.id), delay))
         await db.commit()
@@ -204,8 +216,8 @@ async def _process_delivery(redis: aioredis.Redis, delivery_id: str) -> None:
             await db.commit()
             return
 
-        if delivery.next_retry_at and delivery.next_retry_at > datetime.now(timezone.utc):
-            delay = int((delivery.next_retry_at - datetime.now(timezone.utc)).total_seconds())
+        if delivery.next_retry_at and delivery.next_retry_at > datetime.now(UTC):
+            delay = int((delivery.next_retry_at - datetime.now(UTC)).total_seconds())
             await db.commit()
             if delay > 0:
                 asyncio.create_task(_requeue(redis, delivery_id, delay))
@@ -217,7 +229,7 @@ async def _process_delivery(redis: aioredis.Redis, delivery_id: str) -> None:
             rate_limit_rps=getattr(endpoint, "rate_limit_rps", None),
         ):
             delivery.status = "pending"
-            delivery.next_retry_at = datetime.now(timezone.utc) + timedelta(seconds=1)
+            delivery.next_retry_at = datetime.now(UTC) + timedelta(seconds=1)
             await db.commit()
             asyncio.create_task(_requeue(redis, delivery_id, 1))
             return
@@ -226,22 +238,30 @@ async def _process_delivery(redis: aioredis.Redis, delivery_id: str) -> None:
         delivery.attempt_count = int(delivery.attempt_count or 0) + 1
         await db.commit()
 
-        _canonical, payload = integration_service.build_outbound_payload(event, endpoint)
+        _canonical, payload = integration_service.build_outbound_payload(
+            event, endpoint
+        )
         payload, media_attachments = await integration_media.prepare_outbound_media(
             event, endpoint, payload
         )
-        body = __import__("json").dumps(payload, separators=(",", ":"), ensure_ascii=False).encode(
-            "utf-8"
+        body = (
+            __import__("json")
+            .dumps(payload, separators=(",", ":"), ensure_ascii=False)
+            .encode("utf-8")
         )
-        ok, response_status, response_body, error_detail, latency_ms = (
-            await integration_service.send_outbound_delivery(
-                endpoint,
-                body=body,
-                payload=payload,
-                idempotency_key=str(delivery.idempotency_key or event.id),
-                media_attachments=media_attachments,
-                media_delivery_mode=getattr(endpoint, "media_delivery_mode", "url"),
-            )
+        (
+            ok,
+            response_status,
+            response_body,
+            error_detail,
+            latency_ms,
+        ) = await integration_service.send_outbound_delivery(
+            endpoint,
+            body=body,
+            payload=payload,
+            idempotency_key=str(delivery.idempotency_key or event.id),
+            media_attachments=media_attachments,
+            media_delivery_mode=getattr(endpoint, "media_delivery_mode", "url"),
         )
 
         if ok:
@@ -267,8 +287,14 @@ async def _process_delivery(redis: aioredis.Redis, delivery_id: str) -> None:
             await db.commit()
             return
 
-        delay = min((int(endpoint.backoff_seconds or 2) * (2 ** max(0, delivery.attempt_count - 1))), 300)
-        delivery.next_retry_at = datetime.now(timezone.utc) + timedelta(seconds=delay)
+        delay = min(
+            (
+                int(endpoint.backoff_seconds or 2)
+                * (2 ** max(0, delivery.attempt_count - 1))
+            ),
+            300,
+        )
+        delivery.next_retry_at = datetime.now(UTC) + timedelta(seconds=delay)
         delivery.status = "pending"
         await db.commit()
         asyncio.create_task(_requeue(redis, str(delivery.id), delay))

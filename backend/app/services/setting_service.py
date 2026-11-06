@@ -31,6 +31,7 @@ _ALLOWED_SOUND_EXT = (".mp3", ".wav", ".ogg", ".m4a", ".aac")
 def _unlink_sound_file(url: str | None) -> None:
     delete_stored_media(url)
 
+
 def _normalize_custom_sounds(raw: object) -> list[dict]:
     if not isinstance(raw, list):
         return []
@@ -95,7 +96,10 @@ async def update_notification_settings(
     settings = await get_settings(db, company_id)
 
     update_data = data.model_dump(exclude_unset=True)
-    if "notification_channels" in update_data and update_data["notification_channels"] is not None:
+    if (
+        "notification_channels" in update_data
+        and update_data["notification_channels"] is not None
+    ):
         incoming = update_data.pop("notification_channels") or {}
         base = dict(settings.notification_channels or {})
         for key, value in incoming.items():
@@ -149,7 +153,9 @@ async def update_security_policy(
     from app.services.mfa_policy_service import merge_security_policy_update
 
     settings = await get_settings(db, company_id)
-    settings.security_policy = merge_security_policy_update(settings.security_policy, roles)
+    settings.security_policy = merge_security_policy_update(
+        settings.security_policy, roles
+    )
     await db.flush()
     await db.refresh(settings)
     return settings
@@ -173,9 +179,11 @@ async def update_sound_registry(
     valid_ids = _valid_sound_ids(current)
     update_data = data.model_dump(exclude_unset=True)
 
-    if "default_sound" in update_data and update_data["default_sound"]:
+    if update_data.get("default_sound"):
         if update_data["default_sound"] not in valid_ids:
-            raise BadRequestException(detail=f"Unknown sound id: {update_data['default_sound']}")
+            raise BadRequestException(
+                detail=f"Unknown sound id: {update_data['default_sound']}"
+            )
         current["default_sound"] = update_data["default_sound"]
 
     if "by_type" in update_data and update_data["by_type"] is not None:
@@ -185,7 +193,9 @@ async def update_sound_registry(
                 by_type.pop(key, None)
             else:
                 if value not in valid_ids:
-                    raise BadRequestException(detail=f"Unknown sound id for {key}: {value}")
+                    raise BadRequestException(
+                        detail=f"Unknown sound id for {key}: {value}"
+                    )
                 by_type[key] = value
         current["by_type"] = by_type
 
@@ -234,7 +244,9 @@ async def add_custom_sound(
             ),
         ) from e
 
-    clean_label = (label or os.path.splitext(original_filename or "")[0] or "Custom sound").strip()
+    clean_label = (
+        label or os.path.splitext(original_filename or "")[0] or "Custom sound"
+    ).strip()
     registry["custom_sounds"].append(
         {
             "id": f"custom_{token}",
@@ -261,11 +273,15 @@ async def delete_custom_sound(
         raise NotFoundException(detail="Custom sound not found")
 
     _unlink_sound_file(match.get("url"))
-    registry["custom_sounds"] = [c for c in registry["custom_sounds"] if c["id"] != sound_id]
+    registry["custom_sounds"] = [
+        c for c in registry["custom_sounds"] if c["id"] != sound_id
+    ]
     # Drop dangling references so playback falls back to the default.
     if registry["default_sound"] == sound_id:
         registry["default_sound"] = DEFAULT_SOUND_ID
-    registry["by_type"] = {k: v for k, v in registry["by_type"].items() if v != sound_id}
+    registry["by_type"] = {
+        k: v for k, v in registry["by_type"].items() if v != sound_id
+    }
 
     settings.sound_registry = registry
     await db.flush()

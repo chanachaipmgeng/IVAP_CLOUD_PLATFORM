@@ -6,7 +6,6 @@ import pytest
 from app.core.config import get_settings
 from app.core.totp import otpauth_qr_svg, otpauth_url, totp_at
 from app.services import mfa_policy_service
-
 from tests.conftest import get_auth_headers
 
 
@@ -26,7 +25,10 @@ def platform_floor(monkeypatch):
 
 def test_platform_floor_parsed_and_filtered(platform_floor):
     platform_floor(" company_admin , SUPERADMIN , not_a_role ")
-    assert mfa_policy_service.platform_required_roles() == {"company_admin", "superadmin"}
+    assert mfa_policy_service.platform_required_roles() == {
+        "company_admin",
+        "superadmin",
+    }
 
 
 def test_tenant_policy_adds_to_floor_but_cannot_drop_below_it(platform_floor):
@@ -119,7 +121,9 @@ async def test_unaffected_role_is_not_restricted(client, normal_user, platform_f
 
 
 @pytest.mark.asyncio
-async def test_required_user_cannot_disable_mfa(client, company_admin_user, platform_floor):
+async def test_required_user_cannot_disable_mfa(
+    client, company_admin_user, platform_floor
+):
     headers = get_auth_headers(company_admin_user)
     setup = await client.post("/api/v1/auth/mfa/setup", headers=headers)
     secret = setup.json()["secret"]
@@ -173,6 +177,8 @@ def test_setup_returns_scannable_qr_svg():
 
 @pytest.mark.asyncio
 async def test_mfa_setup_endpoint_includes_qr(client, normal_user):
-    resp = await client.post("/api/v1/auth/mfa/setup", headers=get_auth_headers(normal_user))
+    resp = await client.post(
+        "/api/v1/auth/mfa/setup", headers=get_auth_headers(normal_user)
+    )
     assert resp.status_code == 200
     assert resp.json()["qr_svg"].startswith("<svg")

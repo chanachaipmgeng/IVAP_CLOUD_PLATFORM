@@ -5,10 +5,11 @@ Revises: 027_enterprise_event_trace
 Create Date: 2026-05-31
 """
 
-from alembic import op
 import sqlalchemy as sa
 from sqlalchemy import inspect
 from sqlalchemy.dialects.postgresql import JSONB, UUID
+
+from alembic import op
 
 revision = "028_enterprise_governance"
 down_revision = "027_enterprise_event_trace"

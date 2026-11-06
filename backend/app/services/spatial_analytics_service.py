@@ -19,7 +19,7 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from typing import Any
 from uuid import UUID
 
@@ -46,7 +46,9 @@ def _spatial_cache_key(kind: str, parts: dict[str, Any]) -> str:
     return f"{SPATIAL_CACHE_PREFIX}{kind}:{digest}"
 
 
-async def _cache_get_json(redis: aioredis.Redis | None, key: str) -> dict[str, Any] | None:
+async def _cache_get_json(
+    redis: aioredis.Redis | None, key: str
+) -> dict[str, Any] | None:
     if redis is None:
         return None
     try:
@@ -76,7 +78,10 @@ async def _cache_set_json(
 
 
 def _range_exceeds_threshold(
-    start_date: datetime | None, end_date: datetime | None, *, hours: int,
+    start_date: datetime | None,
+    end_date: datetime | None,
+    *,
+    hours: int,
 ) -> bool:
     """ช่วงเวลา effective ของ query มากกว่า ``hours`` หรือไม่.
 
@@ -84,7 +89,7 @@ def _range_exceeds_threshold(
     """
     if start_date is None:
         return True
-    end = end_date or datetime.now(timezone.utc)
+    end = end_date or datetime.now(UTC)
     return (end - start_date).total_seconds() > hours * 3600
 
 
@@ -101,9 +106,11 @@ async def _try_query_heatmap_mv(
     คืน ``None`` เมื่อ MV ยังไม่อยู่ — ให้ caller fallback ไปยัง on-the-fly
     """
     # ตรวจการมีอยู่ของ MV เพียงครั้งเดียวต่อ session (cache ใน app-state ก็ได้ภายหลัง)
-    exists = (await db.execute(text(
-        "SELECT 1 FROM pg_matviews WHERE matviewname = 'events_heatmap_daily'"
-    ))).scalar()
+    exists = (
+        await db.execute(
+            text("SELECT 1 FROM pg_matviews WHERE matviewname = 'events_heatmap_daily'")
+        )
+    ).scalar()
     if exists is None:
         return None
 
@@ -137,9 +144,16 @@ async def _try_query_heatmap_mv(
         logger.exception("heatmap MV query failed — fallback to on-the-fly")
         return None
 
-    cells = [{"col": int(r.col), "row": int(r.row_idx), "count": int(r.cnt)} for r in rows]
+    cells = [
+        {"col": int(r.col), "row": int(r.row_idx), "count": int(r.cnt)} for r in rows
+    ]
     max_count = max((c["count"] for c in cells), default=0)
-    return {"grid_size": 20, "cells": cells, "max_count": max_count, "source": "materialized_view"}
+    return {
+        "grid_size": 20,
+        "cells": cells,
+        "max_count": max_count,
+        "source": "materialized_view",
+    }
 
 
 async def get_spatial_heatmap_payload(
@@ -193,6 +207,7 @@ async def get_spatial_heatmap_payload(
     if grid_size == 20 and pipeline_id is None:
         if _range_exceeds_threshold(start_date, end_date, hours=24 * 7):
             from app.services import clickhouse_client
+
             ch_payload = clickhouse_client.query_heatmap_long_range(
                 cid,
                 start_date=start_date,
@@ -206,8 +221,11 @@ async def get_spatial_heatmap_payload(
 
         if _range_exceeds_threshold(start_date, end_date, hours=24):
             mv_payload = await _try_query_heatmap_mv(
-                db, cid,
-                start_date=start_date, end_date=end_date, camera_id=camera_id,
+                db,
+                cid,
+                start_date=start_date,
+                end_date=end_date,
+                camera_id=camera_id,
             )
             if mv_payload is not None:
                 await _cache_set_json(redis, cache_key, mv_payload, ttl)
@@ -215,7 +233,10 @@ async def get_spatial_heatmap_payload(
             # ตก fallback → ใช้ on-the-fly ต่อด้านล่าง
 
     # Build base WHERE clause parts
-    where_parts: list[str] = ["e.payload IS NOT NULL", "e.payload->'detections' IS NOT NULL"]
+    where_parts: list[str] = [
+        "e.payload IS NOT NULL",
+        "e.payload->'detections' IS NOT NULL",
+    ]
     params: dict[str, Any] = {"grid": grid_size}
     if cid is not None:
         where_parts.append("e.company_id = :cid")
@@ -314,18 +335,19 @@ async def get_dwell_time_payload(
         return cached
 
     # Build the query: events ordered by camera + type + time
-    query = (
-        select(
-            Event.camera_id,
-            Camera.name.label("camera_name"),
-            Event.event_type,
-            Event.created_at,
-        )
-        .join(Camera, Camera.id == Event.camera_id, isouter=True)
+    query = select(
+        Event.camera_id,
+        Camera.name.label("camera_name"),
+        Event.event_type,
+        Event.created_at,
+    ).join(Camera, Camera.id == Event.camera_id, isouter=True)
+    query = apply_event_filters(
+        query, cid, start_date, end_date, pipeline_id, camera_id
     )
-    query = apply_event_filters(query, cid, start_date, end_date, pipeline_id, camera_id)
     query = query.where(Event.camera_id.isnot(None)).order_by(
-        Event.camera_id, Event.event_type, Event.created_at,
+        Event.camera_id,
+        Event.event_type,
+        Event.created_at,
     )
     rows = (await db.execute(query)).all()
 
@@ -338,7 +360,9 @@ async def get_dwell_time_payload(
     session_start: datetime | None = None
     prev_time: datetime | None = None
 
-    def _flush_session(cam_id: str, cam_name: str, start: datetime, end: datetime) -> None:
+    def _flush_session(
+        cam_id: str, cam_name: str, start: datetime, end: datetime
+    ) -> None:
         dur = (end - start).total_seconds()
         if dur < 1:
             return
@@ -379,15 +403,19 @@ async def get_dwell_time_payload(
         _flush_session(prev_key[0], "", session_start, prev_time)
 
     cameras = []
-    for stat in sorted(camera_stats.values(), key=lambda s: s["total_dwell"], reverse=True):
+    for stat in sorted(
+        camera_stats.values(), key=lambda s: s["total_dwell"], reverse=True
+    ):
         avg = stat["total_dwell"] / stat["sessions"] if stat["sessions"] else 0
-        cameras.append({
-            "camera_id": stat["camera_id"],
-            "camera_name": stat["camera_name"],
-            "avg_dwell_seconds": round(avg, 1),
-            "total_dwell_seconds": round(stat["total_dwell"], 1),
-            "sessions": stat["sessions"],
-        })
+        cameras.append(
+            {
+                "camera_id": stat["camera_id"],
+                "camera_name": stat["camera_name"],
+                "avg_dwell_seconds": round(avg, 1),
+                "total_dwell_seconds": round(stat["total_dwell"], 1),
+                "sessions": stat["sessions"],
+            }
+        )
 
     out = {"cameras": cameras}
     await _cache_set_json(redis, cache_key, out, ttl)

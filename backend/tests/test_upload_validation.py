@@ -20,7 +20,9 @@ OGG = b"OggS" + b"\x00" * 32
 SVG = b"<svg xmlns='http://www.w3.org/2000/svg'><script>alert(1)</script></svg>"
 
 
-def _upload(data: bytes, filename: str = "f", content_type: str = "application/octet-stream") -> UploadFile:
+def _upload(
+    data: bytes, filename: str = "f", content_type: str = "application/octet-stream"
+) -> UploadFile:
     return UploadFile(
         filename=filename,
         file=io.BytesIO(data),
@@ -49,7 +51,9 @@ async def test_rejects_svg_even_with_image_content_type():
 async def test_rejects_spoofed_content_type_non_image():
     # Client claims image/png but bytes are a script.
     with pytest.raises(BadRequestException):
-        await uv.validate_image_upload(_upload(b"#!/bin/sh\nrm -rf /", "e.png", "image/png"))
+        await uv.validate_image_upload(
+            _upload(b"#!/bin/sh\nrm -rf /", "e.png", "image/png")
+        )
 
 
 @pytest.mark.asyncio

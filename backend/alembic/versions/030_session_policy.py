@@ -5,9 +5,10 @@ Revises: 029_rbac_backfill
 Create Date: 2026-05-31
 """
 
-from alembic import op
 import sqlalchemy as sa
 from sqlalchemy.dialects.postgresql import JSONB
+
+from alembic import op
 
 revision = "030_session_policy"
 down_revision = "029_rbac_backfill"

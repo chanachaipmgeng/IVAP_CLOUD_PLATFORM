@@ -1,17 +1,19 @@
 import json
-from uuid import UUID
-
 import mimetypes
+from uuid import UUID
 
 from fastapi import APIRouter, Depends, File, Form, Query, Request, UploadFile
 from fastapi.responses import FileResponse, Response
 
+from app.core.config import get_settings
 from app.core.dependencies import (
     CurrentUser,
     DBSession,
     RedisClient,
     require_ai_studio_enabled,
     require_permission,
+)
+from app.core.dependencies import (
     resolve_tenant_company_id as _resolve,
 )
 from app.core.exceptions import BadRequestException
@@ -50,7 +52,6 @@ from app.services import (
     playground_service,
     training_run_artifacts_service,
 )
-from app.core.config import get_settings
 from app.utils.upload_validation import (
     read_capped,
     read_video_upload,
@@ -65,6 +66,7 @@ router = APIRouter(
 
 
 # ── Playground ──
+
 
 @router.get("/playground/status", response_model=PlaygroundStatusResponse)
 async def playground_status(
@@ -166,6 +168,7 @@ async def playground_video(
 
 # ── Datasets ──
 
+
 @router.post("/datasets", response_model=DatasetResponse, status_code=201)
 async def create_dataset(
     data: DatasetCreate,
@@ -206,7 +209,9 @@ async def upload_dataset_images(
     company_id: UUID | None = Query(default=None),
 ):
     resolved = _resolve(current_user, company_id)
-    images = await dataset_service.add_images_to_dataset(db, dataset_id, resolved, files)
+    images = await dataset_service.add_images_to_dataset(
+        db, dataset_id, resolved, files
+    )
     return {"uploaded": len(images)}
 
 
@@ -226,7 +231,10 @@ async def upload_dataset_yolo_zip(
     company_id: UUID | None = Query(default=None),
 ):
     """Upload a ZIP (YOLO / Roboflow layout: data.yaml, train|valid|test, images+labels). Replaces prior files in dataset storage."""
-    from app.services.dataset_service import DATASET_ZIP_MAX_BYTES, dataset_zip_max_bytes_label
+    from app.services.dataset_service import (
+        DATASET_ZIP_MAX_BYTES,
+        dataset_zip_max_bytes_label,
+    )
 
     fn = (file.filename or "").lower()
     if not fn.endswith(".zip"):
@@ -241,7 +249,9 @@ async def upload_dataset_yolo_zip(
         except ValueError:
             pass
     resolved = _resolve(current_user, company_id)
-    raw = await read_capped(file, get_settings().MAX_UPLOAD_VIDEO_MB * 1024 * 1024, "Dataset ZIP")
+    raw = await read_capped(
+        file, get_settings().MAX_UPLOAD_VIDEO_MB * 1024 * 1024, "Dataset ZIP"
+    )
     extracted, image_count = await dataset_service.add_yolo_zip_to_dataset(
         db, dataset_id, resolved, raw, created_by=current_user.id
     )
@@ -447,6 +457,7 @@ async def queue_auto_label_job(
 
 # ── Training ──
 
+
 @router.post("/train", response_model=TrainingJobResponse, status_code=201)
 async def create_training_job(
     data: TrainingJobCreate,
@@ -569,7 +580,9 @@ async def get_training_job_progress(
         return {"job_id": str(job_id), "raw": raw}
 
 
-@router.get("/train/{job_id}/run-artifacts", response_model=TrainingRunArtifactsResponse)
+@router.get(
+    "/train/{job_id}/run-artifacts", response_model=TrainingRunArtifactsResponse
+)
 async def get_training_run_artifacts(
     job_id: UUID,
     db: DBSession,
@@ -585,9 +598,8 @@ async def get_training_run_artifacts(
         or "Dataset (removed)"
     )
     version_label = (
-        (job.dataset_version.version_label if job.dataset_version else None)
-        or job.dataset_version_label_snapshot
-    )
+        job.dataset_version.version_label if job.dataset_version else None
+    ) or job.dataset_version_label_snapshot
     dataset_removed = job.dataset_id is None and bool(
         job.dataset_name_snapshot or dataset_name != "Dataset (removed)"
     )
@@ -632,13 +644,17 @@ async def download_training_artifact(
     """Download a single training-run artifact (tenant-scoped, allowlisted filenames)."""
     resolved = _resolve(current_user, company_id)
     await ai_studio_service.get_training_job(db, job_id, resolved)
-    path = training_run_artifacts_service.resolve_training_artifact_path(job_id, filename)
+    path = training_run_artifacts_service.resolve_training_artifact_path(
+        job_id, filename
+    )
     if not path:
         from app.core.exceptions import NotFoundException
 
         raise NotFoundException(detail="Artifact not found")
     media_type, _ = mimetypes.guess_type(path)
-    return FileResponse(path, media_type=media_type or "application/octet-stream", filename=filename)
+    return FileResponse(
+        path, media_type=media_type or "application/octet-stream", filename=filename
+    )
 
 
 @router.post("/train/{job_id}/promote", response_model=AIModelResponse, status_code=201)

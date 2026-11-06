@@ -5,10 +5,10 @@ implementations for Email, SMS (stub), Webhook and LINE Notify.
 
 import logging
 import smtplib
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
-from typing import Any, Dict
+from typing import Any
 
 import httpx
 
@@ -20,7 +20,7 @@ class NotificationProvider:
 
     async def send(
         self, recipient: str, subject: str, message: str, **kwargs: Any
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         raise NotImplementedError
 
 
@@ -40,7 +40,9 @@ class EmailProvider(NotificationProvider):
         self.password = password
         self.from_email = from_email or username
 
-    async def send(self, recipient: str, subject: str, message: str, **kwargs: Any) -> Dict[str, Any]:
+    async def send(
+        self, recipient: str, subject: str, message: str, **kwargs: Any
+    ) -> dict[str, Any]:
         try:
             msg = MIMEMultipart("alternative")
             msg["From"] = kwargs.get("from_email") or self.from_email
@@ -67,7 +69,9 @@ class SMSProvider(NotificationProvider):
     gateway and gate it behind ``ENABLE_SMS_GATEWAY=1`` before returning success.
     """
 
-    async def send(self, recipient: str, subject: str, message: str, **kwargs: Any) -> Dict[str, Any]:
+    async def send(
+        self, recipient: str, subject: str, message: str, **kwargs: Any
+    ) -> dict[str, Any]:
         logger.warning(
             "[SMS stub] refusing send to=%s — SMS gateway not configured "
             "(ENABLE_SMS_GATEWAY + provider credentials required)",
@@ -81,12 +85,18 @@ class SMSProvider(NotificationProvider):
 
 
 class WebhookProvider(NotificationProvider):
-    async def send(self, recipient: str, subject: str, message: str, **kwargs: Any) -> Dict[str, Any]:
+    async def send(
+        self, recipient: str, subject: str, message: str, **kwargs: Any
+    ) -> dict[str, Any]:
         try:
             payload = {"subject": subject, "message": message, **kwargs.get("data", {})}
             async with httpx.AsyncClient(timeout=10) as client:
                 resp = await client.post(recipient, json=payload)
-            return {"success": resp.status_code < 400, "provider": "webhook", "status": resp.status_code}
+            return {
+                "success": resp.status_code < 400,
+                "provider": "webhook",
+                "status": resp.status_code,
+            }
         except Exception as exc:
             logger.error("Webhook failed: %s", exc)
             return {"success": False, "provider": "webhook", "error": str(exc)}
@@ -96,14 +106,20 @@ class LineNotifyProvider(NotificationProvider):
     def __init__(self, token: str):
         self.token = token
 
-    async def send(self, recipient: str, subject: str, message: str, **kwargs: Any) -> Dict[str, Any]:
+    async def send(
+        self, recipient: str, subject: str, message: str, **kwargs: Any
+    ) -> dict[str, Any]:
         try:
             url = "https://notify-api.line.me/api/notify"
             headers = {"Authorization": f"Bearer {self.token}"}
             body = f"{subject}\n{message}" if subject else message
             async with httpx.AsyncClient(timeout=10) as client:
                 resp = await client.post(url, headers=headers, data={"message": body})
-            return {"success": resp.status_code == 200, "provider": "line", "status": resp.status_code}
+            return {
+                "success": resp.status_code == 200,
+                "provider": "line",
+                "status": resp.status_code,
+            }
         except Exception as exc:
             logger.error("LINE Notify failed: %s", exc)
             return {"success": False, "provider": "line", "error": str(exc)}
@@ -116,7 +132,9 @@ class TelegramProvider(NotificationProvider):
         self.bot_token = bot_token
         self.chat_id = chat_id
 
-    async def send(self, recipient: str, subject: str, message: str, **kwargs: Any) -> Dict[str, Any]:
+    async def send(
+        self, recipient: str, subject: str, message: str, **kwargs: Any
+    ) -> dict[str, Any]:
         try:
             url = f"https://api.telegram.org/bot{self.bot_token}/sendMessage"
             text = f"*{subject}*\n{message}" if subject else message
@@ -133,7 +151,9 @@ class TelegramProvider(NotificationProvider):
             logger.error("Telegram send failed: %s", exc)
             return {"success": False, "provider": "telegram", "error": str(exc)}
 
-    async def send_photo(self, recipient: str, subject: str, caption: str, photo_url: str) -> Dict[str, Any]:
+    async def send_photo(
+        self, recipient: str, subject: str, caption: str, photo_url: str
+    ) -> dict[str, Any]:
         try:
             url = f"https://api.telegram.org/bot{self.bot_token}/sendPhoto"
             payload = {
@@ -154,13 +174,15 @@ class TelegramProvider(NotificationProvider):
 class DiscordProvider(NotificationProvider):
     """Send notifications via Discord webhook."""
 
-    async def send(self, recipient: str, subject: str, message: str, **kwargs: Any) -> Dict[str, Any]:
+    async def send(
+        self, recipient: str, subject: str, message: str, **kwargs: Any
+    ) -> dict[str, Any]:
         try:
-            embed: Dict[str, Any] = {
+            embed: dict[str, Any] = {
                 "title": subject or "AI Vision Alert",
                 "description": message,
                 "color": 0xFF4444,
-                "timestamp": datetime.now(timezone.utc).isoformat(),
+                "timestamp": datetime.now(UTC).isoformat(),
             }
             image_url = kwargs.get("image_url")
             if image_url:
@@ -168,7 +190,11 @@ class DiscordProvider(NotificationProvider):
             payload = {"embeds": [embed]}
             async with httpx.AsyncClient(timeout=10) as client:
                 resp = await client.post(recipient, json=payload)
-            return {"success": resp.status_code < 400, "provider": "discord", "status": resp.status_code}
+            return {
+                "success": resp.status_code < 400,
+                "provider": "discord",
+                "status": resp.status_code,
+            }
         except Exception as exc:
             logger.error("Discord webhook failed: %s", exc)
             return {"success": False, "provider": "discord", "error": str(exc)}

@@ -14,7 +14,11 @@ import redis.asyncio as aioredis
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.exceptions import BadRequestException, ForbiddenException, UnauthorizedException
+from app.core.exceptions import (
+    BadRequestException,
+    ForbiddenException,
+    UnauthorizedException,
+)
 from app.models.governance import SsoProvider
 from app.models.user import User
 from app.schemas.user_schema import Token
@@ -48,7 +52,9 @@ def oidc_redirect_uri() -> str:
     configured = (os.environ.get("SSO_OIDC_REDIRECT_URI") or "").strip()
     if configured:
         return configured
-    api_base = (os.environ.get("SSO_API_PUBLIC_URL") or "http://localhost:8000").rstrip("/")
+    api_base = (os.environ.get("SSO_API_PUBLIC_URL") or "http://localhost:8000").rstrip(
+        "/"
+    )
     return f"{api_base}/api/v1/auth/sso/callback"
 
 
@@ -204,7 +210,9 @@ async def complete_oidc_callback(
         token_body = token_resp.json()
         access_token = token_body.get("access_token")
         if not access_token:
-            raise UnauthorizedException(detail="SSO token response missing access_token")
+            raise UnauthorizedException(
+                detail="SSO token response missing access_token"
+            )
 
         email = None
         if userinfo_endpoint:
@@ -241,7 +249,9 @@ async def complete_oidc_callback(
     return await user_service.issue_auth_tokens(db, user)
 
 
-def frontend_success_redirect(access_token: str, refresh_token: str | None = None) -> str:
+def frontend_success_redirect(
+    access_token: str, refresh_token: str | None = None
+) -> str:
     from urllib.parse import quote
 
     base = _frontend_redirect_base()

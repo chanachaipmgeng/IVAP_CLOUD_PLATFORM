@@ -32,7 +32,9 @@ async def create_api_key(
 
     company_id = current_user.company_id
     if company_id is None:
-        raise BadRequestException(detail="Superadmin must act within a company context to create API keys")
+        raise BadRequestException(
+            detail="Superadmin must act within a company context to create API keys"
+        )
 
     svc = ApiKeyService(db)
     row, raw_key = await svc.create(
@@ -49,7 +51,11 @@ async def create_api_key(
         resource_type="api_key",
         resource_id=str(row.id),
         company_id=company_id,
-        after_state={"name": row.name, "prefix": row.prefix, "scopes": row.scopes or []},
+        after_state={
+            "name": row.name,
+            "prefix": row.prefix,
+            "scopes": row.scopes or [],
+        },
     )
     return ApiKeyCreatedResponse(
         id=row.id,

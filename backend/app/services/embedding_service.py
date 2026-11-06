@@ -1,6 +1,5 @@
 import io
 import logging
-from typing import Optional
 
 import numpy as np
 from PIL import Image
@@ -50,7 +49,7 @@ MIN_FACE_SIZE = 80
 MIN_DET_SCORE = 0.5
 
 
-def extract_embedding(image_bytes: bytes) -> Optional[list[float]]:
+def extract_embedding(image_bytes: bytes) -> list[float] | None:
     app = _get_face_app()
     if app is None:
         return None
@@ -63,7 +62,9 @@ def extract_embedding(image_bytes: bytes) -> Optional[list[float]]:
         return None
 
     if len(faces) > 1:
-        logger.warning("Multiple faces detected (%d), using highest confidence", len(faces))
+        logger.warning(
+            "Multiple faces detected (%d), using highest confidence", len(faces)
+        )
 
     best_face = max(faces, key=lambda f: f.det_score)
 
@@ -75,7 +76,9 @@ def extract_embedding(image_bytes: bytes) -> Optional[list[float]]:
     face_w = bbox[2] - bbox[0]
     face_h = bbox[3] - bbox[1]
     if face_w < MIN_FACE_SIZE or face_h < MIN_FACE_SIZE:
-        logger.warning("Face too small: %dx%d (min %d)", int(face_w), int(face_h), MIN_FACE_SIZE)
+        logger.warning(
+            "Face too small: %dx%d (min %d)", int(face_w), int(face_h), MIN_FACE_SIZE
+        )
         return None
 
     if best_face.embedding is None:

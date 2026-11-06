@@ -27,6 +27,9 @@ class APIHeadersMiddleware(BaseHTTPMiddleware):
         # reload answered from browser cache without the new row). Media
         # mounts (/snapshots, /clips, …) are intentionally exempt — they use
         # immutable, uuid-named files cached by nginx and the browser.
-        if request.url.path.startswith("/api/") and "cache-control" not in response.headers:
+        if (
+            request.url.path.startswith("/api/")
+            and "cache-control" not in response.headers
+        ):
             response.headers["Cache-Control"] = "no-store"
         return response

@@ -72,8 +72,12 @@ class SessionPolicyUpdate(BaseModel):
 
 class SessionPolicyResponse(BaseModel):
     idle_timeout_minutes: int = Field(description="Effective idle logout threshold")
-    idle_warning_lead_minutes: int = Field(description="Minutes before timeout to show warning")
-    access_token_expire_minutes: int = Field(description="JWT access token lifetime (platform)")
+    idle_warning_lead_minutes: int = Field(
+        description="Minutes before timeout to show warning"
+    )
+    access_token_expire_minutes: int = Field(
+        description="JWT access token lifetime (platform)"
+    )
     refresh_token_enabled: bool = Field(description="Whether refresh tokens are issued")
 
 

@@ -5,13 +5,12 @@ import logging
 import os
 import socket
 import time
-from datetime import datetime, timezone
+from collections.abc import Awaitable, Callable
+from datetime import UTC, datetime
 from typing import Any, Literal
 from uuid import UUID
 
 import redis.asyncio as aioredis
-from collections.abc import Awaitable, Callable
-
 from prometheus_client import Counter, Gauge, Histogram
 
 from app.db.session import AsyncSessionLocal
@@ -91,8 +90,8 @@ def _observe_e2e_latency(event_data: dict[str, Any], event_type: str) -> None:
     except (ValueError, TypeError):
         return
     if t0.tzinfo is None:
-        t0 = t0.replace(tzinfo=timezone.utc)
-    delta = (datetime.now(timezone.utc) - t0).total_seconds()
+        t0 = t0.replace(tzinfo=UTC)
+    delta = (datetime.now(UTC) - t0).total_seconds()
     if delta < 0 or delta > _E2E_LATENCY_SANITY_CAP_SECONDS:
         return
     event_e2e_latency.labels(event_type=event_type or "detection").observe(delta)
@@ -165,7 +164,9 @@ async def _release_ingest_slot(
     try:
         await redis_client.delete(_ingest_dedupe_key(str(ingest_id)))
     except Exception:
-        logger.exception("Failed to release ingest dedupe slot for ingest_id=%s", ingest_id)
+        logger.exception(
+            "Failed to release ingest dedupe slot for ingest_id=%s", ingest_id
+        )
 
 
 async def _mark_ingest_complete(
@@ -244,7 +245,9 @@ async def _prepare_ingest_persist(
         return True
 
 
-async def _push_dlq(redis_client: aioredis.Redis, raw_payload: str, fail_count: int = 0) -> None:
+async def _push_dlq(
+    redis_client: aioredis.Redis, raw_payload: str, fail_count: int = 0
+) -> None:
     try:
         await redis_client.lpush(EVENTS_DLQ_KEY, _dlq_envelope(raw_payload, fail_count))
     except Exception:
@@ -267,7 +270,9 @@ async def _try_persist_and_notify(
 
     ok, schema_err = validate_event_envelope(event_data)
     if not ok:
-        logger.warning("Event envelope failed schema validation (%s) — skipping", schema_err)
+        logger.warning(
+            "Event envelope failed schema validation (%s) — skipping", schema_err
+        )
         return "skip"
 
     ingest_id = event_data.get("ingest_id")
@@ -351,7 +356,9 @@ async def _try_persist_and_notify(
     return "ok"
 
 
-async def _try_persist_and_notify_batch(payload_strs: list[str], redis_client: aioredis.Redis) -> None:
+async def _try_persist_and_notify_batch(
+    payload_strs: list[str], redis_client: aioredis.Redis
+) -> None:
     valid_events = []
     failed_payloads = []
 
@@ -398,16 +405,15 @@ async def _try_persist_and_notify_batch(payload_strs: list[str], redis_client: a
             await _push_dlq(redis_client, f, 0)
         return
 
-    from app.services.event_service import create_events_bulk
     from sqlalchemy import select
+
+    from app.services.event_service import create_events_bulk
 
     async with AsyncSessionLocal() as db:
         try:
             pipe_ids = list({e[2].pipeline_id for e in valid_events})
             stmt = select(Pipeline).where(Pipeline.id.in_(pipe_ids))
-            pipelines = {
-                p.id: p for p in (await db.execute(stmt)).scalars().all()
-            }
+            pipelines = {p.id: p for p in (await db.execute(stmt)).scalars().all()}
             creates: list[EventCreate] = []
             for _raw, event_data, ec in valid_events:
                 pl = pipelines.get(ec.pipeline_id)
@@ -430,8 +436,7 @@ async def _try_persist_and_notify_batch(payload_strs: list[str], redis_client: a
             logger.info("Bulk persisted %d events", len(saved_events))
 
             pipe_configs = {
-                pid: (p.ai_config if p else None)
-                for pid, p in pipelines.items()
+                pid: (p.ai_config if p else None) for pid, p in pipelines.items()
             }
 
             for (_raw, event_data, event_create), saved_event in zip(
@@ -452,7 +457,9 @@ async def _try_persist_and_notify_batch(payload_strs: list[str], redis_client: a
                         pipeline_notify=pipeline_notify,
                         event_id=saved_event.id,
                     )
-                    scheduled = await schedule_deliveries_for_event(db, event=saved_event)
+                    scheduled = await schedule_deliveries_for_event(
+                        db, event=saved_event
+                    )
                     await enqueue_scheduled_deliveries(db, redis_client, scheduled)
                     _observe_e2e_latency(event_data, event_create.event_type)
                 except Exception:
@@ -462,9 +469,7 @@ async def _try_persist_and_notify_batch(payload_strs: list[str], redis_client: a
             await db.rollback()
             logger.exception("Failed to persist bulk events")
             for _raw, event_data, _ in valid_events:
-                await _release_ingest_slot(
-                    redis_client, event_data.get("ingest_id")
-                )
+                await _release_ingest_slot(redis_client, event_data.get("ingest_id"))
             for raw, _, _ in valid_events:
                 await _push_dlq(redis_client, raw, 0)
             for f in failed_payloads:
@@ -567,9 +572,7 @@ async def consume_events(redis_client: aioredis.Redis) -> None:
             payload_str = _payload_from_stream_fields(fields)
             if payload_str is None:
                 with contextlib.suppress(Exception):
-                    await redis_client.xack(
-                        EVENTS_STREAM_KEY, EVENTS_STREAM_GROUP, sid
-                    )
+                    await redis_client.xack(EVENTS_STREAM_KEY, EVENTS_STREAM_GROUP, sid)
                 continue
             await inbox.put((sid, payload_str))
 
@@ -658,7 +661,7 @@ async def consume_events(redis_client: aioredis.Redis) -> None:
                 )
                 try:
                     item = await asyncio.wait_for(inbox.get(), timeout=timeout)
-                except asyncio.TimeoutError:
+                except TimeoutError:
                     item = None
 
                 if item is not None:
@@ -676,7 +679,9 @@ async def consume_events(redis_client: aioredis.Redis) -> None:
                     continue
 
                 try:
-                    await _try_persist_and_notify_batch(list(batch_payloads), redis_client)
+                    await _try_persist_and_notify_batch(
+                        list(batch_payloads), redis_client
+                    )
                 except Exception:
                     logger.exception("Stream event batch persist failed")
                     for raw in batch_payloads:
@@ -688,14 +693,18 @@ async def consume_events(redis_client: aioredis.Redis) -> None:
                                 EVENTS_STREAM_KEY, EVENTS_STREAM_GROUP, *batch_ids
                             )
                         except Exception:
-                            logger.exception("XACK failed for %d messages", len(batch_ids))
+                            logger.exception(
+                                "XACK failed for %d messages", len(batch_ids)
+                            )
                 batch_payloads.clear()
                 batch_ids.clear()
                 last_flush = time.monotonic()
         except asyncio.CancelledError:
             if batch_payloads:
                 with contextlib.suppress(Exception):
-                    await _try_persist_and_notify_batch(list(batch_payloads), redis_client)
+                    await _try_persist_and_notify_batch(
+                        list(batch_payloads), redis_client
+                    )
                 with contextlib.suppress(Exception):
                     if batch_ids:
                         await redis_client.xack(
@@ -906,7 +915,9 @@ async def consume_events_kafka() -> None:
     )
     try:
         await consumer.start()
-        logger.info("Kafka event consumer started (topic=%s)", kafka_broker.TOPIC_EVENTS)
+        logger.info(
+            "Kafka event consumer started (topic=%s)", kafka_broker.TOPIC_EVENTS
+        )
     except Exception:
         logger.exception("Kafka event consumer start failed — skipping")
         return
@@ -914,11 +925,16 @@ async def consume_events_kafka() -> None:
     try:
         batch: list[str] = []
         import time
+
         last_flush = time.monotonic()
         async for msg in consumer:
             try:
                 raw = msg.value
-                payload_str = raw.decode("utf-8") if isinstance(raw, (bytes, bytearray)) else str(raw)
+                payload_str = (
+                    raw.decode("utf-8")
+                    if isinstance(raw, (bytes, bytearray))
+                    else str(raw)
+                )
                 batch.append(payload_str)
             except Exception:
                 logger.exception("Kafka message decode failed")
@@ -972,6 +988,7 @@ async def consume_events_kafka() -> None:
 async def start_event_background_tasks_kafka() -> asyncio.Task | None:
     """Optional Kafka task — return None when disabled."""
     from app.services import kafka_broker
+
     if not kafka_broker.is_enabled():
         return None
     return asyncio.create_task(consume_events_kafka(), name="event-consumer-kafka")

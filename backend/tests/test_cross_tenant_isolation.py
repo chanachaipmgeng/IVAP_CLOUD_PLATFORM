@@ -22,7 +22,6 @@ from app.models.event import Event
 from app.models.tenant import Company, Location
 from app.models.user import User, UserRole
 from app.models.vision import AIModel, Camera, Pipeline
-
 from tests.conftest import get_auth_headers
 
 
@@ -152,7 +151,9 @@ async def test_company_id_param_cannot_select_other_tenant(client, two_tenants, 
     # Either reject outright or silently scope back to the caller's company.
     assert resp.status_code in (200, 400, 403), f"{path} → {resp.status_code}"
     if resp.status_code == 200:
-        leaked = _collect_strings(resp.json()) & _tenant_b_fingerprints(two_tenants["b"])
+        leaked = _collect_strings(resp.json()) & _tenant_b_fingerprints(
+            two_tenants["b"]
+        )
         assert not leaked, f"{path}?company_id=B leaked company-B data: {leaked}"
 
 
@@ -174,7 +175,9 @@ async def test_get_by_id_blocks_other_tenant_resources(client, two_tenants):
 
 
 @pytest.mark.asyncio
-async def test_superadmin_can_scope_to_any_company(client, superadmin_user, two_tenants):
+async def test_superadmin_can_scope_to_any_company(
+    client, superadmin_user, two_tenants
+):
     """Sanity: the isolation above comes from tenancy rules, not broken seeds."""
     headers = get_auth_headers(superadmin_user)
     b = two_tenants["b"]

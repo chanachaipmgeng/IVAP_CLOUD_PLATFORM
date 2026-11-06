@@ -47,8 +47,8 @@ class Settings(BaseSettings):
     # outbound INTEGRATION_S3_* delivery feature.
     MEDIA_STORAGE_BACKEND: str = "local"
     MEDIA_S3_BUCKET: str = ""
-    MEDIA_S3_ENDPOINT: str = ""            # MinIO/custom endpoint; empty = AWS
-    MEDIA_S3_PREFIX: str = "media"         # key prefix inside the bucket
+    MEDIA_S3_ENDPOINT: str = ""  # MinIO/custom endpoint; empty = AWS
+    MEDIA_S3_PREFIX: str = "media"  # key prefix inside the bucket
     MEDIA_S3_PRESIGN_TTL_SECONDS: int = 3600
 
     SECRET_KEY: str
@@ -141,8 +141,13 @@ class Settings(BaseSettings):
         problems: list[str] = []
 
         weak_secrets = {
-            "", "change-me", "changeme", "secret", "test",
-            "test-secret-key", "generate-a-strong-random-key",
+            "",
+            "change-me",
+            "changeme",
+            "secret",
+            "test",
+            "test-secret-key",
+            "generate-a-strong-random-key",
         }
         if self.SECRET_KEY.strip().lower() in weak_secrets or len(self.SECRET_KEY) < 32:
             problems.append(
@@ -154,7 +159,11 @@ class Settings(BaseSettings):
         try:
             import json as _json
 
-            rotation_keys = _json.loads(self.JWT_SIGNING_KEYS) if self.JWT_SIGNING_KEYS.strip() else {}
+            rotation_keys = (
+                _json.loads(self.JWT_SIGNING_KEYS)
+                if self.JWT_SIGNING_KEYS.strip()
+                else {}
+            )
         except ValueError:
             rotation_keys = None
             problems.append("JWT_SIGNING_KEYS must be valid JSON ({kid: secret})")

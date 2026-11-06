@@ -47,7 +47,9 @@ async def record(
         resource_type=resource_type,
         resource_id=resource_id,
         user_id=getattr(actor, "id", None),
-        company_id=company_id if company_id is not None else getattr(actor, "company_id", None),
+        company_id=company_id
+        if company_id is not None
+        else getattr(actor, "company_id", None),
         detail=detail,
         ip_address=ip,
         user_agent=ua,
@@ -122,7 +124,13 @@ async def list_audit_logs(
         count_q = count_q.where(AuditLog.resource_type == resource_type)
 
     total = (await db.execute(count_q)).scalar_one()
-    rows = (await db.execute(
-        query.order_by(AuditLog.created_at.desc()).offset(skip).limit(limit)
-    )).scalars().all()
+    rows = (
+        (
+            await db.execute(
+                query.order_by(AuditLog.created_at.desc()).offset(skip).limit(limit)
+            )
+        )
+        .scalars()
+        .all()
+    )
     return list(rows), total

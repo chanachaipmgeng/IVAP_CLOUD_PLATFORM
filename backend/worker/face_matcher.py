@@ -25,7 +25,6 @@ def _get_pool(database_url: str):
     if _pool is not None:
         return _pool
 
-    import psycopg2
     from psycopg2 import pool as pg_pool
 
     sync_url = database_url.replace("postgresql+asyncpg://", "postgresql://")

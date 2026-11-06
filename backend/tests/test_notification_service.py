@@ -103,10 +103,14 @@ async def test_notify_event_skips_when_pipeline_disabled(
         "event_type": "x",
     }
     with patch(
-        "app.services.notification_service.send_line_notify", new=AsyncMock(return_value=True),
+        "app.services.notification_service.send_line_notify",
+        new=AsyncMock(return_value=True),
     ) as mock_line:
         await notify_event(
-            db_session, company_id, "yolov8_detection", event_data,
+            db_session,
+            company_id,
+            "yolov8_detection",
+            event_data,
             pipeline_notify={"enabled": False},
         )
     mock_line.assert_not_called()
@@ -129,7 +133,8 @@ async def test_notify_event_skips_mismatched_event_type(
     db_session.add(settings)
     await db_session.commit()
     with patch(
-        "app.services.notification_service.send_line_notify", new=AsyncMock(return_value=True),
+        "app.services.notification_service.send_line_notify",
+        new=AsyncMock(return_value=True),
     ) as mock_line:
         await notify_event(
             db_session,

@@ -37,16 +37,12 @@ class User(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     mfa_enabled: Mapped[bool] = mapped_column(
         Boolean, default=False, nullable=False, server_default="false"
     )
-    face_embedding = mapped_column(
-        Vector(512), nullable=True
-    )
+    face_embedding = mapped_column(Vector(512), nullable=True)
     ui_preferences: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
 
     company: Mapped["Company"] = relationship(back_populates="users")  # noqa: F821
 
     __table_args__ = (
         # Unique email per company (NULL company_id = superadmin)
-        UniqueConstraint(
-            "email", "company_id", name="uix_user_email_company"
-        ),
+        UniqueConstraint("email", "company_id", name="uix_user_email_company"),
     )

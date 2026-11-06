@@ -26,6 +26,7 @@ async def test_rbac_seed_creates_roles(db_session: AsyncSession, test_company: C
     await rbac_service.ensure_system_roles(db_session, test_company.id)
     await db_session.commit()
     from sqlalchemy import select
+
     from app.models.governance import Role
 
     result = await db_session.execute(
@@ -37,7 +38,9 @@ async def test_rbac_seed_creates_roles(db_session: AsyncSession, test_company: C
 
 
 @pytest.mark.asyncio
-async def test_saved_view_crud(db_session: AsyncSession, test_company: Company, company_admin_user: User):
+async def test_saved_view_crud(
+    db_session: AsyncSession, test_company: Company, company_admin_user: User
+):
     view = await saved_view_service.create_saved_view(
         db_session,
         company_id=test_company.id,

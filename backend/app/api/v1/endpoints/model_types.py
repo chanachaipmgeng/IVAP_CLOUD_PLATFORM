@@ -47,6 +47,7 @@ def list_model_types() -> list[ModelTypeResponse]:
             ensure_adapters_loaded,
             get_adapter_descriptors,
         )
+
         ensure_adapters_loaded()
 
         # Group aliases (model_type strings) by their adapter class so we can
@@ -62,7 +63,10 @@ def list_model_types() -> list[ModelTypeResponse]:
         for d in get_adapter_descriptors():
             descriptor_aliases: list[str] = []
             for cls_id, cls in cls_by_id.items():
-                if any(getattr(x, "code", None) == d.code for x in (getattr(cls, "descriptors", ()) or ())):
+                if any(
+                    getattr(x, "code", None) == d.code
+                    for x in (getattr(cls, "descriptors", ()) or ())
+                ):
                     descriptor_aliases.extend(aliases_by_cls.get(cls_id, []))
             out.append(
                 ModelTypeResponse(
@@ -79,6 +83,7 @@ def list_model_types() -> list[ModelTypeResponse]:
         return out
     except Exception:
         from app.utils.pipeline_ai_config import _LEGACY_ALLOWED_MODEL_TYPES
+
         return [
             ModelTypeResponse(code=t, label=t, aliases=[t])
             for t in sorted(_LEGACY_ALLOWED_MODEL_TYPES)

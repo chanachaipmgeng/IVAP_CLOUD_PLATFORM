@@ -14,7 +14,9 @@ from worker.playground_runner import _infer_device, run_playground_inference_syn
 def test_infer_device_reads_worker_device(monkeypatch):
     monkeypatch.setattr(
         "worker.playground_runner.get_worker_settings",
-        lambda: WorkerSettings(DATABASE_URL="sqlite:///./_unused.db", WORKER_DEVICE="cuda:0"),
+        lambda: WorkerSettings(
+            DATABASE_URL="sqlite:///./_unused.db", WORKER_DEVICE="cuda:0"
+        ),
     )
     assert _infer_device() == "cuda:0"
 
@@ -34,7 +36,9 @@ def test_playground_face_acquires_with_worker_device(monkeypatch, tmp_path):
 
     monkeypatch.setattr(
         "worker.playground_runner.get_worker_settings",
-        lambda: WorkerSettings(DATABASE_URL="sqlite:///./_unused.db", WORKER_DEVICE="cuda:0"),
+        lambda: WorkerSettings(
+            DATABASE_URL="sqlite:///./_unused.db", WORKER_DEVICE="cuda:0"
+        ),
     )
     monkeypatch.setattr("worker.playground_runner.acquire_face", fake_acquire)
     monkeypatch.setattr(

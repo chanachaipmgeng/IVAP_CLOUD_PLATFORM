@@ -1,15 +1,14 @@
 import asyncio
 from logging.config import fileConfig
 
-from alembic import context
 from sqlalchemy import pool
 from sqlalchemy.ext.asyncio import async_engine_from_config
 
-from app.core.config import get_settings
-from app.db.base import Base
-
 # Import all models so Alembic can detect them for autogenerate
 import app.models  # noqa: F401
+from alembic import context
+from app.core.config import get_settings
+from app.db.base import Base
 
 config = context.config
 

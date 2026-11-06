@@ -20,7 +20,13 @@ from app.models.user import User
 
 # Roles a policy may name. Keeps a typo'd role from silently locking nobody out
 # (or, worse, from being stored and then matching a future role rename).
-KNOWN_ROLES: tuple[str, ...] = ("superadmin", "company_admin", "manager", "operator", "viewer")
+KNOWN_ROLES: tuple[str, ...] = (
+    "superadmin",
+    "company_admin",
+    "manager",
+    "operator",
+    "viewer",
+)
 
 
 def platform_required_roles() -> set[str]:

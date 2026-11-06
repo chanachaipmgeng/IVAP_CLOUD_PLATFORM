@@ -198,9 +198,7 @@ def convert_voc_to_yolo(raw: bytes) -> ConvertResult:
     return out
 
 
-def convert_yolo_to_voc(
-    images: list[ConvertedAnnotation], classes: list[str]
-) -> bytes:
+def convert_yolo_to_voc(images: list[ConvertedAnnotation], classes: list[str]) -> bytes:
     """Serialize YOLO-normalized annotations into a ZIP of VOC XML files."""
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
@@ -255,7 +253,9 @@ def convert_labelme_to_yolo(raw: bytes) -> ConvertResult:
             h = int(doc.get("imageHeight") or 0)
             if not w or not h:
                 continue
-            filename = doc.get("imagePath") or os.path.splitext(member.filename)[0] + ".jpg"
+            filename = (
+                doc.get("imagePath") or os.path.splitext(member.filename)[0] + ".jpg"
+            )
             anns: list[dict] = []
             for shape in doc.get("shapes", []):
                 label = (shape.get("label") or "").strip()

@@ -5,8 +5,9 @@ Revises: 035_integration_transport
 Create Date: 2026-06-01
 """
 
-from alembic import op
 import sqlalchemy as sa
+
+from alembic import op
 
 revision = "036_integration_media_delivery"
 down_revision = "035_integration_transport"

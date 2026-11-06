@@ -97,20 +97,30 @@ class StoredObject:
     @property
     def s3_key(self) -> str:
         prefix = get_settings().MEDIA_S3_PREFIX.strip().strip("/")
-        return f"{prefix}/{self.category}/{self.filename}" if prefix else f"{self.category}/{self.filename}"
+        return (
+            f"{prefix}/{self.category}/{self.filename}"
+            if prefix
+            else f"{self.category}/{self.filename}"
+        )
 
 
 class MediaStorage:
     """Write/delete a blob and resolve its public URL. Filenames are caller-chosen
     and expected to be uuid-suffixed (media is write-once, never overwritten)."""
 
-    def save(self, category: str, filename: str, data: bytes) -> str:  # pragma: no cover - interface
+    def save(
+        self, category: str, filename: str, data: bytes
+    ) -> str:  # pragma: no cover - interface
         raise NotImplementedError
 
-    def delete(self, category: str, filename: str) -> bool:  # pragma: no cover - interface
+    def delete(
+        self, category: str, filename: str
+    ) -> bool:  # pragma: no cover - interface
         raise NotImplementedError
 
-    def public_url(self, category: str, filename: str) -> str:  # pragma: no cover - interface
+    def public_url(
+        self, category: str, filename: str
+    ) -> str:  # pragma: no cover - interface
         raise NotImplementedError
 
 
@@ -153,7 +163,9 @@ class S3MediaStorage(MediaStorage):
         kwargs: dict[str, str] = {}
         if s.MEDIA_S3_ENDPOINT.strip():
             kwargs["endpoint_url"] = s.MEDIA_S3_ENDPOINT.strip()
-        region = os.environ.get("AWS_REGION", os.environ.get("AWS_DEFAULT_REGION", "us-east-1"))
+        region = os.environ.get(
+            "AWS_REGION", os.environ.get("AWS_DEFAULT_REGION", "us-east-1")
+        )
         return boto3.client("s3", region_name=region, **kwargs)
 
     def _bucket(self) -> str:

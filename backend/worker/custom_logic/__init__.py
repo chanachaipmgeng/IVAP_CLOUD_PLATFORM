@@ -26,6 +26,7 @@ behaviour when ``track_id`` is missing.
 
 from __future__ import annotations
 
+from . import builtin  # noqa: F401  (side-effect import to register built-ins)
 from .base import (
     CUSTOM_LOGIC_REGISTRY,
     CustomLogicHandler,
@@ -34,7 +35,6 @@ from .base import (
     list_handlers,
     register_custom_logic,
 )
-from . import builtin  # noqa: F401  (side-effect import to register built-ins)
 
 __all__ = [
     "CUSTOM_LOGIC_REGISTRY",
