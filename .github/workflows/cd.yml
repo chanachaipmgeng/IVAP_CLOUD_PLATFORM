@@ -1,18 +1,44 @@
 name: CD Pipeline
 
 # Build → tag by git SHA → push to GHCR → SBOM (syft) → sign (cosign, keyless) →
-# optional staging deploy + smoke. Runs only after CI succeeds on main, so an
-# image is never published from a red build.
+# optional staging deploy + smoke → optional production promotion.
+# Auto-runs only after CI succeeds on main (images never publish from a red build).
+#
+# ── Staging → production promotion path ──
+# 1. CI green on main → this workflow builds/pushes immutable sha-<commit> tags.
+# 2. Deploy to staging (auto when vars.STAGING_DEPLOY_ENABLED=true, or manually
+#    via workflow_dispatch with target=staging).
+# 3. Smoke / soak on staging.
+# 4. Promote the *same* image SHA to production via workflow_dispatch
+#    target=production (requires GitHub Environment "production" with required
+#    reviewers / wait timer — configure under Settings → Environments; do not
+#    invent secrets here). Wire KUBECONFIG / cloud creds as Environment secrets
+#    when the cluster exists.
+# Never redeploy "latest" to prod — always pin sha-<gitsha>.
 on:
   workflow_run:
     workflows: ["CI Pipeline"]
     branches: [main]
     types: [completed]
-  # Manual re-run (e.g. to redeploy an existing SHA).
   workflow_dispatch:
+    inputs:
+      target:
+        description: "Deploy target after build (none = build/push only)"
+        type: choice
+        options:
+          - none
+          - staging
+          - production
+        default: none
+      image_sha:
+        description: >-
+          Optional existing git SHA whose GHCR images to redeploy (skip rebuild).
+          Leave empty to build from the triggering commit.
+        required: false
+        type: string
 
 concurrency:
-  group: cd-${{ github.ref }}
+  group: cd-${{ github.ref }}-${{ github.event.inputs.target || 'auto' }}
   cancel-in-progress: false
 
 env:
@@ -22,9 +48,10 @@ jobs:
   # ── Build, push, SBOM, sign ──
   build:
     # Gate on the upstream CI having passed (workflow_run carries its conclusion).
+    # Skip rebuild when promoting an already-published SHA via workflow_dispatch.
     if: >-
-      github.event_name == 'workflow_dispatch' ||
-      github.event.workflow_run.conclusion == 'success'
+      (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success') ||
+      (github.event_name == 'workflow_dispatch' && inputs.image_sha == '')
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -107,13 +134,41 @@ jobs:
             --type spdxjson \
             "${{ env.REGISTRY }}/${{ github.repository }}-${{ matrix.component }}@${{ steps.build.outputs.digest }}"
 
+  # Resolve which SHA to deploy (fresh build or promote-existing).
+  resolve-sha:
+    runs-on: ubuntu-latest
+    needs: [build]
+    # Run after a successful build, or when promoting an already-published SHA
+    # (build job skipped). Do NOT run when CI failed (workflow_run red → build skipped).
+    if: >-
+      always() && (
+        needs.build.result == 'success' ||
+        (github.event_name == 'workflow_dispatch' && inputs.image_sha != '')
+      )
+    outputs:
+      sha: ${{ steps.out.outputs.sha }}
+    steps:
+      - id: out
+        run: |
+          if [ -n "${{ github.event.inputs.image_sha }}" ]; then
+            echo "sha=${{ github.event.inputs.image_sha }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "sha=${{ github.event.workflow_run.head_sha || github.sha }}" >> "$GITHUB_OUTPUT"
+          fi
+
   # ── Deploy to staging + smoke (opt-in) ──
   # Scaffolded but inert until the deploy target is configured: set repo variable
-  # STAGING_DEPLOY_ENABLED=true and STAGING_URL, plus whatever the deploy step
-  # needs (kubeconfig/SSH secret). Keeps the pipeline honest — no fake "deployed".
+  # STAGING_DEPLOY_ENABLED=true and STAGING_URL, plus Environment secrets on
+  # "staging" (kubeconfig/SSH — do not invent secret names in this file).
   deploy-staging:
-    needs: build
-    if: ${{ vars.STAGING_DEPLOY_ENABLED == 'true' }}
+    needs: [build, resolve-sha]
+    if: >-
+      always() &&
+      needs.resolve-sha.result == 'success' &&
+      (
+        (github.event_name == 'workflow_run' && vars.STAGING_DEPLOY_ENABLED == 'true' && needs.build.result == 'success') ||
+        (github.event_name == 'workflow_dispatch' && inputs.target == 'staging')
+      )
     runs-on: ubuntu-latest
     environment: staging
     permissions:
@@ -121,17 +176,27 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Deploy image ${{ github.event.workflow_run.head_sha || github.sha }} to staging
+      - name: Deploy image ${{ needs.resolve-sha.outputs.sha }} to staging
         run: |
-          echo "Deploying SHA ${{ github.event.workflow_run.head_sha || github.sha }} to staging."
+          SHA="${{ needs.resolve-sha.outputs.sha }}"
+          echo "Deploying SHA ${SHA} to staging."
           echo "Wire this to your target, e.g.:"
           echo "  helm upgrade --install ivap deploy/helm/ivap \\"
-          echo "    --set image.tag=sha-${{ github.event.workflow_run.head_sha || github.sha }} --namespace staging --wait"
+          echo "    -f deploy/helm/ivap/values.yaml \\"
+          echo "    -f deploy/helm/ivap/values-staging.yaml \\"
+          echo "    --set api.tag=sha-${SHA} --set frontend.tag=sha-${SHA} --set worker.tag=sha-${SHA} \\"
+          echo "    --namespace staging --wait"
           # TODO: replace with the real deploy command once STAGING infra exists.
+          # Expected Environment secrets (configure in GitHub UI, do not invent here):
+          #   KUBECONFIG or cloud provider credentials for the staging cluster.
 
       - name: Smoke check (/readyz)
         run: |
           url="${{ vars.STAGING_URL }}"
+          if [ -z "$url" ]; then
+            echo "STAGING_URL repo variable not set — skip live smoke (scaffold)."
+            exit 0
+          fi
           for i in $(seq 1 30); do
             if curl -sf "$url/readyz" >/dev/null; then
               echo "staging is ready"; exit 0
@@ -140,3 +205,32 @@ jobs:
           done
           echo "staging /readyz did not become healthy" >&2
           exit 1
+
+  # ── Promote to production (manual only) ──
+  # Protect this job with GitHub Environment "production" (required reviewers).
+  # Never auto-promote from workflow_run.
+  deploy-production:
+    needs: [resolve-sha]
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      inputs.target == 'production'
+    runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Promote image ${{ needs.resolve-sha.outputs.sha }} to production
+        run: |
+          SHA="${{ needs.resolve-sha.outputs.sha }}"
+          echo "Promoting SHA ${SHA} to production (same digest as staging)."
+          echo "Wire this to your target, e.g.:"
+          echo "  helm upgrade --install ivap deploy/helm/ivap \\"
+          echo "    -f deploy/helm/ivap/values.yaml \\"
+          echo "    -f deploy/helm/ivap/values-production.yaml \\"
+          echo "    --set api.tag=sha-${SHA} --set frontend.tag=sha-${SHA} --set worker.tag=sha-${SHA} \\"
+          echo "    --namespace ivap --wait"
+          # TODO: real helm/kubectl once prod cluster + Environment secrets exist.
+          # Configure Environment protection (reviewers / wait timer) in GitHub UI.
+          # Do not commit kubeconfig or passwords; use Environment secrets only.

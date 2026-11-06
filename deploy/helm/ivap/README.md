@@ -30,15 +30,29 @@ helm template ivap deploy/helm/ivap -f my-values.yaml   # render & review
 helm upgrade --install ivap deploy/helm/ivap -n ivap --create-namespace -f my-values.yaml
 ```
 
+### Environment overlays
+| File | Purpose |
+|------|---------|
+| [values.yaml](values.yaml) | Chart defaults (dev-ish / shared base) |
+| [values-staging.yaml](values-staging.yaml) | Staging: OTEL on, lighter resources, PDB for API |
+| [values-production.yaml](values-production.yaml) | Production: higher replicas/limits, PDB, backup on, RPS HPA optional |
+
+Always layer: `-f values.yaml -f values-<env>.yaml`. Never put passwords in values files.
+
 ## What you get
-- **api** Deployment + Service + (optional) HPA. Probes hit `/readyz` (DB+Redis)
-  and `/livez`. Safe to scale horizontally — singleton maintenance jobs are
-  leader-locked in the app (see `backend/app/core/leader_lock.py`).
+- **api** Deployment + Service + (optional) HPA (CPU; optional RPS via
+  prometheus-adapter). Probes hit `/readyz` (DB+Redis) and `/livez`. Safe to
+  scale horizontally — singleton maintenance jobs are leader-locked
+  (`backend/app/core/leader_lock.py`).
 - **worker** Deployment (set `worker.resources.limits."nvidia.com/gpu"` +
-  `nodeSelector`/`runtimeClassName` for GPU nodes).
+  `nodeSelector`/`runtimeClassName` for GPU nodes). Worker autoscaling is
+  **not** in-chart — use KEDA / GPU node pools (notes in values-production).
 - **frontend** Deployment + Service.
+- **PDB** / **NetworkPolicy** stubs (enable per env values).
 - **ingress** routing `/api`, `/ws`, `/mediamtx` → API and `/` → frontend, with TLS.
 
 ## Key values
 See [values.yaml](values.yaml) — replica counts, resources,
-`terminationGracePeriodSeconds`, `api.autoscaling`, and `ingress.host`/`tls`.
+`terminationGracePeriodSeconds`, `api.autoscaling`, `podDisruptionBudget`,
+`networkPolicy`, and `ingress.host`/`tls`. Ops notes:
+[docs/production-runbook-addendum.md](../../../docs/production-runbook-addendum.md).

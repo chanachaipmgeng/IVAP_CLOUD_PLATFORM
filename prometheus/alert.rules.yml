@@ -278,3 +278,47 @@ groups:
         annotations:
           summary: "Redis events stream pending (unacked) > 500 for 10m"
           description: "event_consumers PEL is growing — a consumer may have crashed before XACK; XAUTOCLAIM should reclaim, else investigate API replicas."
+
+  # ── RED per service (Rate / Errors / Duration) ──
+  # Used by monitoring/grafana/dashboards/red.json and SLO error-budget policy.
+  # Validate new PromQL against live Prometheus before relying on dashboards.
+  # Instrumentator labels responses status="5xx" (not status_code=~"5..").
+  - name: ivap-red-recording
+    rules:
+      - record: red:api:request_rate:5m
+        expr: sum(rate(http_requests_total[5m])) or vector(0)
+      - record: red:api:error_rate:5m
+        expr: sum(rate(http_requests_total{status="5xx"}[5m])) or vector(0)
+      - record: red:api:error_ratio:5m
+        expr: |
+          (sum(rate(http_requests_total{status="5xx"}[5m])) or vector(0))
+            / clamp_min(sum(rate(http_requests_total[5m])), 1e-9)
+      - record: red:api:latency_p50:5m
+        expr: |
+          histogram_quantile(
+            0.50,
+            sum(rate(http_request_duration_seconds_bucket[5m])) by (le)
+          )
+      - record: red:api:latency_p95:5m
+        expr: |
+          histogram_quantile(
+            0.95,
+            sum(rate(http_request_duration_seconds_bucket[5m])) by (le)
+          )
+      - record: red:api:latency_p99:5m
+        expr: |
+          histogram_quantile(
+            0.99,
+            sum(rate(http_request_duration_seconds_bucket[5m])) by (le)
+          )
+      # Worker — inference as the primary "request" analogue.
+      - record: red:worker:inference_rate:5m
+        expr: sum(rate(ai_vision_pipeline_frames_total{stage="ai"}[5m])) or vector(0)
+      - record: red:worker:error_rate:5m
+        expr: sum(rate(ai_vision_inference_errors_total[5m])) or vector(0)
+      - record: red:worker:latency_p95:5m
+        expr: |
+          histogram_quantile(
+            0.95,
+            sum(rate(ai_vision_inference_duration_seconds_bucket[5m])) by (le)
+          )

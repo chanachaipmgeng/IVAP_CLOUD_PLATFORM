@@ -1,0 +1,27 @@
+# Synthetic probe skeleton — no production URLs hardcoded.
+# Usage (API already up on compose network or localhost):
+#   docker compose -f docker-compose.yml -f docker-compose.synthetic.yml --profile synthetic \
+#     run --rm synthetic-probe
+#
+# Override target:
+#   IVAP_BASE_URL=http://api:8000 docker compose ... run --rm synthetic-probe
+# Optional login:
+#   SYNTHETIC_PROBE_ARGS=--login IVAP_PROBE_EMAIL=... IVAP_PROBE_PASSWORD=... ...
+
+services:
+  synthetic-probe:
+    profiles: ["synthetic"]
+    image: python:3.12-slim
+    working_dir: /work
+    volumes:
+      - ./scripts/synthetic_probe.py:/work/synthetic_probe.py:ro
+    environment:
+      IVAP_BASE_URL: ${IVAP_BASE_URL:-http://api:8000}
+      IVAP_PROBE_TIMEOUT: ${IVAP_PROBE_TIMEOUT:-5}
+      IVAP_PROBE_EMAIL: ${IVAP_PROBE_EMAIL:-}
+      IVAP_PROBE_PASSWORD: ${IVAP_PROBE_PASSWORD:-}
+    # Default: health + readyz only. Pass SYNTHETIC_PROBE_ARGS=--login when creds set.
+    entrypoint: ["python", "/work/synthetic_probe.py"]
+    command: ${SYNTHETIC_PROBE_ARGS:-}
+    networks:
+      - default

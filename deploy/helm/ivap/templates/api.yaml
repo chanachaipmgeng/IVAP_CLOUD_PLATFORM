@@ -87,4 +87,15 @@ spec:
         target:
           type: Utilization
           averageUtilization: {{ .Values.api.autoscaling.targetCPUUtilizationPercentage }}
+    {{- if .Values.api.autoscaling.targetRequestsPerSecond }}
+    # Requires prometheus-adapter (or equivalent) exposing Pods metric
+    # http_requests_per_second. metrics-server alone cannot provide RPS.
+    - type: Pods
+      pods:
+        metric:
+          name: http_requests_per_second
+        target:
+          type: AverageValue
+          averageValue: {{ .Values.api.autoscaling.targetRequestsPerSecond | quote }}
+    {{- end }}
 {{- end }}

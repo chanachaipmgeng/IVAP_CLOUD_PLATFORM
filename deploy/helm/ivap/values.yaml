@@ -14,6 +14,7 @@ config:
   # (e.g. -f values-staging.yaml). Verify span volume before enabling in prod.
   OTEL_ENABLED: "0"
   OTEL_EXPORTER_OTLP_ENDPOINT: "http://jaeger:4318"
+  OTEL_SERVICE_NAME: "ivap-api"
 
 image:
   registry: ghcr.io/your-org
@@ -39,6 +40,8 @@ api:
     minReplicas: 2
     maxReplicas: 8
     targetCPUUtilizationPercentage: 70
+    # Optional Pods custom metric (prometheus-adapter). null = CPU-only HPA.
+    targetRequestsPerSecond: null
 
 worker:
   name: worker
@@ -86,3 +89,20 @@ ingress:
     enabled: true
     secretName: ivap-tls
   annotations: {}
+
+# PodDisruptionBudgets (see templates/pdb.yaml). Overridden per env.
+podDisruptionBudget:
+  api:
+    enabled: false
+    minAvailable: 1
+  frontend:
+    enabled: false
+    minAvailable: 1
+  worker:
+    enabled: false
+    minAvailable: 1
+
+# NetworkPolicy stub (see templates/networkpolicy.yaml). Off until CNI enforces NP.
+networkPolicy:
+  enabled: false
+  ingressNamespace: ingress-nginx

@@ -14,7 +14,8 @@
       "type": "timeseries",
       "title": "Request rate by status (5m)",
       "targets": [
-        {"expr": "sum(rate(http_requests_total[5m])) by (status)", "legendFormat": "{{status}}", "refId": "A"}
+        {"expr": "sum(rate(http_requests_total[5m])) by (status)", "legendFormat": "{{status}}", "refId": "A"},
+        {"expr": "red:api:request_rate:5m", "legendFormat": "RED total", "refId": "B"}
       ],
       "gridPos": {"h": 8, "w": 12, "x": 0, "y": 0},
       "id": 1
@@ -23,8 +24,8 @@
       "type": "timeseries",
       "title": "Request latency p99 / p95 (s)",
       "targets": [
-        {"expr": "histogram_quantile(0.99, sum(rate(http_request_duration_seconds_bucket[5m])) by (le))", "legendFormat": "p99", "refId": "A"},
-        {"expr": "histogram_quantile(0.95, sum(rate(http_request_duration_seconds_bucket[5m])) by (le))", "legendFormat": "p95", "refId": "B"}
+        {"expr": "red:api:latency_p99:5m", "legendFormat": "p99", "refId": "A"},
+        {"expr": "red:api:latency_p95:5m", "legendFormat": "p95", "refId": "B"}
       ],
       "fieldConfig": {"defaults": {"unit": "s"}},
       "gridPos": {"h": 8, "w": 12, "x": 12, "y": 0},
@@ -34,7 +35,7 @@
       "type": "stat",
       "title": "5xx error ratio (5m)",
       "targets": [
-        {"expr": "sum(rate(http_requests_total{status=\"5xx\"}[5m])) / clamp_min(sum(rate(http_requests_total[5m])), 1)", "refId": "A"}
+        {"expr": "red:api:error_ratio:5m", "refId": "A"}
       ],
       "fieldConfig": {"defaults": {"unit": "percentunit", "color": {"mode": "thresholds"}, "thresholds": {"mode": "absolute", "steps": [
         {"color": "green", "value": null},

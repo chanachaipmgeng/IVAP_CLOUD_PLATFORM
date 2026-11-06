@@ -1,0 +1,57 @@
+name: k6 Nightly Smoke
+
+# Separate from CI Pipeline on purpose: allow-failure / non-blocking so default
+# CI stays green. Enable a reachable target via repo variables when ready;
+# without K6_BASE_URL the job exits 0 after a static syntax check only.
+on:
+  schedule:
+    # 02:17 UTC nightly
+    - cron: "17 2 * * *"
+  workflow_dispatch:
+    inputs:
+      base_url:
+        description: "Override API base URL (else vars.K6_BASE_URL)"
+        required: false
+        type: string
+
+concurrency:
+  group: k6-nightly
+  cancel-in-progress: true
+
+jobs:
+  k6-smoke:
+    runs-on: ubuntu-latest
+    # continue-on-error: failures are visible but do not block other workflows.
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Static review of k6 script
+        run: |
+          test -f loadtest/smoke.js
+          # Basic syntax markers — full parse happens when k6 runs.
+          grep -q 'export const options' loadtest/smoke.js
+          grep -q 'thresholds' loadtest/smoke.js
+          grep -q '/api/v1/auth/login' loadtest/smoke.js
+          grep -q '/api/v1/events' loadtest/smoke.js
+          grep -q '/api/v1/dashboard/aggregates' loadtest/smoke.js
+          echo "static review ok"
+
+      - name: Install k6
+        uses: grafana/setup-k6-action@v1
+
+      - name: Run smoke (optional live target)
+        env:
+          BASE_URL: ${{ inputs.base_url || vars.K6_BASE_URL }}
+          SMOKE_EMAIL: ${{ vars.K6_SMOKE_EMAIL }}
+          SMOKE_PASSWORD: ${{ secrets.K6_SMOKE_PASSWORD }}
+        run: |
+          if [ -z "$BASE_URL" ]; then
+            echo "K6_BASE_URL / input base_url not set — skipping live run (static review passed)."
+            exit 0
+          fi
+          if [ -z "$SMOKE_EMAIL" ] || [ -z "$SMOKE_PASSWORD" ]; then
+            echo "Set vars.K6_SMOKE_EMAIL and secrets.K6_SMOKE_PASSWORD for live smoke." >&2
+            exit 1
+          fi
+          k6 run loadtest/smoke.js

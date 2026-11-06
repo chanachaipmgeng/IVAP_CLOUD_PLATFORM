@@ -3,6 +3,9 @@
 > กำหนดครั้งแรก: 17 ก.ค. 2026 · รีวิวทุกไตรมาส · alert อิง error-budget burn rate
 > (multiwindow ตาม Google SRE Workbook) — rules อยู่ใน `prometheus/alert.rules.yml`
 > กลุ่ม `ivap-slo-recording` + `ivap-slo-burn-rate`
+>
+> **นโยบายใช้ error budget (freeze / ship):** [slo-error-budget.md](./slo-error-budget.md)
+> · RED recording: `ivap-red-recording` · dashboard `monitoring/grafana/dashboards/red.json`
 
 ## SLO ที่ประกาศ
 

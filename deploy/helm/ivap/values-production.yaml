@@ -1,0 +1,108 @@
+# Production overrides for the IVAP chart.
+# Apply with:
+#   helm upgrade --install ivap deploy/helm/ivap \
+#     -f deploy/helm/ivap/values.yaml \
+#     -f deploy/helm/ivap/values-production.yaml \
+#     -n ivap --create-namespace
+#
+# Secrets: NEVER put passwords / DATABASE_URL / SECRET_KEY here.
+# Create (or ExternalSecrets-sync) the Secret named by existingSecret first.
+# See README.md § Secrets and docs/production-runbook-addendum.md.
+
+existingSecret: ivap-secrets
+
+config:
+  ENVIRONMENT: production
+  APP_NAME: "AI Vision"
+  # Opt-in tracing. Leave "0" until collector capacity + sampling are validated;
+  # flip to "1" and set OTEL_EXPORTER_OTLP_ENDPOINT via ConfigMap override / secret
+  # when ready. App no-ops unless OTEL_ENABLED is truthy (backend/app/core/tracing.py).
+  OTEL_ENABLED: "0"
+  OTEL_EXPORTER_OTLP_ENDPOINT: "http://otel-collector:4318"
+  OTEL_SERVICE_NAME: "ivap-api"
+
+image:
+  pullPolicy: IfNotPresent
+
+api:
+  replicaCount: 3
+  resources:
+    requests: { cpu: "500m", memory: "1Gi" }
+    limits: { cpu: "2", memory: "2Gi" }
+  terminationGracePeriodSeconds: 45
+  autoscaling:
+    enabled: true
+    minReplicas: 3
+    maxReplicas: 12
+    # Requires metrics-server (kubelet CPU metrics).
+    targetCPUUtilizationPercentage: 70
+    # Optional RPS scale-out via prometheus-adapter (or equivalent) exposing a
+    # Pods custom metric named http_requests_per_second. Set null to disable.
+    # Assumes metrics-server + prometheus-adapter are installed in the cluster.
+    targetRequestsPerSecond: "50"
+
+worker:
+  replicaCount: 1
+  resources:
+    requests: { cpu: "1", memory: "2Gi" }
+    limits: { cpu: "4", memory: "8Gi" }
+  terminationGracePeriodSeconds: 90
+  # Worker HPA is intentionally unset here.
+  # GPU workers: prefer KEDA ScaledObject on queue depth / pipeline count, or a
+  # cluster autoscaler + node pool with nvidia.com/gpu — not vanilla HPA on CPU.
+  # Example (not rendered by this chart):
+  #   apiVersion: keda.sh/v1alpha1
+  #   kind: ScaledObject
+  #   spec:
+  #     scaleTargetRef: { name: <release>-ivap-worker }
+  #     minReplicaCount: 1
+  #     maxReplicaCount: 4
+  #     triggers:
+  #       - type: redis
+  #         metadata: { listName: ai_vision:task_queue, listLength: "10" }
+  # For GPU: set resources.limits."nvidia.com/gpu": 1 + nodeSelector/tolerations.
+  nodeSelector: {}
+  tolerations: []
+  # autoscaling: # not supported by chart templates — use KEDA externally
+
+frontend:
+  replicaCount: 2
+  resources:
+    requests: { cpu: "100m", memory: "128Mi" }
+    limits: { cpu: "500m", memory: "512Mi" }
+
+# Keep at least one pod during voluntary disruptions (rollouts / node drains).
+podDisruptionBudget:
+  api:
+    enabled: true
+    minAvailable: 2
+  frontend:
+    enabled: true
+    minAvailable: 1
+  worker:
+    # Often a singleton GPU pod — PDB optional; enable when replicaCount > 1.
+    enabled: false
+    minAvailable: 1
+
+# NetworkPolicy stub. Off by default — enable only when the CNI enforces policies
+# (Calico/Cilium/Azure NPM/…). When enabled, templates allow ingress from the
+# ingress-nginx namespace + same-namespace peers; egress is unrestricted (stub).
+# Tighten egress (DB/Redis CIDRs) in a follow-up once cluster networking is known.
+networkPolicy:
+  enabled: false
+  ingressNamespace: ingress-nginx
+
+backup:
+  enabled: true
+  schedule: "30 2 * * *"
+  # Provide BACKUP_DATABASE_URL in existingSecret; set uploadCommand for off-box copy.
+  uploadCommand: ""
+
+ingress:
+  enabled: true
+  className: nginx
+  # Override per cluster — do not commit real customer hostnames here.
+  host: ivap.example.com
+  tls:
+    enabled: true
+    secretName: ivap-tls

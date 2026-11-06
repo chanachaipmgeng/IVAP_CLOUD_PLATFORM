@@ -1,8 +1,76 @@
-# Staging overrides: enable distributed tracing by default (always-on) so spans
-# flow to the collector without per-deploy flags. Apply with:
-#   helm upgrade --install ivap deploy/helm/ivap -f deploy/helm/ivap/values-staging.yaml
+# Staging overrides. Apply with:
+#   helm upgrade --install ivap deploy/helm/ivap \
+#     -f deploy/helm/ivap/values.yaml \
+#     -f deploy/helm/ivap/values-staging.yaml \
+#     -n ivap-staging --create-namespace
+#
+# Secrets: use a staging-specific existingSecret (never commit credentials).
+
+existingSecret: ivap-secrets
+
 config:
   ENVIRONMENT: staging
   APP_NAME: "AI Vision (staging)"
+  # Always-on tracing in staging so spans flow without per-deploy flags.
   OTEL_ENABLED: "1"
   OTEL_EXPORTER_OTLP_ENDPOINT: "http://otel-collector:4318"
+  OTEL_SERVICE_NAME: "ivap-api-staging"
+
+image:
+  pullPolicy: Always
+
+api:
+  replicaCount: 2
+  resources:
+    requests: { cpu: "250m", memory: "512Mi" }
+    limits: { cpu: "1", memory: "1Gi" }
+  terminationGracePeriodSeconds: 30
+  autoscaling:
+    enabled: true
+    minReplicas: 2
+    maxReplicas: 6
+    targetCPUUtilizationPercentage: 70
+    # RPS optional in staging; leave null until prometheus-adapter is wired.
+    targetRequestsPerSecond: null
+
+worker:
+  replicaCount: 1
+  resources:
+    requests: { cpu: "500m", memory: "1Gi" }
+    limits: { cpu: "2", memory: "4Gi" }
+  terminationGracePeriodSeconds: 60
+  # Same KEDA/GPU note as production — see values-production.yaml comments.
+  nodeSelector: {}
+  tolerations: []
+
+frontend:
+  replicaCount: 1
+  resources:
+    requests: { cpu: "50m", memory: "64Mi" }
+    limits: { cpu: "250m", memory: "256Mi" }
+
+podDisruptionBudget:
+  api:
+    enabled: true
+    minAvailable: 1
+  frontend:
+    enabled: false
+    minAvailable: 1
+  worker:
+    enabled: false
+    minAvailable: 1
+
+networkPolicy:
+  enabled: false
+  ingressNamespace: ingress-nginx
+
+backup:
+  enabled: false
+
+ingress:
+  enabled: true
+  className: nginx
+  host: ivap-staging.example.com
+  tls:
+    enabled: true
+    secretName: ivap-staging-tls
