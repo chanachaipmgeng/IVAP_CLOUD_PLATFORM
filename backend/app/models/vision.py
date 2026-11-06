@@ -18,7 +18,9 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.db.base import Base, TimestampMixin, UUIDPrimaryKeyMixin
 
 if TYPE_CHECKING:
-    from app.models.tenant import Company
+    from app.models.event import Event
+    from app.models.stream_credential import StreamCredential
+    from app.models.tenant import Company, Location
 
 
 class Camera(UUIDPrimaryKeyMixin, TimestampMixin, Base):
@@ -64,11 +66,11 @@ class Camera(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     tags: Mapped[dict | list | None] = mapped_column(JSONB, nullable=True)
 
     company: Mapped["Company"] = relationship(back_populates="cameras")
-    location: Mapped["Location | None"] = relationship(back_populates="cameras")  # noqa: F821
+    location: Mapped["Location | None"] = relationship(back_populates="cameras")
     pipelines: Mapped[list["Pipeline"]] = relationship(
         back_populates="camera", cascade="all, delete-orphan"
     )
-    stream_credential: Mapped["StreamCredential | None"] = relationship(  # noqa: F821
+    stream_credential: Mapped["StreamCredential | None"] = relationship(
         back_populates="camera",
         cascade="all, delete-orphan",
         uselist=False,
@@ -210,7 +212,7 @@ class Pipeline(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     shadow_model: Mapped["AIModel | None"] = relationship(
         foreign_keys=[shadow_model_id]
     )
-    events: Mapped[list["Event"]] = relationship(  # noqa: F821
+    events: Mapped[list["Event"]] = relationship(
         back_populates="pipeline", cascade="all, delete-orphan"
     )
 

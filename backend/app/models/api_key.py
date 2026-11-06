@@ -20,7 +20,7 @@ class ApiKey(Base):
     name = Column(String(255), nullable=False)
     key_hash = Column(String(64), nullable=False, unique=True, index=True)
     prefix = Column(String(10), nullable=False)
-    scopes = Column(ARRAY(Text), default=list)
+    scopes: Column[list[str]] = Column(ARRAY(Text), default=list)
     is_active = Column(Boolean, default=True, nullable=False)
     last_used_at = Column(DateTime(timezone=True), nullable=True)
     expires_at = Column(DateTime(timezone=True), nullable=True)

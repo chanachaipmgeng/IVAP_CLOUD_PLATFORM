@@ -330,7 +330,7 @@ class AIModelCreate(BaseModel):
 
     @field_validator("company_id", mode="before")
     @classmethod
-    def _coerce_empty_company_id(cls, v) -> None | str | UUID:
+    def _coerce_empty_company_id(cls, v: Any) -> Any:
         if v is None or (isinstance(v, str) and v.strip() == ""):
             return None
         return v

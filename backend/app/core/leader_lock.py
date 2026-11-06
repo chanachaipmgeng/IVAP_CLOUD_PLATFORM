@@ -19,6 +19,7 @@ import os
 import socket
 import uuid
 from collections.abc import Awaitable, Callable
+from typing import Any
 
 from redis import asyncio as aioredis
 
@@ -43,7 +44,7 @@ end
 
 # Async callable that starts one background task and returns its handle (or None
 # when the task is disabled by a feature flag).
-TaskStarter = Callable[[], Awaitable["asyncio.Task | None"]]
+TaskStarter = Callable[[], Awaitable["asyncio.Task[Any] | None"]]
 
 
 class LeaderLock:
@@ -116,7 +117,7 @@ async def run_leader_gated(
     is renewed several times per TTL.
     """
     lock = LeaderLock(redis, key, ttl_ms=ttl_ms)
-    children: list[asyncio.Task] = []
+    children: list[asyncio.Task[Any]] = []
 
     async def _stop_children() -> None:
         nonlocal children

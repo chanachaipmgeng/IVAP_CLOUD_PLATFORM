@@ -33,6 +33,20 @@ class ConflictException(AppException):
         super().__init__(status_code=409, detail=detail)
 
 
+class ServiceUnavailableException(AppException):
+    """A required backing service (Redis, media volume, ...) is not usable."""
+
+    def __init__(self, detail: str = "Service temporarily unavailable"):
+        super().__init__(status_code=503, detail=detail)
+
+
+class GatewayTimeoutException(AppException):
+    """An upstream component (e.g. the AI worker) did not answer in time."""
+
+    def __init__(self, detail: str = "Upstream timed out"):
+        super().__init__(status_code=504, detail=detail)
+
+
 def register_exception_handlers(app: FastAPI) -> None:
     @app.exception_handler(AppException)
     async def app_exception_handler(

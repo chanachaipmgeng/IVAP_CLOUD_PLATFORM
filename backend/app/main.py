@@ -168,7 +168,9 @@ def create_app() -> FastAPI:
     )
 
     app.state.limiter = limiter
-    app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+    # slowapi types its handler on the concrete exception; Starlette's stub
+    # wants the base Exception signature.
+    app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)  # type: ignore[arg-type]
 
     # Middleware stack (outermost → innermost, added in reverse order)
     app.add_middleware(SecurityHeadersMiddleware)

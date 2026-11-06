@@ -92,7 +92,7 @@ class RedisService:
         channel = f"{STREAM_CHANNEL_PREFIX}{pipeline_id}"
         hub = get_stream_fanout(self._client)
         async for data in hub.subscribe(channel):
-            yield data if isinstance(data, (bytes, bytearray)) else bytes(data)
+            yield data if isinstance(data, bytes) else bytes(data)
 
     async def subscribe_camera_preview(self, session_id: str) -> AsyncIterator[bytes]:
         channel = camera_preview_stream_channel(session_id)

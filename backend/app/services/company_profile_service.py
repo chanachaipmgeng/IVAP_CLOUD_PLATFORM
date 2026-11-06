@@ -6,10 +6,13 @@ import os
 import uuid as uuid_mod
 from uuid import UUID
 
-from fastapi import HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.exceptions import BadRequestException, ForbiddenException
+from app.core.exceptions import (
+    BadRequestException,
+    ForbiddenException,
+    ServiceUnavailableException,
+)
 from app.models.tenant import Company
 from app.schemas.vision_schema import CompanyProfileResponse, CompanyProfileUpdate
 from app.services.media_storage import (
@@ -81,8 +84,7 @@ async def upload_company_logo(
             "company_logos", fname, file_content
         )
     except PermissionError as e:
-        raise HTTPException(
-            status_code=503,
+        raise ServiceUnavailableException(
             detail=(
                 "Cannot write company logo files under company_logos. "
                 "Rebuild the API image (entrypoint fixes volume permissions) or fix ownership of "

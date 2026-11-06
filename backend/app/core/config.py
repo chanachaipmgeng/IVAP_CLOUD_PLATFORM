@@ -1,6 +1,7 @@
 import os
 from functools import lru_cache
 from pathlib import Path
+from typing import Any
 
 from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -105,7 +106,7 @@ class Settings(BaseSettings):
 
     @model_validator(mode="before")
     @classmethod
-    def _load_file_secrets(cls, data):
+    def _load_file_secrets(cls, data: Any) -> Any:
         """Docker/K8s secrets convention: for any field FOO, a ``FOO_FILE`` env
         var pointing at a file injects that file's (stripped) contents as FOO —
         so secrets are mounted as files, never baked into the image or env. A

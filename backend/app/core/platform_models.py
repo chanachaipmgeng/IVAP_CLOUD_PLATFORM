@@ -1,5 +1,5 @@
 import os
-from typing import TypedDict
+from typing import Any, TypedDict
 
 
 class PlatformModelDef(TypedDict):
@@ -9,7 +9,7 @@ class PlatformModelDef(TypedDict):
     model_type: str
     algorithm_code: str | None
     version: str | None
-    config: dict | None
+    config: dict[str, Any] | None
 
 
 YOLOV8N_PATH = os.environ.get("YOLOV8N_PATH", "/app/models_store/yolov8n.pt")

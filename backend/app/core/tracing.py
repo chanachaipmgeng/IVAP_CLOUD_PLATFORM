@@ -24,6 +24,11 @@ Configure via env (read by the OTLP exporter / SDK):
 
 import logging
 import os
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from fastapi import FastAPI
+    from sqlalchemy.ext.asyncio import AsyncEngine
 
 logger = logging.getLogger(__name__)
 
@@ -63,7 +68,7 @@ def current_trace_id() -> str | None:
     return None
 
 
-def setup_tracing(app, *, engine=None) -> bool:
+def setup_tracing(app: "FastAPI", *, engine: "AsyncEngine | None" = None) -> bool:
     """Wire OpenTelemetry into the FastAPI app. No-op unless ``OTEL_ENABLED``.
 
     Returns ``True`` when tracing was actually installed.

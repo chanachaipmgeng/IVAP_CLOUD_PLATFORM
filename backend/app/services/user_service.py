@@ -12,6 +12,7 @@ from app.core.exceptions import (
     ConflictException,
     ForbiddenException,
     NotFoundException,
+    ServiceUnavailableException,
     UnauthorizedException,
 )
 from app.core.security import (
@@ -541,9 +542,6 @@ async def upload_face_embedding(
     current_user: User,
     redis,
 ) -> User | FaceEnrollQueued:
-    from fastapi import HTTPException
-
-    from app.core.exceptions import BadRequestException
     from app.services.embedding_service import (
         extract_embedding,
         insightface_runtime_available,
@@ -565,8 +563,7 @@ async def upload_face_embedding(
     )
     if always_queue:
         if redis is None:
-            raise HTTPException(
-                status_code=503,
+            raise ServiceUnavailableException(
                 detail="Redis is not available; cannot queue face enrollment.",
             )
         try:
@@ -576,8 +573,7 @@ async def upload_face_embedding(
         except ValueError as e:
             raise BadRequestException(detail=str(e)) from e
         except PermissionError as e:
-            raise HTTPException(
-                status_code=503,
+            raise ServiceUnavailableException(
                 detail=(
                     "Cannot write face enrollment staging files under snapshots. "
                     "Rebuild the API image (entrypoint fixes volume permissions) or fix ownership of "
@@ -601,8 +597,7 @@ async def upload_face_embedding(
         return user
 
     if redis is None:
-        raise HTTPException(
-            status_code=503,
+        raise ServiceUnavailableException(
             detail="Redis is not available; cannot queue face enrollment.",
         )
 
@@ -613,8 +608,7 @@ async def upload_face_embedding(
     except ValueError as e:
         raise BadRequestException(detail=str(e)) from e
     except PermissionError as e:
-        raise HTTPException(
-            status_code=503,
+        raise ServiceUnavailableException(
             detail=(
                 "Cannot write face enrollment staging files under snapshots. "
                 "Rebuild the API image (entrypoint fixes volume permissions) or fix ownership of "
@@ -678,8 +672,6 @@ async def upload_user_avatar(
     current_user: User,
     redis=None,
 ) -> User:
-    from fastapi import HTTPException
-
     user = await get_user_by_id(db, user_id)
 
     if await rbac_service.user_has_any_role(
@@ -705,8 +697,7 @@ async def upload_user_avatar(
             "user_avatars", fname, file_content
         )
     except PermissionError as e:
-        raise HTTPException(
-            status_code=503,
+        raise ServiceUnavailableException(
             detail=(
                 "Cannot write user avatar files under user_avatars. "
                 "Fix ownership of /app/user_avatars for the API process."

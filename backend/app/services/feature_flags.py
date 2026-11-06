@@ -14,7 +14,7 @@ from collections.abc import Callable
 from enum import Enum
 from functools import wraps
 
-from fastapi import HTTPException
+from app.core.exceptions import ForbiddenException
 
 logger = logging.getLogger(__name__)
 
@@ -60,9 +60,7 @@ class FeatureFlagsService:
             @wraps(func)
             async def wrapper(*args, **kwargs):
                 if not self.is_enabled(flag):
-                    raise HTTPException(
-                        status_code=403, detail=f"Feature {flag.value} is disabled"
-                    )
+                    raise ForbiddenException(detail=f"Feature {flag.value} is disabled")
                 return await func(*args, **kwargs)
 
             return wrapper

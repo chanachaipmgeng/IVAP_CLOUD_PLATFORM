@@ -9,7 +9,6 @@ from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
 import redis.asyncio as aioredis
-from fastapi import HTTPException
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -19,7 +18,11 @@ from app.constants.playground_queue import (
     playground_result_key,
 )
 from app.core.config import get_settings
-from app.core.exceptions import BadRequestException, NotFoundException
+from app.core.exceptions import (
+    BadRequestException,
+    GatewayTimeoutException,
+    NotFoundException,
+)
 from app.models.ai_studio import TrainingJob
 from app.models.vision import AIModel
 from app.schemas.ai_studio_schema import TrainingJobCreate, TrainingJobResponse
@@ -213,8 +216,7 @@ async def _wait_playground_worker_result(
         os.unlink(pending_full_path)
     except OSError:
         pass
-    raise HTTPException(
-        status_code=504,
+    raise GatewayTimeoutException(
         detail=(
             "Playground inference timed out. Ensure the AI worker is running, "
             "can reach Redis, and has the same `playground` volume mounted as the API."

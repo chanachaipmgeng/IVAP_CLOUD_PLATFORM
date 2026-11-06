@@ -1,12 +1,13 @@
 import uuid
 from datetime import UTC, datetime, timedelta
+from typing import Any
 from uuid import UUID
 
 import bcrypt
 import jwt
 from jwt.exceptions import InvalidTokenError
 
-from app.core.config import get_settings
+from app.core.config import Settings, get_settings
 from app.core.jwt_keys import get_keyring
 
 
@@ -42,7 +43,7 @@ def create_access_token(
     expire = now + (
         expires_delta or timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
     )
-    payload = {
+    payload: dict[str, Any] = {
         "sub": str(user_id),
         "company_id": str(company_id) if company_id else None,
         "role": role,
@@ -67,7 +68,7 @@ def create_refresh_token(user_id: UUID, company_id: UUID | None) -> str:
     settings = get_settings()
     now = datetime.now(UTC)
     expire = now + timedelta(days=settings.REFRESH_TOKEN_EXPIRE_DAYS)
-    payload = {
+    payload: dict[str, Any] = {
         "sub": str(user_id),
         "company_id": str(company_id) if company_id else None,
         "typ": "refresh",
@@ -78,7 +79,7 @@ def create_refresh_token(user_id: UUID, company_id: UUID | None) -> str:
     return _sign(payload, settings)
 
 
-def _sign(payload: dict, settings) -> str:
+def _sign(payload: dict[str, Any], settings: Settings) -> str:
     """Sign a token with the active key, stamping its ``kid`` in the header so
     verification can pick the right key after a rotation."""
     keyring = get_keyring()
@@ -90,7 +91,7 @@ def _sign(payload: dict, settings) -> str:
     )
 
 
-def decode_token(token: str) -> dict | None:
+def decode_token(token: str) -> dict[str, Any] | None:
     settings = get_settings()
     keyring = get_keyring()
     try:
@@ -102,12 +103,15 @@ def decode_token(token: str) -> dict | None:
         # Unknown kid — signed with a key no longer (or never) in the ring.
         return None
     try:
-        return jwt.decode(token, secret, algorithms=[settings.ALGORITHM])
+        decoded: dict[str, Any] = jwt.decode(
+            token, secret, algorithms=[settings.ALGORITHM]
+        )
     except InvalidTokenError:
         return None
+    return decoded
 
 
-def decode_access_token(token: str) -> dict | None:
+def decode_access_token(token: str) -> dict[str, Any] | None:
     payload = decode_token(token)
     if payload is None:
         return None
@@ -117,7 +121,7 @@ def decode_access_token(token: str) -> dict | None:
     return payload
 
 
-def decode_refresh_token(token: str) -> dict | None:
+def decode_refresh_token(token: str) -> dict[str, Any] | None:
     payload = decode_token(token)
     if payload is None:
         return None

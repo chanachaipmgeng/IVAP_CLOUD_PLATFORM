@@ -2,11 +2,14 @@ import os
 import uuid as uuid_mod
 from uuid import UUID
 
-from fastapi import HTTPException
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.exceptions import BadRequestException, NotFoundException
+from app.core.exceptions import (
+    BadRequestException,
+    NotFoundException,
+    ServiceUnavailableException,
+)
 from app.models.setting import CompanySetting
 from app.schemas.setting_schema import (
     AIDefaultConfigUpdate,
@@ -235,8 +238,7 @@ async def add_custom_sound(
     try:
         url = get_media_storage().save("tenant_sounds", fname, file_content)
     except PermissionError as e:
-        raise HTTPException(
-            status_code=503,
+        raise ServiceUnavailableException(
             detail=(
                 "Cannot write tenant sound files under tenant_sounds. "
                 "Rebuild the API image (entrypoint fixes volume permissions) or fix ownership of "
