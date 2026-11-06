@@ -1,0 +1,35 @@
+---
+description: Angular portal — หน้าทดสอบ PPE, ควัน/ไฟ, สูบบุหรี่, การล้ม (กล้อง + API)
+globs: IVAP_WEB/src/app/features/portal/{safety-group/ppe-detection,video-analytics-group/smoke-fire-test,video-analytics-group/smoking-detection-test,video-analytics-group/fall-detection-test}/**/*
+alwaysApply: false
+---
+
+# IVAP Portal — หน้าทดสอบวิดีโอ / ภาพ AI
+
+- **อ้างอิงเอกสาร:** [`docs/PORTAL_AI_DETECTION_PAGES.md`](../../docs/PORTAL_AI_DETECTION_PAGES.md) และ [`docs/FEATURE_CATALOG_IVAP_INTEGRATION.md`](../../docs/FEATURE_CATALOG_IVAP_INTEGRATION.md)
+- **Glob ครอบคลุมโฟลเดอร์คอมโพเนนต์หน้าทดสอบ AI ด้านบน** — ถ้าแก้ `portal.routes.ts`, `portal-layout.component.ts`, หรือ `core/services|models` ที่ผูกกับหน้าเหล่านี้ ให้ยึดหลักในไฟล์นี้ด้วย
+
+## เส้นทางและ API
+
+| หน้า | Route | Endpoint หลัก (suffix หลัง `apiUrl`) |
+|------|-------|----------------------------------------|
+| PPE | `/portal/ppe-detection` | `.../ppe/detect` |
+| ควัน/ไฟ | `/portal/smoke-fire-test` | `.../ai-models/hazards/detect` และ/หรือ WS `hazard_frame` |
+| สูบบุหรี่ | `/portal/smoking-detection-test` | `.../ai-models/smoking/detect` |
+| การล้ม | `/portal/fall-detection-test` | `.../ai-models/fall/detect` |
+
+- คำขอใช้ **`imageData`** (base64) ให้สอดคล้อง `DetectionRequest` ฝั่ง FastAPI
+
+## แนวทางแก้โค้ด
+
+- **เลย์เอาต์:** ใช้ `GlassCardComponent`, `GlassButtonComponent`, `MatIconModule` แบบเดียวกับหน้าที่มีอยู่ — อย่าแตกแบบใหม่โดยไม่จำเป็น
+- **แม่แบบควัน/ไฟ:** หน้า `smoke-fire-test` (canvas overlay, กล้องหลัง `isStreaming` + `detectChanges` ก่อนผูก `srcObject`) — หน้า smoking / fall ใช้ pattern เดียวกันโดยย่อ
+- **แม่แบบ PPE:** overlay แบบ HTML + `getBoxStyle` / tracking — อย่าสลับรูปแบบระหว่างหน้าโดยไม่ตั้งใจ
+- **Route:** เพิ่มใน `features/portal/portal.routes.ts` (lazy `loadComponent`) และรายการเมนูใน `portal-layout.component.ts` (สิทธิ์ให้สอดคล้องรายการเดิม เช่น `ai.view` / `monitoring.view`)
+- **บริการ:** วาง `*Service` ใน `IVAP_WEB/src/app/core/services/`, โมเดลใน `core/models/` — ใช้ `ApiService` (ไม่ใช้ `HttpClient` ตรง)
+- **ลิงก์ข้ามหน้า:** ใช้ `RouterLink` ในคอมโพเนนต์ standalone ต้อง import `RouterLink` ใน `imports` ของคอมโพเนนต์
+
+## ข้อควรระวัง
+
+- **Smoking / Fall:** ยังไม่มี WebSocket ingest แยก — ใช้ HTTP เท่านั้น
+- **Smoke/Fire:** เมื่อเปิด `preferWsHazards` ต้องมี JWT บน WebSocket ตาม [`docs/VIDEO_INGEST_WEBSOCKET_ARCHITECTURE.md`](../../docs/VIDEO_INGEST_WEBSOCKET_ARCHITECTURE.md)

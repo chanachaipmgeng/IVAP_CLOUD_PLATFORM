@@ -1,0 +1,27 @@
+วางไฟล์โมเดล YOLO (Ultralytics .pt) สำหรับตรวจการสูบบุหรี่/บุหรี่ไฟฟ้าที่นี่:
+
+  smoking_detection.pt
+
+path ในแอป: models/smoking_detection.pt (สอดคล้อง MODEL_BASE_DIR / mount โฟลเดอร์ models ใน Docker)
+
+--- ความต่างจาก smoke_detection.pt ---
+smoke_detection = ควัน/ไฟในสิ่งแวดล้อม (environmental hazards)
+smoking_detection = พฤติกรรมคน/วัตถุสูบ (violations ประเภท smoking_violation)
+
+--- ใช้ .pt จากที่อื่น ---
+ได้ ถ้าโหลดด้วย ultralytics.YOLO ได้ ให้คัดลอกมาตั้งชื่อ smoking_detection.pt
+ชื่อคลาสที่แนะนำ: smoking, cigarette (หรือชื่อที่โค้ดแมปได้ — ดู _is_smoking_detection_positive ใน ai_models_service.py)
+
+--- Dataset และเทรน ---
+ดู IVAP_SERVICE/dataset/smoking/README.txt
+คำสั่งย่อ:
+  python scripts/train_smoking_model.py --epochs 50
+  python scripts/verify_smoking_model.py
+
+--- หน้าเว็บทดสอบ (Angular) ---
+/portal/smoking-detection-test — เรียก POST /api/v1/ai-models/smoking/detect (JWT)
+
+--- การตั้งค่า env ---
+SMOKING_DETECTION_CONFIDENCE_THRESHOLD (ค่าเริ่มต้น 0.5)
+ENABLE_SMOKING_YOLO_IN_PROCESS_FRAME=false  — เปิดเมื่อต้องการ YOLO ใน process-frame แทน pose heuristic
+ENABLE_SMOKING_YOLO_IN_SAFETY=false       — เปิดเมื่อต้องการรวมใน detect_safety_violations

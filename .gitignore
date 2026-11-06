@@ -7,6 +7,9 @@ __pycache__/
 .env
 *.db
 
+# Archived local-only files from the old IVAP_PROJECT checkout
+legacy/ivap-project/local-only/
+
 # Testing
 .pytest_cache/
 htmlcov/

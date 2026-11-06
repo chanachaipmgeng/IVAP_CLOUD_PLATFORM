@@ -1,0 +1,26 @@
+วางไฟล์โมเดล YOLO (Ultralytics .pt) สำหรับตรวจท่าทาง/การล้มที่นี่:
+
+  fall_detection.pt
+
+path ในแอป: models/fall_detection.pt (สอดคล้อง MODEL_BASE_DIR)
+
+ชื่อคลาสที่แนะนำให้ตรงกับ model_configs:
+  standing, sitting, lying, falling
+
+Runtime นับเป็น violation เมื่อชื่อคลาสผ่าน _is_fall_detection_positive (ดู ai_models_service.py)
+— อย่างน้อยต้องมีคลาสที่สื่อ "falling" หรือ alias ที่โค้ดรองรับ
+
+เทรน:
+  ดู docs/TRAINING_DETECTORS_IVAP.md (โครง dataset/fall/ + คำสั่ง)
+  pip install -r requirements-train.txt
+  python scripts/train_fall_model.py --validate-only
+  python scripts/train_fall_model.py --epochs 50
+  python scripts/verify_fall_model.py
+
+Env:
+  FALL_DETECTION_CONFIDENCE_THRESHOLD (default 0.8)
+  ENABLE_FALL_DETECTION_IN_SAFETY=true  — รวมใน detect_safety_violations
+  ถ้าโมเดลมีคลาสเช่น person (single-class): FALL_DETECTION_EXTRA_POSITIVE_CLASS_NAMES=person
+
+หน้า Portal: /portal/fall-detection-test
+API: POST .../ai-models/fall/detect

@@ -1,0 +1,69 @@
+# Use shared local Postgres (sibling ../dev-postgres on network dev-net).
+# Migrate data first — see that repo's README / scripts/migrate-from-ai-vision.ps1.
+#
+#   docker network create dev-net   # once
+#   cd ../dev-postgres && docker compose up -d
+#   docker compose -f docker-compose.yml -f docker-compose.external-db.yml up -d
+#
+# Builtin postgres is disabled via profile. PgBouncer talks to dev-postgres.
+# Host API (no compose): DATABASE_URL=postgresql+asyncpg://ivap_app:ai_vision_pass@localhost:54320/ai_vision_db
+
+services:
+  postgres:
+    profiles: ["builtin-db"]
+
+  pgbouncer:
+    environment:
+      DATABASE_URL: postgres://${APP_DB_USER:-ivap_app}:${APP_DB_PASSWORD:-ai_vision_pass}@dev-postgres:5432/${POSTGRES_DB:-ai_vision_db}
+    depends_on: !reset
+      - redis
+    networks:
+      - default
+      - dev-net
+
+  api:
+    networks:
+      - default
+      - dev-net
+
+  worker:
+    networks:
+      - default
+      - dev-net
+
+  training-worker:
+    networks:
+      - default
+      - dev-net
+
+  db-init:
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-ai_vision_user}:${POSTGRES_PASSWORD:-ai_vision_pass}@dev-postgres:5432/${POSTGRES_DB:-ai_vision_db}
+    depends_on: !reset
+      pgbouncer:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - default
+      - dev-net
+
+  mlflow:
+    environment:
+      MLFLOW_BACKEND_STORE_URI: postgresql+psycopg://${POSTGRES_USER:-ai_vision_user}:${POSTGRES_PASSWORD:-ai_vision_pass}@dev-postgres:5432/${POSTGRES_DB:-ai_vision_db}?options=-csearch_path%3Dmlflow
+    command: >
+      mlflow server
+      --host 0.0.0.0 --port 5000
+      --backend-store-uri postgresql+psycopg://${POSTGRES_USER:-ai_vision_user}:${POSTGRES_PASSWORD:-ai_vision_pass}@dev-postgres:5432/${POSTGRES_DB:-ai_vision_db}?options=-csearch_path%3Dmlflow
+      --default-artifact-root /mlflow/artifacts
+    depends_on: !reset
+      redis:
+        condition: service_started
+    networks:
+      - default
+      - dev-net
+
+networks:
+  dev-net:
+    external: true
+    name: dev-net

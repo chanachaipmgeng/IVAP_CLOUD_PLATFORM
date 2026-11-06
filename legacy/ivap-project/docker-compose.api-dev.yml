@@ -1,0 +1,34 @@
+# โหมดพัฒนา / แก้ API บน server โดยไม่ rebuild image ทุกครั้ง
+#
+# หลักการ: image เก็บแค่ dependencies (ชั้น pip แคชได้ตาม Dockerfile); โค้ด bind-mount เข้า /app แล้ว uvicorn --reload
+#
+# ครั้งแรก หรือ หลังแก้ pyproject.toml / Dockerfile / requirements*.txt เท่านั้น:
+#   docker compose -f docker-compose.yml -f docker-compose.api-dev.yml build api
+#   (ถ้าใช้ slim: เติม -f docker-compose.slim.yml ก่อนไฟล์นี้)
+#
+# แก้แต่ไฟล์ใน IVAP_SERVICE/src (และส่วนใหญ่ของโปรเจ็กต์ API):
+#   docker compose -f docker-compose.yml -f docker-compose.api-dev.yml up -d api --no-build
+#
+# หรือใช้สคริปต์: scripts/docker-api-quick.ps1 หรือ scripts/docker-api-quick.sh
+#   สคริปต์รองรับ image แบบ slim: ตั้ง env IVAP_DOCKER_SLIM=1 ก่อนรัน
+#
+# บน Docker Desktop (Windows/Mac) ถ้า save แล้ว API ไม่ reload ให้ใส่ใน .env:
+#   WATCHFILES_FORCE_POLLING=true
+services:
+  api:
+    command:
+      - uvicorn
+      - src.main:app
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8000"
+      - --reload
+      - --reload-dir
+      - /app/src
+      - --reload-delay
+      - "0.25"
+    volumes:
+      - ./IVAP_SERVICE:/app
+    environment:
+      WATCHFILES_FORCE_POLLING: ${WATCHFILES_FORCE_POLLING:-}

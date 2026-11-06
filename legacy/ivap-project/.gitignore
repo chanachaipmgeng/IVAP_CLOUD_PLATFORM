@@ -1,0 +1,231 @@
+# ============================================
+# IVAP PROJECT - Root .gitignore
+# ป้องกันไม่ให้ไฟล์ sensitive / ไม่จำเป็น ถูก commit
+# ============================================
+
+# ============================================
+# Environment Variables (สำคัญที่สุด!)
+# ============================================
+.env
+.env.local
+.env.prod
+.env.staging
+.env.development
+.env.production
+.env.*.local
+.env.backup
+.env - Copy.local
+IVAP_SERVICE/.env
+
+# เก็บเฉพาะ .example เท่านั้น
+!.env.prod.example
+!.env.local.example
+
+# ============================================
+# Database
+# ============================================
+*.sql
+*.db
+*.sqlite
+*.sqlite3
+*.dump
+*.pgdump
+
+# ============================================
+# AI Model Weights (ไฟล์ใหญ่ + เป็นทรัพย์สินสำคัญ)
+# ============================================
+*.pt
+*.pth
+*.onnx
+*.tflite
+*.dlc
+*.h5
+*.hdf5
+*.pb
+*.savedmodel
+*.caffemodel
+*.weights
+models/
+mlflow_data/
+mlruns/
+runs/
+dataset/
+dataset.rar
+
+# ============================================
+# Python
+# ============================================
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+pip-log.txt
+pip-delete-this-directory.txt
+htmlcov/
+.tox/
+.nox/
+.coverage
+.coverage.*
+.cache
+nosetests.xml
+coverage.xml
+*.cover
+*.py,cover
+.hypothesis/
+.pytest_cache/
+cover/
+*.mo
+*.pot
+.mypy_cache/
+.dmypy.json
+dmypy.json
+.pyre/
+.pytype/
+cython_debug/
+celerybeat-schedule
+celerybeat.pid
+
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+env.bak/
+venv.bak/
+.conda/
+
+# ============================================
+# Node.js / Frontend
+# ============================================
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+package-lock.json
+yarn.lock
+.angular/cache
+dist/
+tmp/
+out-tsc/
+.sass-cache/
+
+# ============================================
+# IDE / Editor
+# ============================================
+.vscode/
+*.code-workspace
+.idea/
+*.iml
+*.iws
+*.ipr
+*.sublime-project
+*.sublime-workspace
+*.swp
+*.swo
+*~
+\#*\#
+.\#*
+
+# ============================================
+# OS Files
+# ============================================
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+.Spotlight-V100
+.Trashes
+
+# Windows
+Thumbs.db
+Thumbs.db:encryptable
+ehthumbs.db
+ehthumbs_vista.db
+*.stackdump
+[Dd]esktop.ini
+$RECYCLE.BIN/
+*.lnk
+
+# Linux
+.fuse_hidden*
+.directory
+.Trash-*
+.nfs*
+
+# ============================================
+# Docker
+# ============================================
+docker-compose.override.yml
+
+# ============================================
+# Security / Secrets
+# ============================================
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+secrets/
+.secrets/
+*.kubeconfig
+
+# ============================================
+# Logs
+# ============================================
+logs/
+*.log
+*.log.*
+
+# ============================================
+# Uploaded / Runtime Data
+# ============================================
+uploaded_images/
+enrolled_images/
+temp_images/
+data/
+static/verification_images/
+
+# ============================================
+# Compressed / Backup Files
+# ============================================
+*.zip
+*.tar
+*.tar.gz
+*.rar
+*.7z
+*.bak
+*.backup
+*.old
+*.tmp
+*.temp
+
+# ============================================
+# Backup Directory (เก็บ .env, DB dump, model weights)
+# ============================================
+.backup/
+
+# ============================================
+# Misc
+# ============================================
+.ipynb_checkpoints
+*.manifest
+*.spec

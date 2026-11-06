@@ -4,6 +4,8 @@
 
 Project skills live under `.cursor/skills/`. **Read matching `SKILL.md` files at task start** — the user does not need to type `/skill-name`. Routing table: `.cursor/rules/agent-skills.mdc` (always applied).
 
+ถ้าจะส่งเรื่องราว/สกิลไป AI Portfolio ให้อ่าน `docs/PORTFOLIO_HANDOFF.md`
+
 | Skill | Path |
 |-------|------|
 | Full-stack (API + worker + Angular) | `.cursor/skills/ivap-full-stack/SKILL.md` |

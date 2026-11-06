@@ -1,0 +1,38 @@
+---
+description: โครงสร้างโปรเจกต์ IVAP และหลักการทั่วไป
+alwaysApply: true
+---
+
+# IVAP Project Core
+
+- **โครงสร้าง:** ราก = Docker compose + env; `IVAP_SERVICE/` = FastAPI; `IVAP_WEB/` = Angular; `IVAP_AI_SERVICE/` = AI microservice (routes แยกใน `src/routers/`); เอกสาร deploy หลักใน `docs/`
+- **Portal ทดสอบ AI (ภาพ/วิดีโอ):** หน้า PPE (`/portal/ppe-detection`), ควัน/ไฟ (`/portal/smoke-fire-test`), สูบบุหรี่ (`/portal/smoking-detection-test`) — ดู [`docs/PORTAL_AI_DETECTION_PAGES.md`](../../docs/PORTAL_AI_DETECTION_PAGES.md); กฎเฉพาะใน `.cursor/rules/ivap-portal-video-ai.mdc`
+- **ภาษา:** เมื่อผู้ใช้คุยภาษาไทย ให้ตอบภาษาไทย
+- **ขอบเขตการแก้:** แก้เฉพาะส่วนที่เกี่ยวกับงาน; อย่า refactor กว้างหรือลบคอมเมนต์/โค้ดที่ไม่เกี่ยวข้อง
+- **สไตล์:** ให้สอดคล้องกับไฟล์เดิม (imports, naming, ระดับ docstring)
+- **Markdown:** อย่าสร้าง/แก้เอกสาร `.md` นอก `docs/` — ยกเว้น `DOCUMENTATION_INDEX.md` ที่รากโปรเจกต์, `.cursor/rules/`, และไฟล์ที่ผู้ใช้ขอโดยเฉพาะ
+- **Root:** ไม่มี `package.json` ที่ราก — dependencies frontend อยู่ใน `IVAP_WEB/package.json` เท่านั้น
+
+## สถาปัตยกรรม Layering
+
+- **Backend (FastAPI):** Route → Service → Repository (controller เป็น optional สำหรับ orchestration ซับซ้อน)
+  - `api_router_registration.py` import จาก `routes/` เท่านั้น (ไม่ import จาก `controllers/` ตรง)
+  - Config ทั้งหมดอ่านจาก `config/settings.py` (Pydantic BaseSettings) เป็นแหล่งเดียว
+  - Schema files ใช้ชื่อ `*_schema.py` เสมอ
+  - `TenantMiddleware` mount ใน `main.py` สำหรับ multi-tenant RLS
+- **Frontend (Angular):** standalone components + lazy `loadChildren` — route files แยกตาม feature group (`portal.routes.ts`, `super-admin.routes.ts`, `demo.routes.ts`)
+  - **Subscription cleanup:** `BaseComponent` ใช้ `DestroyRef` + `takeUntilDestroyed()` ภายใน — component ใหม่ใช้ `takeUntilDestroyed()` ได้โดยตรง
+  - **State:** ใช้ `signal()` / `computed()` สำหรับ state, `Subject` สำหรับ event streams (ไม่ใช้ `BehaviorSubject`)
+  - **Shared components:** component ที่ใช้ร่วม ≥2 features ต้องอยู่ใน `shared/components/` (เช่น `audit-logs`, `system-settings`)
+- **AI Inference:** ทุก detection endpoint (PPE/smoke/face/smoking) ผ่าน `AIInferenceClient` (`ai_inference_client.py`) — สลับ local/remote ตาม config (`REMOTE_*_INFERENCE`); ไม่เรียก `ai_model_manager` ตรงจาก route
+- **AI Model Registry:** ORM `ai_model_registry` + `camera_model_assignment` ใน DB — seed โมเดล built-in ตอน startup; API prefix `/api/v1/ai-model-registry` + `/api/v1/camera-models`
+- **Camera-Model Assignment:** ผูกกล้องกับ AI model แบบ many-to-many พร้อม confidence override, schedule, zones — หน้า UI `/portal/camera-ai-config`
+- **AI Service:** `IVAP_AI_SERVICE/src/routers/` แยก router ตาม domain (`face_router`, `ppe_router`, `smoke_router`) — config อ่านจาก `config.py` ที่เดียว
+- **Notification:** `notification_service.py` = transport layer; `notification_enhanced_service.py` = business layer (template/rule/queue) — โค้ดใหม่ใช้ enhanced service
+- **HTTP (Frontend):** ใช้ `ApiService` เสมอ (ไม่ใช้ `HttpClient` ตรง) เพื่อให้ auth headers/tenant headers/error handling สม่ำเสมอ
+
+## Env Files
+
+- `.env.local.example` → คัดลอกเป็น `.env.local` สำหรับ dev
+- `.env.prod.example` → คัดลอกเป็น `.env.prod` สำหรับ production
+- `IVAP_SERVICE/env.example` → สำหรับรัน backend นอก Docker
