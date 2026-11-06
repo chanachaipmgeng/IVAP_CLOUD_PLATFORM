@@ -14,6 +14,20 @@ legacy/ivap-project/local-only/
 .pytest_cache/
 htmlcov/
 .coverage
+coverage.xml
+.hypothesis/
+.ruff_cache/
+
+# Logs (build.log, build-worker.log, ... — previously only ignored by a per-machine global gitignore)
+*.log
+
+# Database dumps / backups — never commit; see scripts/backup.sh for off-repo backups
+*.dump
+*.backup
+*.sql.gz
+
+# Throwaway experiments
+scratch/
 
 # Build
 dist/
@@ -34,6 +48,10 @@ Thumbs.db
 
 # Cursor
 .cursor/plans/
+
+# Claude Code — per-user permission list + local worktrees
+.claude/settings.local.json
+.claude/worktrees/
 
 # YOLO / AI Studio — Ultralytics run dirs on host mount (./models → /app/models_store)
 models/_train_runs/
