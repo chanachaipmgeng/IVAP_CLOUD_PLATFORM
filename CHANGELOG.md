@@ -13,6 +13,12 @@ group history by date range reconstructed from `git log`; starting with
 ## [Unreleased]
 
 ### Added
+- Compliance / API maturity: CI `license-check` (`scripts/check_licenses.py`,
+  Ultralytics AGPL exception), OpenAPI export job (`docs/openapi.json`
+  artifact), CD tag releases attach Syft SPDX SBOM assets, STRIDE-lite
+  `docs/threat-model.md` + `docs/pentest-checklist.md`, deprecation headers
+  middleware, client SDK generation stub, idempotency coverage for pipeline
+  create and event handle. SECURITY.md documents SBOM + audit SIEM export.
 - Repository standard files: `LICENSE` (proprietary, all rights reserved;
   third-party components keep their own licenses — Ultralytics AGPL-3.0
   noted), `SECURITY.md`, `CONTRIBUTING.md`, this `CHANGELOG.md`,

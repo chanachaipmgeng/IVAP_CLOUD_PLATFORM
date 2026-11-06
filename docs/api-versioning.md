@@ -35,9 +35,38 @@ semantics):
 4. frontend ตั้ง base ที่ `environment.apiUrl` (`/api/v1`) — เปลี่ยนเป็น v2
    ทีละส่วนได้.
 
+## Deprecation headers (บังคับใช้)
+- Route ที่ตั้ง `deprecated=True` ใน FastAPI (เช่น `GET /dashboard/summary`)
+  จะได้ header **RFC 8594** `Deprecation: true` และ `Sunset: …` จาก
+  `DeprecationHeadersMiddleware` พร้อม alias `X-API-Deprecation` /
+  `X-API-Sunset`.
+- เมื่อทั้งเวอร์ชัน URI (`v1`) ถูก mark เป็น `DEPRECATED` /
+  `SUNSET` ใน `app/utils/api_versioning.py` → header เดียวกันถูกแนบทุก
+  response ใต้ `/api/v1/...`.
+- อย่าลบ route เก่าโดยไม่มี deprecation window + Sunset date.
+
+## OpenAPI export & client SDK
+- Export schema เป็นไฟล์: จาก `backend/` รัน
+  `python -m scripts.export_openapi` → เขียน `docs/openapi.json`
+  (`--dry-run` ตรวจว่า build ได้โดยไม่เขียนไฟล์). CI job `openapi` รันคำสั่งนี้
+  และอัปโหลด artifact.
+- SDK generation เป็น stub: `scripts/generate-client-sdk.sh` /
+  `scripts/generate_client_sdk.py` (`--dry-run` ได้) ใช้ OpenAPI Generator
+  เมื่อมี consumer จริง — อย่า commit ผล `sdk/` จนกว่าจะ publish.
+
+## Idempotency-Key
+- Middleware `IdempotencyMiddleware` (Redis, TTL 24h) รองรับทุก
+  POST/PUT/PATCH/DELETE ที่ส่ง header `Idempotency-Key`.
+- Critical paths ที่ควรส่ง key จาก client: **`POST /api/v1/pipelines`**
+  (สร้าง) และ **`PUT /api/v1/events/{id}/handle`** (acknowledge / handle).
+- Retry ที่ key เดิมได้ `Idempotency-Replayed: true` และ body เดิม — ไม่สร้าง
+  resource ซ้ำ.
+
 ## เช็คลิสต์เพิ่ม endpoint ใหม่
 - [ ] อยู่ใต้ router ที่มี `tags`.
 - [ ] มี `response_model` ถ้าคืน resource ที่มีโครง (หรืออยู่ในกรณียกเว้นด้านบน).
 - [ ] ตั้ง `status_code` ให้ตรง (201 สร้าง, 204 ลบ).
 - [ ] action ที่อ่อนไหว → เรียก `audit_service.record(...)` (ดู Phase A2).
-- [ ] mutating POST ที่ต้องกัน duplicate → รองรับ `Idempotency-Key` (Phase D3).
+- [ ] mutating POST/PUT ที่ต้องกัน duplicate → รองรับ `Idempotency-Key`.
+- [ ] ถ้า deprecated → ตั้ง `deprecated=True` (middleware จะใส่ headers ให้).
+- [ ] หลังเปลี่ยนสัญญาสาธารณะ → รัน `python -m scripts.export_openapi`.
