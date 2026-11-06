@@ -44,16 +44,31 @@ def is_deprecated(version: str) -> bool:
 
 
 def get_deprecation_headers(version: str) -> dict[str, str]:
+    """Return version lifecycle headers.
+
+    When the URI version is deprecated/sunset, emit both project ``X-API-*``
+    aliases and RFC 8594 ``Deprecation`` / ``Sunset`` so gateways and SDKs can
+    react without parsing OpenAPI.
+    """
     info = API_VERSIONS.get(version)
     if not info:
         return {}
     headers: dict[str, str] = {VERSION_HEADER: version}
     if info["status"] == VersionStatus.DEPRECATED:
-        headers[DEPRECATION_HEADER] = "true"
+        deprecation_value = "true"
         if info.get("deprecated_at"):
-            headers[DEPRECATION_HEADER] = f'true; date="{info["deprecated_at"]}"'
+            deprecation_value = f'true; date="{info["deprecated_at"]}"'
+        headers[DEPRECATION_HEADER] = deprecation_value
+        headers["Deprecation"] = deprecation_value
+        sunset = info.get("sunset_date") or info.get("support_until")
+        if sunset:
+            headers[SUNSET_HEADER] = str(sunset)
+            headers["Sunset"] = str(sunset)
     if info["status"] == VersionStatus.SUNSET and info.get("sunset_date"):
         headers[SUNSET_HEADER] = info["sunset_date"]
+        headers["Sunset"] = info["sunset_date"]
+        headers[DEPRECATION_HEADER] = "true"
+        headers["Deprecation"] = "true"
     return headers
 
 
@@ -61,4 +76,4 @@ def deprecate_version(version: str, date: str | None = None) -> None:
     if version not in API_VERSIONS:
         return
     API_VERSIONS[version]["status"] = VersionStatus.DEPRECATED
-    API_VERSIONS[version]["deprecated_at"] = date or datetime.utcnow().isoformat()
+    API_VERSIONS[version]["deprecated_at"] = date or datetime.now().isoformat()

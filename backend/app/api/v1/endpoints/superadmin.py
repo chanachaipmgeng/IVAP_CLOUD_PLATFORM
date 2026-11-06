@@ -330,7 +330,11 @@ async def export_audit_logs(
     resource_type: str | None = Query(default=None),
     limit: int = Query(default=10000, ge=1, le=100000),
 ):
-    """Export audit logs (CSV or JSON) for compliance reporting."""
+    """Export audit logs (CSV or JSON) for compliance / SIEM ingest.
+
+    Superadmin-only. Prefer ``fmt=json`` for collectors; see SECURITY.md
+    § Audit log export & SIEM (Loki / optional syslog ship notes).
+    """
     import csv
     import io
 

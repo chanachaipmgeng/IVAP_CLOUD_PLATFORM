@@ -24,6 +24,7 @@ from app.core.limiter import limiter
 from app.middlewares import (
     APIHeadersMiddleware,
     DbSessionMiddleware,
+    DeprecationHeadersMiddleware,
     IdempotencyMiddleware,
     RequestIDMiddleware,
     SecurityHeadersMiddleware,
@@ -185,6 +186,9 @@ def create_app() -> FastAPI:
     app.add_middleware(
         APIHeadersMiddleware, api_version="1.0.0", server_name="ai-vision-platform"
     )
+    # Outer to APIHeaders so Deprecation/Sunset land on deprecated routes and
+    # version-level lifecycle (see docs/api-versioning.md).
+    app.add_middleware(DeprecationHeadersMiddleware)
     app.add_middleware(StructuredLoggingMiddleware)
     app.add_middleware(RequestIDMiddleware)
     app.add_middleware(SlowAPIMiddleware)
@@ -193,13 +197,24 @@ def create_app() -> FastAPI:
         allow_origins=settings.CORS_ORIGINS,
         allow_credentials=True,
         allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-        allow_headers=["Content-Type", "Authorization", "X-Request-ID", "Accept"],
+        allow_headers=[
+            "Content-Type",
+            "Authorization",
+            "X-Request-ID",
+            "Accept",
+            "Idempotency-Key",
+        ],
         expose_headers=[
             "X-Request-ID",
             "X-RateLimit-Limit",
             "X-RateLimit-Remaining",
             "X-RateLimit-Reset",
             "Retry-After",
+            "Deprecation",
+            "Sunset",
+            "X-API-Deprecation",
+            "X-API-Sunset",
+            "Idempotency-Replayed",
         ],
     )
 
