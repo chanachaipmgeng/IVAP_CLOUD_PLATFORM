@@ -5,10 +5,11 @@ Revises: 023_cameras_preview_image
 Create Date: 2026-05-31
 """
 
-from alembic import op
 import sqlalchemy as sa
 from sqlalchemy import inspect
 from sqlalchemy.dialects.postgresql import JSONB
+
+from alembic import op
 
 revision = "024_enterprise_tenant_quotas"
 down_revision = "023_cameras_preview_image"
@@ -34,9 +35,13 @@ def upgrade() -> None:
             ),
         )
     if not _has_column("companies", "max_cameras"):
-        op.add_column("companies", sa.Column("max_cameras", sa.Integer(), nullable=True))
+        op.add_column(
+            "companies", sa.Column("max_cameras", sa.Integer(), nullable=True)
+        )
     if not _has_column("companies", "max_pipelines"):
-        op.add_column("companies", sa.Column("max_pipelines", sa.Integer(), nullable=True))
+        op.add_column(
+            "companies", sa.Column("max_pipelines", sa.Integer(), nullable=True)
+        )
     if not _has_column("companies", "max_concurrent_running_pipelines"):
         op.add_column(
             "companies",
@@ -48,7 +53,9 @@ def upgrade() -> None:
             ),
         )
     if not _has_column("companies", "max_storage_bytes"):
-        op.add_column("companies", sa.Column("max_storage_bytes", sa.BigInteger(), nullable=True))
+        op.add_column(
+            "companies", sa.Column("max_storage_bytes", sa.BigInteger(), nullable=True)
+        )
     if not _has_column("companies", "default_timezone"):
         op.add_column(
             "companies",
@@ -60,10 +67,14 @@ def upgrade() -> None:
             ),
         )
     if not _has_column("companies", "feature_overrides"):
-        op.add_column("companies", sa.Column("feature_overrides", JSONB(), nullable=True))
+        op.add_column(
+            "companies", sa.Column("feature_overrides", JSONB(), nullable=True)
+        )
 
     if not _has_column("company_settings", "retention_policy"):
-        op.add_column("company_settings", sa.Column("retention_policy", JSONB(), nullable=True))
+        op.add_column(
+            "company_settings", sa.Column("retention_policy", JSONB(), nullable=True)
+        )
 
 
 def downgrade() -> None:

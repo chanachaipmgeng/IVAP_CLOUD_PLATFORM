@@ -5,6 +5,7 @@ Revises: 043_company_security_policy
 """
 
 import sqlalchemy as sa
+
 from alembic import op
 
 revision = "044_geo_coordinates"

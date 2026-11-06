@@ -34,10 +34,12 @@ from .base import AdapterDescriptor, BaseInferenceAdapter, register_adapter
 class CustomLogicAdapter(BaseInferenceAdapter):
     """No-op model; Phase 3.3 will plug a per-algorithm rule registry in here."""
 
-    def load(self) -> None:  # noqa: D401 - no model to load
-        self._model = self  # truthy sentinel so cascading dispatch doesn't skip the step
+    def load(self) -> None:
+        self._model = (
+            self  # truthy sentinel so cascading dispatch doesn't skip the step
+        )
 
-    def predict(self, frame: np.ndarray) -> list[dict[str, Any]]:  # noqa: ARG002
+    def predict(self, frame: np.ndarray) -> list[dict[str, Any]]:
         return []
 
     def predict_batch(self, frames: list[np.ndarray]) -> list[list[dict[str, Any]]]:

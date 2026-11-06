@@ -36,7 +36,9 @@ async def test_set_and_merge_retention_policy(
 
 
 @pytest.mark.asyncio
-async def test_retention_rejects_negative(client: AsyncClient, company_admin_user: User):
+async def test_retention_rejects_negative(
+    client: AsyncClient, company_admin_user: User
+):
     headers = get_auth_headers(company_admin_user)
     r = await client.put(
         "/api/v1/settings/retention", headers=headers, json={"events_days": -1}

@@ -121,7 +121,9 @@ async def _seed_company_media(session: AsyncSession, company: Company, dirs, tag
 
 
 @pytest.mark.asyncio
-async def test_collect_lists_every_category(db_session, test_company, monkeypatch, tmp_path):
+async def test_collect_lists_every_category(
+    db_session, test_company, monkeypatch, tmp_path
+):
     dirs = _wire_media_dirs(monkeypatch, tmp_path)
     await _seed_company_media(db_session, test_company, dirs, "acme")
 
@@ -145,7 +147,9 @@ async def test_dry_run_deletes_nothing(db_session, test_company, monkeypatch, tm
     dirs = _wire_media_dirs(monkeypatch, tmp_path)
     created = await _seed_company_media(db_session, test_company, dirs, "acme")
 
-    report = await offboard.purge_tenant_media(db_session, test_company.id, dry_run=True)
+    report = await offboard.purge_tenant_media(
+        db_session, test_company.id, dry_run=True
+    )
 
     assert report["dry_run"] is True
     assert report["total_files"] == len(created)
@@ -153,11 +157,15 @@ async def test_dry_run_deletes_nothing(db_session, test_company, monkeypatch, tm
 
 
 @pytest.mark.asyncio
-async def test_purge_deletes_all_and_audits(db_session, test_company, monkeypatch, tmp_path):
+async def test_purge_deletes_all_and_audits(
+    db_session, test_company, monkeypatch, tmp_path
+):
     dirs = _wire_media_dirs(monkeypatch, tmp_path)
     created = await _seed_company_media(db_session, test_company, dirs, "acme")
 
-    report = await offboard.purge_tenant_media(db_session, test_company.id, dry_run=False)
+    report = await offboard.purge_tenant_media(
+        db_session, test_company.id, dry_run=False
+    )
     await db_session.commit()
 
     assert report["dry_run"] is False
@@ -168,10 +176,14 @@ async def test_purge_deletes_all_and_audits(db_session, test_company, monkeypatc
     assert not (dirs["EXPORTS_DIR"] / str(test_company.id)).exists()
 
     audit = (
-        await db_session.execute(
-            select(AuditLog).where(AuditLog.action == "tenant.media_purged")
+        (
+            await db_session.execute(
+                select(AuditLog).where(AuditLog.action == "tenant.media_purged")
+            )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     assert len(audit) == 1
     assert str(audit[0].company_id) == str(test_company.id)
 
@@ -197,8 +209,12 @@ async def test_purge_does_not_touch_other_tenants(
 
 
 @pytest.mark.asyncio
-async def test_empty_tenant_reports_nothing(db_session, test_company, monkeypatch, tmp_path):
+async def test_empty_tenant_reports_nothing(
+    db_session, test_company, monkeypatch, tmp_path
+):
     _wire_media_dirs(monkeypatch, tmp_path)
-    report = await offboard.purge_tenant_media(db_session, test_company.id, dry_run=True)
+    report = await offboard.purge_tenant_media(
+        db_session, test_company.id, dry_run=True
+    )
     assert report["total_files"] == 0
     assert report["counts"] == {}

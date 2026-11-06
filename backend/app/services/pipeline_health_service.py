@@ -2,7 +2,7 @@ import asyncio
 import json
 import logging
 import os
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import redis.asyncio as aioredis
 from prometheus_client import Counter
@@ -54,20 +54,24 @@ async def check_and_resume_stalled_pipelines(
     from app.services import vision_service
 
     actions: dict[str, str] = {}
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     grace_cutoff = now - timedelta(seconds=RESUME_GRACE_SECONDS)
     stopping_cutoff = now - timedelta(seconds=STOPPING_STUCK_SECONDS)
 
     rows = (
-        await db.execute(
-            select(Pipeline)
-            .options(
-                selectinload(Pipeline.camera).selectinload(Camera.location),
-                selectinload(Pipeline.ai_model),
+        (
+            await db.execute(
+                select(Pipeline)
+                .options(
+                    selectinload(Pipeline.camera).selectinload(Camera.location),
+                    selectinload(Pipeline.ai_model),
+                )
+                .where(Pipeline.status.in_(("running", "starting", "stopping")))
             )
-            .where(Pipeline.status.in_(("running", "starting", "stopping")))
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
 
     for pipeline in rows:
         pid = str(pipeline.id)
@@ -82,7 +86,7 @@ async def check_and_resume_stalled_pipelines(
         if pipeline.status == "stopping":
             last_stopped = pipeline.last_stopped_at
             if last_stopped is not None and last_stopped.tzinfo is None:
-                last_stopped = last_stopped.replace(tzinfo=timezone.utc)
+                last_stopped = last_stopped.replace(tzinfo=UTC)
             if last_stopped is not None and last_stopped > stopping_cutoff:
                 continue  # still within stop grace
             msg = (
@@ -130,7 +134,7 @@ async def check_and_resume_stalled_pipelines(
         # ── running / starting: grace then resume ──
         last_started = pipeline.last_started_at
         if last_started is not None and last_started.tzinfo is None:
-            last_started = last_started.replace(tzinfo=timezone.utc)
+            last_started = last_started.replace(tzinfo=UTC)
         if last_started is not None and last_started > grace_cutoff:
             continue  # recently (re)started — give the worker time to boot
 
@@ -187,7 +191,9 @@ async def check_and_resume_stalled_pipelines(
             continue
 
         # Re-check status — a concurrent user stop must win over auto-resume.
-        fresh = await db.scalar(select(Pipeline.status).where(Pipeline.id == pipeline.id))
+        fresh = await db.scalar(
+            select(Pipeline.status).where(Pipeline.id == pipeline.id)
+        )
         if fresh not in ("running", "starting"):
             logger.info(
                 "auto-resume: skip pipeline %s — status is now %r (user stop?)",
@@ -224,7 +230,9 @@ async def check_and_resume_stalled_pipelines(
         actions[pid] = "resumed"
         logger.info(
             "auto-resume: re-enqueued pipeline %s (attempt %d/%d)",
-            pid, attempts, RESUME_MAX_ATTEMPTS,
+            pid,
+            attempts,
+            RESUME_MAX_ATTEMPTS,
         )
 
     return actions
@@ -271,7 +279,11 @@ async def _pipeline_health_loop(redis_client: aioredis.Redis):
                 is_healthy = raw is not None
 
                 # Publish if changed, or every 3 loops (30s)
-                if pid not in previous_health or previous_health[pid] != is_healthy or loop_count % 3 == 0:
+                if (
+                    pid not in previous_health
+                    or previous_health[pid] != is_healthy
+                    or loop_count % 3 == 0
+                ):
                     status_str = "healthy" if is_healthy else "degraded"
                     payload = {
                         "pipeline_id": pid,
@@ -281,7 +293,9 @@ async def _pipeline_health_loop(redis_client: aioredis.Redis):
                         "worker_heartbeat": is_healthy,
                         "event_type": "PIPELINE_HEALTH",
                     }
-                    await redis_client.publish(PIPELINE_STATUS_CHANNEL, json.dumps(payload))
+                    await redis_client.publish(
+                        PIPELINE_STATUS_CHANNEL, json.dumps(payload)
+                    )
                     previous_health[pid] = is_healthy
 
             # Remove pipelines that are no longer running from tracked state
@@ -290,9 +304,9 @@ async def _pipeline_health_loop(redis_client: aioredis.Redis):
                 # Tell clients it's no longer running (maybe stopped or error)
                 payload = {
                     "pipeline_id": spid,
-                    "company_id": None, # or cid if we saved it
+                    "company_id": None,  # or cid if we saved it
                     "status": "stopped",
-                    "event_type": "PIPELINE_STOPPED"
+                    "event_type": "PIPELINE_STOPPED",
                 }
                 await redis_client.publish(PIPELINE_STATUS_CHANNEL, json.dumps(payload))
                 previous_health.pop(spid, None)
@@ -308,6 +322,7 @@ async def _pipeline_health_loop(redis_client: aioredis.Redis):
 
         loop_count += 1
         await asyncio.sleep(10)
+
 
 async def start_pipeline_health_monitor(redis_client: aioredis.Redis) -> asyncio.Task:
     return asyncio.create_task(_pipeline_health_loop(redis_client))

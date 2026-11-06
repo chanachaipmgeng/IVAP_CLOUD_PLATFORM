@@ -182,7 +182,10 @@ def main() -> None:
             if last.is_file():
                 print(f"[train_yolo_dataset] last weights: {last}", flush=True)
             else:
-                print("[train_yolo_dataset] ไม่พบ best.pt / last.pt — ตรวจสอบ log ด้านบน", flush=True)
+                print(
+                    "[train_yolo_dataset] ไม่พบ best.pt / last.pt — ตรวจสอบ log ด้านบน",
+                    flush=True,
+                )
     finally:
         if tmp_file is not None and tmp_file.is_file():
             try:

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import copy
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from uuid import uuid4
 
 from app.models.integration import IntegrationEndpoint
@@ -104,11 +104,13 @@ def resolve_mapping_value(canonical_payload: dict, source_spec):
             parts.append(str(resolved))
         return "".join(parts)
     if source_spec.get("op") == "now_iso":
-        return datetime.now(timezone.utc).isoformat()
+        return datetime.now(UTC).isoformat()
     return source_spec.get("default")
 
 
-def apply_mapping_profile(canonical_payload: dict, mapping_profile: dict | None) -> dict:
+def apply_mapping_profile(
+    canonical_payload: dict, mapping_profile: dict | None
+) -> dict:
     """Map canonical payload to outbound payload using field_map + computed_fields."""
     sanitized = sanitize_canonical_payload(canonical_payload, mapping_profile)
     field_map = effective_field_map(mapping_profile)
@@ -132,7 +134,7 @@ def build_batch_envelope(
     return {
         "contract_version": contract,
         "batch_id": batch_id or str(uuid4()),
-        "sent_at": datetime.now(timezone.utc).isoformat(),
+        "sent_at": datetime.now(UTC).isoformat(),
         "event_count": len(event_payloads),
         "events": event_payloads,
     }

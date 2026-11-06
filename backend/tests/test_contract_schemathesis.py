@@ -24,11 +24,11 @@ from tests.conftest import TestSessionLocal
 pytestmark = pytest.mark.contract
 
 schemathesis = pytest.importorskip("schemathesis")
-from hypothesis import HealthCheck, settings  # noqa: E402
+from hypothesis import HealthCheck, settings
 
-from app.core.security import create_access_token, hash_password  # noqa: E402
-from app.main import app as fastapi_app  # noqa: E402
-from app.models.user import User, UserRole  # noqa: E402
+from app.core.security import create_access_token, hash_password
+from app.main import app as fastapi_app
+from app.models.user import User, UserRole
 
 # FastAPI + Pydantic v2 emit OpenAPI 3.1, which schemathesis 3.x cannot parse
 # (4.x can, but needs pytest 9 → collides with pytest-asyncio). Advertise 3.0.3

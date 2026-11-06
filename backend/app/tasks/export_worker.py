@@ -46,7 +46,9 @@ async def _process_job(job_id: str) -> None:
 
         try:
             file_path = await run_export_job(db, job)
-            await data_export_service.mark_export_completed(db, job, file_path=file_path)
+            await data_export_service.mark_export_completed(
+                db, job, file_path=file_path
+            )
         except Exception as exc:
             logger.exception("export_worker: job %s failed", job_id)
             await data_export_service.mark_export_completed(

@@ -27,6 +27,7 @@ class EventHandleRequest(BaseModel):
 
 class BulkHandleRequest(BaseModel):
     """Request body สำหรับ bulk handle events."""
+
     event_ids: list[UUID] = Field(min_length=1, max_length=500)
     status: str = Field(pattern=r"^(handled|dismissed)$")
 
@@ -60,7 +61,6 @@ class BulkDeleteEventsRequest(BaseModel):
 class BulkDeleteEventsResponse(BaseModel):
     deleted: int = Field(ge=0)
     media_files_removed: int = Field(ge=0)
-
 
 
 class EventSummaryCounts(BaseModel):

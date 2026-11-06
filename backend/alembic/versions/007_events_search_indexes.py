@@ -5,10 +5,10 @@ Revises: 006_events_camera
 Create Date: 2026-04-19
 """
 
-from alembic import op
 import sqlalchemy as sa
 from sqlalchemy import text
 
+from alembic import op
 
 revision = "007_events_search"
 down_revision = "006_events_camera"

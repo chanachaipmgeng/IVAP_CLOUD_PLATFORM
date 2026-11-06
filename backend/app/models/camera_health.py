@@ -15,7 +15,9 @@ class CameraHealthScore(Base, UUIDPrimaryKeyMixin):
 
     __tablename__ = "camera_health_scores"
     __table_args__ = (
-        UniqueConstraint("camera_id", "bucket_ts", name="uq_camera_health_camera_bucket"),
+        UniqueConstraint(
+            "camera_id", "bucket_ts", name="uq_camera_health_camera_bucket"
+        ),
     )
 
     camera_id: Mapped[uuid.UUID] = mapped_column(

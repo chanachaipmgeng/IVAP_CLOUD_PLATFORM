@@ -48,4 +48,3 @@ def test_validate_at_send_runs_dns_guard():
         return_value=[(2, 1, 6, "", ("93.184.216.34", 0))],
     ):
         validate_integration_endpoint_url_at_send("https://partner.example.com/hook")
-

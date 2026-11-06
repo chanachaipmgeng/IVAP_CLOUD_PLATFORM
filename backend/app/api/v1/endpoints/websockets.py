@@ -94,9 +94,7 @@ async def browser_ingest_frames(websocket: WebSocket, feed_id: UUID):
         await websocket.close(code=4002, reason="Redis unavailable")
         return
 
-    allowed = await _verify_browser_feed_access(
-        redis_client, feed_id, company_id, role
-    )
+    allowed = await _verify_browser_feed_access(redis_client, feed_id, company_id, role)
     if not allowed:
         try:
             async for db in get_db(websocket):
@@ -366,11 +364,15 @@ async def stream_training_log(websocket: WebSocket, job_id: UUID):
 
     # Tenant guard: only owners may tail the log
     if role != UserRole.SUPERADMIN.value:
+        from sqlalchemy import select
+
         from app.db.session import AsyncSessionLocal
         from app.models.ai_studio import TrainingJob
-        from sqlalchemy import select
+
         async with AsyncSessionLocal() as db:
-            row = (await db.execute(select(TrainingJob).where(TrainingJob.id == job_id))).scalar_one_or_none()
+            row = (
+                await db.execute(select(TrainingJob).where(TrainingJob.id == job_id))
+            ).scalar_one_or_none()
         if row is None or str(row.company_id) != str(company_id):
             await websocket.close(code=4003, reason="forbidden")
             return
@@ -424,7 +426,9 @@ async def stream_pipeline_status(websocket: WebSocket):
                     continue
 
                 # Filter by pipeline_id if provided
-                if pipeline_id and str(status_event.get("pipeline_id")) != str(pipeline_id):
+                if pipeline_id and str(status_event.get("pipeline_id")) != str(
+                    pipeline_id
+                ):
                     continue
 
                 await websocket.send_text(status_data)
@@ -435,4 +439,3 @@ async def stream_pipeline_status(websocket: WebSocket):
                 continue
     except WebSocketDisconnect:
         pass
-

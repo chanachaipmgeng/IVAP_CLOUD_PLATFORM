@@ -59,7 +59,10 @@ def effective_yolo_device(requested: str) -> str:
         import torch
 
         if not torch.cuda.is_available():
-            logger.warning("YOLO: CUDA requested (%s) but torch.cuda.is_available() is False; using cpu", r)
+            logger.warning(
+                "YOLO: CUDA requested (%s) but torch.cuda.is_available() is False; using cpu",
+                r,
+            )
             _yolo_effective_device_cache[r] = "cpu"
             return "cpu"
         if not torch_wheel_supports_current_gpu():

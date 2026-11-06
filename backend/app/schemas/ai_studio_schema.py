@@ -83,7 +83,7 @@ class DatasetVersionResponse(BaseModel):
     version_label: str
     storage_path: str
     image_count: int
-    manifest: dict | None
+    manifest: dict[str, Any] | None
     parent_version_id: UUID | None
     created_by: UUID | None
     created_at: datetime

@@ -7,6 +7,7 @@ the API process registry — Prometheus scrapes both.
 Metric naming follows the `ai_vision_*` namespace to avoid collisions with the
 FastAPI instrumentator that already exposes generic `http_*` metrics.
 """
+
 from __future__ import annotations
 
 import logging
@@ -207,7 +208,9 @@ def is_started() -> bool:
 
 
 @contextmanager
-def measure_inference(model_code: str, model_type: str = "unknown", backend: str = "local"):
+def measure_inference(
+    model_code: str, model_type: str = "unknown", backend: str = "local"
+):
     """Time an inference call and record duration + error if it raises."""
     t0 = time.monotonic()
     try:

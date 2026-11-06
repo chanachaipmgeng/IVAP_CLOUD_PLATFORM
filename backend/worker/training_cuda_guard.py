@@ -1,4 +1,5 @@
 """CUDA VRAM checks before AI Studio YOLO training (shared GPU with inference worker)."""
+
 from __future__ import annotations
 
 import logging
@@ -67,7 +68,9 @@ def prepare_cuda_for_training(device: str | int) -> dict[str, Any]:
     if not is_cuda_device(device):
         return {"cuda": False}
 
-    min_free_mib = int(os.environ.get("TRAINING_CUDA_MIN_FREE_MIB", str(_DEFAULT_MIN_FREE_MIB)))
+    min_free_mib = int(
+        os.environ.get("TRAINING_CUDA_MIN_FREE_MIB", str(_DEFAULT_MIN_FREE_MIB))
+    )
     idx = _cuda_index(device)
 
     try:

@@ -2,14 +2,13 @@
 logout, password-change session revocation, and account lockout."""
 
 import asyncio
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import jwt as pyjwt
 import pytest
 
 from app.core.config import get_settings
 from app.core.security import create_refresh_token
-
 from tests.conftest import get_auth_headers
 
 
@@ -25,17 +24,21 @@ async def test_token_without_typ_is_rejected(client, normal_user):
             "sub": str(normal_user.id),
             "company_id": str(normal_user.company_id),
             "role": normal_user.role,
-            "exp": datetime.now(timezone.utc) + timedelta(minutes=5),
+            "exp": datetime.now(UTC) + timedelta(minutes=5),
         }
     )
-    resp = await client.get("/api/v1/auth/me", headers={"Authorization": f"Bearer {token}"})
+    resp = await client.get(
+        "/api/v1/auth/me", headers={"Authorization": f"Bearer {token}"}
+    )
     assert resp.status_code == 401
 
 
 @pytest.mark.asyncio
 async def test_refresh_token_cannot_be_used_as_access_token(client, normal_user):
     refresh = create_refresh_token(normal_user.id, normal_user.company_id)
-    resp = await client.get("/api/v1/auth/me", headers={"Authorization": f"Bearer {refresh}"})
+    resp = await client.get(
+        "/api/v1/auth/me", headers={"Authorization": f"Bearer {refresh}"}
+    )
     assert resp.status_code == 401
 
 
@@ -166,15 +169,15 @@ async def test_deactivated_user_sessions_are_revoked(
         json={"email": normal_user.email, "password": "password123"},
     )
     user_headers = {"Authorization": f"Bearer {login.json()['access_token']}"}
-    assert (await client.get("/api/v1/auth/me", headers=user_headers)).status_code == 200
+    assert (
+        await client.get("/api/v1/auth/me", headers=user_headers)
+    ).status_code == 200
 
     # 1-second cutoff granularity — ensure the token predates the deactivation.
     await asyncio.sleep(1.1)
 
     admin_headers = get_auth_headers(company_admin_user)
-    resp = await client.delete(
-        f"/api/v1/users/{normal_user.id}", headers=admin_headers
-    )
+    resp = await client.delete(f"/api/v1/users/{normal_user.id}", headers=admin_headers)
     assert resp.status_code in (200, 204)
 
     me_after = await client.get("/api/v1/auth/me", headers=user_headers)

@@ -1,13 +1,24 @@
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query, Request, UploadFile, Response
+from fastapi import APIRouter, Depends, Query, Request, Response, UploadFile
 from fastapi.responses import JSONResponse
 
-from app.core.dependencies import CurrentUser, DBSession, RedisClient, require_permission
+from app.core.dependencies import (
+    CurrentUser,
+    DBSession,
+    RedisClient,
+    require_permission,
+)
 from app.core.exceptions import ForbiddenException
 from app.core.limiter import limiter
 from app.models.user import User, UserRole
-from app.schemas.user_schema import UserCreate, UserListResponse, UserResponse, UserSelfUpdate, UserUpdate
+from app.schemas.user_schema import (
+    UserCreate,
+    UserListResponse,
+    UserResponse,
+    UserSelfUpdate,
+    UserUpdate,
+)
 from app.services import audit_service, user_service
 from app.services.user_service import FaceEnrollQueued
 from app.utils.upload_validation import validate_image_upload
@@ -61,6 +72,7 @@ async def list_users(
         resolved_company_id = current_user.company_id
     elif current_user.role == UserRole.SUPERADMIN and company_id is None:
         from app.core.exceptions import BadRequestException
+
         raise BadRequestException(detail="company_id is required for superadmin")
 
     users, total = await user_service.get_users_by_company(
@@ -187,7 +199,10 @@ async def get_user(
 ):
     user = await user_service.get_user_by_id(db, user_id)
 
-    if current_user.role == UserRole.COMPANY_ADMIN and user.company_id != current_user.company_id:
+    if (
+        current_user.role == UserRole.COMPANY_ADMIN
+        and user.company_id != current_user.company_id
+    ):
         raise ForbiddenException(detail="Cannot view users from another company")
     if current_user.role == UserRole.USER and user.id != current_user.id:
         raise ForbiddenException(detail="Cannot view other users")

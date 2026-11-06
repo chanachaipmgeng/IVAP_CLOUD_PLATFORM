@@ -1,10 +1,14 @@
 import uuid
+from typing import TYPE_CHECKING
 
 from sqlalchemy import ForeignKey, String, Text
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, TimestampMixin, UUIDPrimaryKeyMixin
+
+if TYPE_CHECKING:
+    from app.models.tenant import Company
 
 
 class CompanySetting(UUIDPrimaryKeyMixin, TimestampMixin, Base):
@@ -31,4 +35,4 @@ class CompanySetting(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     #: Tenant-wide event-sound registry: {"default_sound": str, "by_type": {event_type: sound_id}}
     sound_registry: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
 
-    company: Mapped["Company"] = relationship(back_populates="settings")  # noqa: F821
+    company: Mapped["Company"] = relationship(back_populates="settings")

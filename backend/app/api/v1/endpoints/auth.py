@@ -2,17 +2,19 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, Request, Response
 from fastapi.responses import RedirectResponse
+from sqlalchemy import select
 
 from app.core.dependencies import CurrentUser, DBSession, RedisClient, require_role
 from app.core.exceptions import BadRequestException
-from app.services.feature_flags import feature_flags
 from app.core.limiter import limiter
+from app.models.tenant import Company
 from app.models.user import User
 from app.schemas.auth_public_schema import (
     AccessRequestBody,
     AuthPublicMessageResponse,
     ForgotPasswordBody,
 )
+from app.schemas.enterprise_governance_schema import SsoDiscoverResponse
 from app.schemas.setting_schema import SessionPolicyResponse
 from app.schemas.user_schema import (
     ChangePasswordRequest,
@@ -25,10 +27,8 @@ from app.schemas.user_schema import (
     UserLogin,
     UserResponse,
 )
-from app.models.tenant import Company
-from sqlalchemy import select
-from app.schemas.enterprise_governance_schema import SsoDiscoverResponse
-from app.services import auth_public_service, sso_service, user_service, setting_service
+from app.services import auth_public_service, setting_service, sso_service, user_service
+from app.services.feature_flags import feature_flags
 from app.services.session_policy_service import effective_session_policy
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
@@ -43,10 +43,19 @@ router = APIRouter(prefix="/auth", tags=["Authentication"])
 # as a coarse guard against mass credential-stuffing from a single source.
 @limiter.limit("30/minute")
 async def login(
-    request: Request, response: Response, data: UserLogin, db: DBSession, redis: RedisClient
+    request: Request,
+    response: Response,
+    data: UserLogin,
+    db: DBSession,
+    redis: RedisClient,
 ):
     return await user_service.authenticate_user(
-        db, data.email, data.password, redis=redis, request=request, otp_code=data.otp_code
+        db,
+        data.email,
+        data.password,
+        redis=redis,
+        request=request,
+        otp_code=data.otp_code,
     )
 
 
@@ -87,7 +96,9 @@ async def logout(
 
     if data is not None and data.refresh_token:
         refresh_payload = decode_refresh_token(data.refresh_token)
-        if refresh_payload is not None and str(refresh_payload.get("sub")) == str(current_user.id):
+        if refresh_payload is not None and str(refresh_payload.get("sub")) == str(
+            current_user.id
+        ):
             await token_revocation_service.revoke_token(redis, refresh_payload)
 
     await audit_service.record(
@@ -231,15 +242,17 @@ async def get_current_user_info(current_user: CurrentUser, db: DBSession):
     plan_tier = None
     max_cameras = None
     if current_user.company_id:
-        result = await db.execute(select(Company.plan_tier, Company.max_cameras).where(Company.id == current_user.company_id))
+        result = await db.execute(
+            select(Company.plan_tier, Company.max_cameras).where(
+                Company.id == current_user.company_id
+            )
+        )
         row = result.first()
         if row:
             plan_tier, max_cameras = row
 
     return UserResponse.from_user(
-        current_user,
-        plan_tier=plan_tier,
-        max_cameras=max_cameras
+        current_user, plan_tier=plan_tier, max_cameras=max_cameras
     )
 
 
@@ -262,7 +275,9 @@ async def change_password(
 
 @router.post("/mfa/setup", response_model=MfaSetupResponse)
 @limiter.limit("5/minute")
-async def mfa_setup(request: Request, response: Response, db: DBSession, current_user: CurrentUser):
+async def mfa_setup(
+    request: Request, response: Response, db: DBSession, current_user: CurrentUser
+):
     """Generate a pending TOTP secret + otpauth URL (QR) for the caller.
     MFA turns on only after /mfa/enable verifies a first code."""
     secret, url, qr_svg = await user_service.setup_mfa(db, current_user.id)

@@ -7,7 +7,11 @@ import redis.asyncio as aioredis
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.exceptions import BadRequestException, ForbiddenException, NotFoundException
+from app.core.exceptions import (
+    BadRequestException,
+    ForbiddenException,
+    NotFoundException,
+)
 from app.models.tenant import Location
 from app.models.user import User, UserRole
 from app.models.vision import AIModel, Camera, Pipeline
@@ -21,12 +25,12 @@ from app.schemas.vision_schema import (
 from app.services import company_quota_service
 from app.services.media_storage import delete_stored_media, get_media_storage
 from app.services.redis_service import RedisService
-from app.utils.runtime_paths import resolve_writable_dir
 from app.utils.browser_feed import (
     format_browser_stream_url,
     is_browser_protocol,
     parse_browser_feed_id,
 )
+from app.utils.runtime_paths import resolve_writable_dir
 
 
 def _resolve_company_id(user: User, requested_company_id: UUID | None) -> UUID:
@@ -40,6 +44,7 @@ def _resolve_company_id(user: User, requested_company_id: UUID | None) -> UUID:
 
 
 # ── Camera CRUD ──
+
 
 async def create_camera(
     db: AsyncSession,
@@ -82,7 +87,9 @@ async def create_camera(
         company_id=company_id,
         location_id=data.location_id,
         name=data.name,
-        stream_url=stream_url if is_browser_protocol(protocol) else data.stream_url.strip(),
+        stream_url=stream_url
+        if is_browser_protocol(protocol)
+        else data.stream_url.strip(),
         protocol=protocol,
         description=data.description,
         map_pos_x=data.map_pos_x,
@@ -128,7 +135,9 @@ async def list_cameras(
     is_active: bool | None = None,
 ) -> tuple[list[Camera], int]:
     """คืน (items, total) — ถ้าไม่ส่ง limit จะคืน records ทั้งหมด (backward-compat)."""
-    from sqlalchemy import func as sa_func, or_, and_
+    from sqlalchemy import and_, or_
+    from sqlalchemy import func as sa_func
+
     base_where = Camera.company_id == company_id
 
     conds = [base_where]
@@ -138,10 +147,12 @@ async def list_cameras(
         conds.append(Camera.is_active == is_active)
     if q:
         q_lower = q.lower()
-        conds.append(or_(
-            sa_func.lower(Camera.name).contains(q_lower),
-            sa_func.lower(Camera.stream_url).contains(q_lower)
-        ))
+        conds.append(
+            or_(
+                sa_func.lower(Camera.name).contains(q_lower),
+                sa_func.lower(Camera.stream_url).contains(q_lower),
+            )
+        )
 
     final_where = and_(*conds) if len(conds) > 1 else conds[0]
 
@@ -150,7 +161,12 @@ async def list_cameras(
     )
     total = count_result.scalar_one()
 
-    query = select(Camera).where(final_where).order_by(Camera.created_at.desc()).offset(skip)
+    query = (
+        select(Camera)
+        .where(final_where)
+        .order_by(Camera.created_at.desc())
+        .offset(skip)
+    )
     if limit is not None:
         query = query.limit(limit)
     result = await db.execute(query)
@@ -351,7 +367,9 @@ async def upload_preview_image(
     fname = f"{camera_id}_{uuid4().hex[:10]}{ext}"
     _remove_preview_image_file(camera.preview_image_url)
     camera.preview_image_url = get_media_storage().save(
-        "camera_previews", fname, file_bytes,
+        "camera_previews",
+        fname,
+        file_bytes,
     )
     await db.flush()
     await db.refresh(camera)
@@ -387,6 +405,7 @@ async def save_uploaded_stream_file(
 
 
 # ── AI Model CRUD ──
+
 
 async def create_ai_model(db: AsyncSession, data: AIModelCreate, user: User) -> AIModel:
     company_id = _resolve_company_id(user, data.company_id)
@@ -433,15 +452,17 @@ async def get_ai_model_versions(
 
     version_list: list[AIModelVersionEntry] = []
     for e in entries:
-        version_list.append(AIModelVersionEntry(
-            path=e["path"],
-            changed_at=e.get("changed_at"),
-            changed_by=e.get("changed_by"),
-            label=e.get("label"),
-            file_exists=check_file_exists(e["path"]),
-            file_size_bytes=file_size_bytes(e["path"]),
-            file_sha256=file_sha256(e["path"]),
-        ))
+        version_list.append(
+            AIModelVersionEntry(
+                path=e["path"],
+                changed_at=e.get("changed_at"),
+                changed_by=e.get("changed_by"),
+                label=e.get("label"),
+                file_exists=check_file_exists(e["path"]),
+                file_size_bytes=file_size_bytes(e["path"]),
+                file_sha256=file_sha256(e["path"]),
+            )
+        )
 
     return AIModelVersionsResponse(
         model_id=model.id,
@@ -477,7 +498,8 @@ async def list_ai_models(db: AsyncSession, company_id: UUID) -> list[AIModel]:
     from app.utils.model_files import include_in_tenant_ai_model_list
 
     models = [
-        m for m in result.scalars().all()
+        m
+        for m in result.scalars().all()
         if include_in_tenant_ai_model_list(m.model_type, m.file_path)
     ]
     if not any((m.model_type or "").lower() in _FACE_MODEL_TYPES for m in models):
@@ -498,14 +520,18 @@ async def list_ai_models(db: AsyncSession, company_id: UUID) -> list[AIModel]:
             .order_by(AIModel.created_at.desc())
         )
         models = [
-            m for m in result.scalars().all()
+            m
+            for m in result.scalars().all()
             if include_in_tenant_ai_model_list(m.model_type, m.file_path)
         ]
     return models
 
 
 async def update_ai_model(
-    db: AsyncSession, model_id: UUID, data: AIModelUpdate, company_id: UUID,
+    db: AsyncSession,
+    model_id: UUID,
+    data: AIModelUpdate,
+    company_id: UUID,
     user_id: UUID | None = None,
 ) -> AIModel:
     from app.services.ai_model_versioning import (
@@ -530,4 +556,3 @@ async def update_ai_model(
         )
     await db.refresh(model)
     return model
-

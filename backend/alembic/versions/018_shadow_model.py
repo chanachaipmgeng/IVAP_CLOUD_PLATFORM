@@ -10,10 +10,10 @@ Revises: 017_training_sweeps
 Create Date: 2026-05-19
 """
 
-from alembic import op
 import sqlalchemy as sa
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 
+from alembic import op
 
 revision = "018_shadow_model"
 down_revision = "017_training_sweeps"
@@ -70,8 +70,6 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    op.drop_index(
-        "ix_shadow_detections_pipeline_ts", table_name="shadow_detections"
-    )
+    op.drop_index("ix_shadow_detections_pipeline_ts", table_name="shadow_detections")
     op.drop_table("shadow_detections")
     op.drop_column("pipelines", "shadow_model_id")

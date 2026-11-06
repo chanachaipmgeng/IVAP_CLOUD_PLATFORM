@@ -3,7 +3,6 @@
 import pytest
 
 from app.core.totp import totp_at, verify_totp
-
 from tests.conftest import get_auth_headers
 
 
@@ -96,7 +95,9 @@ async def test_mfa_full_flow(client, normal_user):
 
 
 @pytest.mark.asyncio
-async def test_password_policy_blocks_common_passwords(client, superadmin_user, test_company):
+async def test_password_policy_blocks_common_passwords(
+    client, superadmin_user, test_company
+):
     headers = get_auth_headers(superadmin_user)
     resp = await client.post(
         "/api/v1/auth/register",
@@ -114,7 +115,9 @@ async def test_password_policy_blocks_common_passwords(client, superadmin_user, 
 
 
 @pytest.mark.asyncio
-async def test_password_policy_allows_strong_password(client, superadmin_user, test_company):
+async def test_password_policy_allows_strong_password(
+    client, superadmin_user, test_company
+):
     headers = get_auth_headers(superadmin_user)
     resp = await client.post(
         "/api/v1/auth/register",

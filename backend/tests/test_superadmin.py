@@ -15,7 +15,9 @@ async def test_list_companies(client: AsyncClient, superadmin_user: User):
 
 
 @pytest.mark.asyncio
-async def test_list_companies_limit_validation(client: AsyncClient, superadmin_user: User):
+async def test_list_companies_limit_validation(
+    client: AsyncClient, superadmin_user: User
+):
     headers = get_auth_headers(superadmin_user)
     ok = await client.get("/api/v1/superadmin/companies?limit=1000", headers=headers)
     assert ok.status_code == 200
@@ -26,9 +28,15 @@ async def test_list_companies_limit_validation(client: AsyncClient, superadmin_u
 @pytest.mark.asyncio
 async def test_create_company(client: AsyncClient, superadmin_user: User):
     headers = get_auth_headers(superadmin_user)
-    response = await client.post("/api/v1/superadmin/companies", headers=headers, json={
-        "name": "New Corp", "slug": "new-corp", "description": "A new company",
-    })
+    response = await client.post(
+        "/api/v1/superadmin/companies",
+        headers=headers,
+        json={
+            "name": "New Corp",
+            "slug": "new-corp",
+            "description": "A new company",
+        },
+    )
     assert response.status_code == 201
     assert response.json()["slug"] == "new-corp"
     assert response.json()["plan_tier"] == "ppe_starter"
@@ -38,27 +46,43 @@ async def test_create_company(client: AsyncClient, superadmin_user: User):
 @pytest.mark.asyncio
 async def test_create_duplicate_slug(client: AsyncClient, superadmin_user: User):
     headers = get_auth_headers(superadmin_user)
-    await client.post("/api/v1/superadmin/companies", headers=headers, json={
-        "name": "Dup Corp", "slug": "dup-corp",
-    })
-    response = await client.post("/api/v1/superadmin/companies", headers=headers, json={
-        "name": "Dup Corp 2", "slug": "dup-corp",
-    })
+    await client.post(
+        "/api/v1/superadmin/companies",
+        headers=headers,
+        json={
+            "name": "Dup Corp",
+            "slug": "dup-corp",
+        },
+    )
+    response = await client.post(
+        "/api/v1/superadmin/companies",
+        headers=headers,
+        json={
+            "name": "Dup Corp 2",
+            "slug": "dup-corp",
+        },
+    )
     assert response.status_code == 409
 
 
 @pytest.mark.asyncio
-async def test_company_admin_cannot_access_superadmin(client: AsyncClient, company_admin_user: User):
+async def test_company_admin_cannot_access_superadmin(
+    client: AsyncClient, company_admin_user: User
+):
     headers = get_auth_headers(company_admin_user)
     response = await client.get("/api/v1/superadmin/companies", headers=headers)
     assert response.status_code == 403
 
 
 @pytest.mark.asyncio
-async def test_get_company_usage_stats(client: AsyncClient, superadmin_user: User, company_admin_user: User):
+async def test_get_company_usage_stats(
+    client: AsyncClient, superadmin_user: User, company_admin_user: User
+):
     headers = get_auth_headers(superadmin_user)
     cid = str(company_admin_user.company_id)
-    response = await client.get(f"/api/v1/superadmin/companies/{cid}/usage", headers=headers)
+    response = await client.get(
+        f"/api/v1/superadmin/companies/{cid}/usage", headers=headers
+    )
     assert response.status_code == 200
     data = response.json()
     assert data["company_id"] == cid
@@ -69,10 +93,14 @@ async def test_get_company_usage_stats(client: AsyncClient, superadmin_user: Use
 
 
 @pytest.mark.asyncio
-async def test_get_company_usage_stats_not_found(client: AsyncClient, superadmin_user: User):
+async def test_get_company_usage_stats_not_found(
+    client: AsyncClient, superadmin_user: User
+):
     headers = get_auth_headers(superadmin_user)
     fake = "00000000-0000-0000-0000-000000000099"
-    response = await client.get(f"/api/v1/superadmin/companies/{fake}/usage", headers=headers)
+    response = await client.get(
+        f"/api/v1/superadmin/companies/{fake}/usage", headers=headers
+    )
     assert response.status_code == 404
 
 
@@ -88,7 +116,9 @@ async def test_list_platform_users(client: AsyncClient, superadmin_user: User):
 
 
 @pytest.mark.asyncio
-async def test_company_admin_cannot_list_platform_users(client: AsyncClient, company_admin_user: User):
+async def test_company_admin_cannot_list_platform_users(
+    client: AsyncClient, company_admin_user: User
+):
     headers = get_auth_headers(company_admin_user)
     response = await client.get("/api/v1/superadmin/users", headers=headers)
     assert response.status_code == 403
@@ -114,7 +144,10 @@ async def test_superadmin_observability(client: AsyncClient, superadmin_user: Us
     assert data["task_queue_key"] == TASK_QUEUE_KEY
     assert data["task_queue_length"] == 2
     assert data["worker_count"] >= 1
-    assert any(h["key"] == "ai_vision:worker_heartbeat:test-1" for h in data["worker_heartbeats"])
+    assert any(
+        h["key"] == "ai_vision:worker_heartbeat:test-1"
+        for h in data["worker_heartbeats"]
+    )
 
 
 @pytest.mark.asyncio
@@ -124,7 +157,9 @@ async def test_superadmin_upload_weight_unique_name(
     monkeypatch.setenv("MODELS_STORE_DIR", str(tmp_path))
     headers = get_auth_headers(superadmin_user)
     files = {"file": ("mymodel.pt", b"fake_weights", "application/octet-stream")}
-    r = await client.post("/api/v1/superadmin/models/upload-weight", headers=headers, files=files)
+    r = await client.post(
+        "/api/v1/superadmin/models/upload-weight", headers=headers, files=files
+    )
     assert r.status_code == 200
     data = r.json()
     assert data["file_path"].startswith("/app/models_store/")
@@ -202,7 +237,10 @@ async def test_superadmin_model_update_algorithm_and_config(
         headers=headers,
         json={
             "algorithm_code": "safety_helmet",
-            "config": {"confidence_threshold": 0.55, "class_names": ["helmet", "no_helmet"]},
+            "config": {
+                "confidence_threshold": 0.55,
+                "class_names": ["helmet", "no_helmet"],
+            },
         },
     )
     assert r_put.status_code == 200

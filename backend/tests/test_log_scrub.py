@@ -9,12 +9,13 @@ from app.utils.log_scrub import (
     scrub_text,
 )
 
-
 # ── text scrubbing ──
 
 
 def test_scrub_masks_email_keeping_domain():
-    assert scrub_text("login for admin@acmemfg.com ok") == "login for ***@acmemfg.com ok"
+    assert (
+        scrub_text("login for admin@acmemfg.com ok") == "login for ***@acmemfg.com ok"
+    )
 
 
 def test_scrub_masks_jwt():
@@ -25,7 +26,9 @@ def test_scrub_masks_jwt():
 
 
 def test_scrub_masks_bearer_and_query_secrets():
-    assert scrub_text("Authorization: Bearer abc.def-123") == "Authorization: Bearer ***"
+    assert (
+        scrub_text("Authorization: Bearer abc.def-123") == "Authorization: Bearer ***"
+    )
     assert scrub_text("/auth?password=hunter2&x=1") == "/auth?password=***&x=1"
     assert scrub_text("otp_code=445566") == "otp_code=***"
 

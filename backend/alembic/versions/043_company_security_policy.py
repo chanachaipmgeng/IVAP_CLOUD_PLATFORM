@@ -14,8 +14,9 @@ Revises: 042_tenant_rls
 """
 
 import sqlalchemy as sa
-from alembic import op
 from sqlalchemy.dialects import postgresql
+
+from alembic import op
 
 revision = "043_company_security_policy"
 down_revision = "042_tenant_rls"
@@ -26,7 +27,9 @@ depends_on = None
 def upgrade() -> None:
     op.add_column(
         "company_settings",
-        sa.Column("security_policy", postgresql.JSONB(astext_type=sa.Text()), nullable=True),
+        sa.Column(
+            "security_policy", postgresql.JSONB(astext_type=sa.Text()), nullable=True
+        ),
     )
 
 

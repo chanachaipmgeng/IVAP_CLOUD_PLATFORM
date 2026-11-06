@@ -1,6 +1,6 @@
 """Aggregate event statistics per AI model (via pipelines.model_id)."""
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
 from sqlalchemy import func, not_, select
@@ -30,7 +30,7 @@ async def get_ai_model_stats(
     if model is None:
         raise NotFoundException(detail="AI model not found")
 
-    since = datetime.now(timezone.utc) - timedelta(days=days)
+    since = datetime.now(UTC) - timedelta(days=days)
 
     base_ev = (
         select(Event.id, Event.event_type, Event.confidence, Event.created_at)
@@ -80,6 +80,7 @@ async def get_ai_model_stats(
             if r[0] is not None
         ],
         top_event_types=[
-            AIModelStatsTypeRow(event_type=str(r[0]), count=int(r[1])) for r in type_rows
+            AIModelStatsTypeRow(event_type=str(r[0]), count=int(r[1]))
+            for r in type_rows
         ],
     )

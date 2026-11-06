@@ -21,9 +21,9 @@ Revises: 009_events_partition
 Create Date: 2026-05-19
 """
 
-from alembic import op
 from sqlalchemy import text
 
+from alembic import op
 
 revision = "010_events_heatmap_mv"
 down_revision = "009_events_partition"
@@ -36,8 +36,9 @@ def upgrade() -> None:
     if bind.dialect.name != "postgresql":
         return
 
-    op.execute(text(
-        """
+    op.execute(
+        text(
+            """
         CREATE MATERIALIZED VIEW events_heatmap_daily AS
         WITH det AS (
             SELECT
@@ -74,18 +75,23 @@ def upgrade() -> None:
         )
         SELECT * FROM grid_cells
         """
-    ))
+        )
+    )
 
     # Unique index — รองรับ REFRESH MATERIALIZED VIEW CONCURRENTLY
-    op.execute(text(
-        "CREATE UNIQUE INDEX ix_heatmap_daily_unique "
-        "ON events_heatmap_daily (company_id, camera_id, day, col, row_idx)"
-    ))
+    op.execute(
+        text(
+            "CREATE UNIQUE INDEX ix_heatmap_daily_unique "
+            "ON events_heatmap_daily (company_id, camera_id, day, col, row_idx)"
+        )
+    )
     # Lookup index ตามตัวกรองหลัก
-    op.execute(text(
-        "CREATE INDEX ix_heatmap_daily_company_day "
-        "ON events_heatmap_daily (company_id, day DESC)"
-    ))
+    op.execute(
+        text(
+            "CREATE INDEX ix_heatmap_daily_company_day "
+            "ON events_heatmap_daily (company_id, day DESC)"
+        )
+    )
 
 
 def downgrade() -> None:

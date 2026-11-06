@@ -29,7 +29,9 @@ def test_system_features_includes_studio_and_sms(monkeypatch):
 
 
 @pytest.mark.asyncio
-async def test_system_features_http_exposes_new_flags(client: AsyncClient, company_admin_user):
+async def test_system_features_http_exposes_new_flags(
+    client: AsyncClient, company_admin_user
+):
     headers = get_auth_headers(company_admin_user)
     res = await client.get("/api/v1/system/features", headers=headers)
     assert res.status_code == 200

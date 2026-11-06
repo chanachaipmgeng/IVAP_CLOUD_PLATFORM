@@ -3,14 +3,14 @@ Structured-logging middleware – emits JSON-formatted request/response logs
 with request-id correlation, timing, and status-based log levels.
 """
 
-import time
 import logging
+import time
 
 from fastapi import Request
 from starlette.middleware.base import BaseHTTPMiddleware
 
 from app.core.tracing import current_trace_id
-from app.utils.logging import log_request, log_response, log_error
+from app.utils.logging import log_error, log_request, log_response
 
 logger = logging.getLogger(__name__)
 

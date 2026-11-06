@@ -28,6 +28,8 @@ def test_filter_roi_polygon_triangle() -> None:
             {"x": 0.5, "y": 1.0},
         ],
     }
-    dets = [{"bbox": [300, 200, 340, 240], "label": "c"}]  # center 320/640=0.5, 220/480≈0.46 — inside triangle lower region
+    dets = [
+        {"bbox": [300, 200, 340, 240], "label": "c"}
+    ]  # center 320/640=0.5, 220/480≈0.46 — inside triangle lower region
     out = filter_detections_by_roi(dets, FRAME, cfg)
     assert len(out) == 1

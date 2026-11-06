@@ -27,6 +27,7 @@ _CHUNK = 64 * 1024
 
 # ── signature sniffing ──
 
+
 def _sniff_image(head: bytes) -> str | None:
     if head[:3] == b"\xff\xd8\xff":
         return "jpeg"
@@ -55,6 +56,7 @@ def _sniff_audio(head: bytes) -> str | None:
 
 # ── size-capped read ──
 
+
 async def read_capped(file: UploadFile, max_bytes: int, label: str) -> bytes:
     """Read the upload, rejecting once it exceeds ``max_bytes`` (chunked, so an
     oversized file is refused before the whole thing is in memory)."""
@@ -75,7 +77,9 @@ async def read_capped(file: UploadFile, max_bytes: int, label: str) -> bytes:
     return b"".join(chunks)
 
 
-async def _validate(file: UploadFile, *, max_bytes: int, sniff, allowed_desc: str) -> bytes:
+async def _validate(
+    file: UploadFile, *, max_bytes: int, sniff, allowed_desc: str
+) -> bytes:
     data = await read_capped(file, max_bytes, "File")
     if sniff(data[:16]) is None:
         raise BadRequestException(
@@ -86,16 +90,25 @@ async def _validate(file: UploadFile, *, max_bytes: int, sniff, allowed_desc: st
 
 # ── public API ──
 
-async def validate_image_upload(file: UploadFile, *, max_bytes: int | None = None) -> bytes:
+
+async def validate_image_upload(
+    file: UploadFile, *, max_bytes: int | None = None
+) -> bytes:
     """Return the bytes of a genuine JPEG/PNG/WebP/GIF (SVG and spoofed types rejected)."""
     cap = max_bytes or get_settings().MAX_UPLOAD_IMAGE_MB * 1024 * 1024
-    return await _validate(file, max_bytes=cap, sniff=_sniff_image, allowed_desc="JPEG, PNG, WebP, GIF")
+    return await _validate(
+        file, max_bytes=cap, sniff=_sniff_image, allowed_desc="JPEG, PNG, WebP, GIF"
+    )
 
 
-async def validate_audio_upload(file: UploadFile, *, max_bytes: int | None = None) -> bytes:
+async def validate_audio_upload(
+    file: UploadFile, *, max_bytes: int | None = None
+) -> bytes:
     """Return the bytes of a genuine MP3/WAV/OGG/M4A."""
     cap = max_bytes or get_settings().MAX_UPLOAD_AUDIO_MB * 1024 * 1024
-    return await _validate(file, max_bytes=cap, sniff=_sniff_audio, allowed_desc="MP3, WAV, OGG, M4A")
+    return await _validate(
+        file, max_bytes=cap, sniff=_sniff_audio, allowed_desc="MP3, WAV, OGG, M4A"
+    )
 
 
 async def read_video_upload(file: UploadFile, *, max_bytes: int | None = None) -> bytes:

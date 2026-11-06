@@ -1,6 +1,7 @@
 """
 รัน Ultralytics YOLO train แบบ synchronous (เรียกจาก asyncio.to_thread ใน training-worker).
 """
+
 from __future__ import annotations
 
 import csv
@@ -32,7 +33,9 @@ def _open_mlflow_run(run_name: str, params: dict[str, Any]):
     try:
         import mlflow  # type: ignore[import-not-found]
     except ModuleNotFoundError:
-        logger.warning("MLFLOW_TRACKING_URI set but mlflow package unavailable; skipping tracking")
+        logger.warning(
+            "MLFLOW_TRACKING_URI set but mlflow package unavailable; skipping tracking"
+        )
         from contextlib import nullcontext
 
         return nullcontext(None)
@@ -48,7 +51,9 @@ def _open_mlflow_run(run_name: str, params: dict[str, Any]):
         return nullcontext(None)
 
     try:
-        mlflow.log_params({k: v for k, v in params.items() if isinstance(v, (str, int, float, bool))})
+        mlflow.log_params(
+            {k: v for k, v in params.items() if isinstance(v, (str, int, float, bool))}
+        )
     except Exception:
         logger.exception("Failed to log MLflow params")
 
@@ -88,6 +93,7 @@ def collect_runtime_versions() -> dict[str, str]:
     info["git_sha"] = os.environ.get("GIT_SHA", "")
     return info
 
+
 # พารามิเตอร์ที่ส่งต่อไปยัง ultralytics YOLO.train() — whitelist เท่านั้น (กันส่งคีย์แปลกจาก API)
 _TRAIN_EXTRA_KEYS: frozenset[str] = frozenset(
     {
@@ -116,7 +122,17 @@ _TRAIN_EXTRA_KEYS: frozenset[str] = frozenset(
 
 
 _INT_KEYS = frozenset({"workers", "patience", "warmup_epochs", "seed", "save_period"})
-_FLOAT_KEYS = frozenset({"lr0", "lrf", "dropout", "label_smoothing", "weight_decay", "momentum", "warmup_momentum"})
+_FLOAT_KEYS = frozenset(
+    {
+        "lr0",
+        "lrf",
+        "dropout",
+        "label_smoothing",
+        "weight_decay",
+        "momentum",
+        "warmup_momentum",
+    }
+)
 
 
 def sanitize_train_extras(config: dict[str, Any] | None) -> dict[str, Any]:
@@ -133,17 +149,32 @@ def sanitize_train_extras(config: dict[str, Any] | None) -> dict[str, Any]:
         try:
             if key in _INT_KEYS:
                 v = int(raw)
-                if key in ("workers", "patience", "warmup_epochs", "save_period") and v < 0:
+                if (
+                    key in ("workers", "patience", "warmup_epochs", "save_period")
+                    and v < 0
+                ):
                     continue
                 out[key] = v
             elif key in _FLOAT_KEYS:
                 out[key] = float(raw)
-            elif key in ("rect", "cos_lr", "close_mosaic", "deterministic", "single_cls", "amp"):
+            elif key in (
+                "rect",
+                "cos_lr",
+                "close_mosaic",
+                "deterministic",
+                "single_cls",
+                "amp",
+            ):
                 if isinstance(raw, bool):
                     out[key] = raw
                 elif isinstance(raw, (int, float)):
                     out[key] = bool(int(raw))
-                elif isinstance(raw, str) and raw.lower() in ("true", "false", "0", "1"):
+                elif isinstance(raw, str) and raw.lower() in (
+                    "true",
+                    "false",
+                    "0",
+                    "1",
+                ):
                     out[key] = raw.lower() in ("true", "1")
                 else:
                     continue
@@ -180,7 +211,9 @@ def _metrics_to_jsonable(metrics_obj: Any) -> dict[str, float]:
     ``metrics/precision(B)``, ``metrics/recall(B)``, ``fitness``, etc.
     For per-class breakdown and confusion matrix use ``extract_full_metrics``.
     """
-    raw = getattr(metrics_obj, "results_dict", None) if metrics_obj is not None else None
+    raw = (
+        getattr(metrics_obj, "results_dict", None) if metrics_obj is not None else None
+    )
     if not isinstance(raw, dict):
         return {}
     out: dict[str, float] = {}
@@ -240,9 +273,15 @@ def extract_full_metrics(metrics_obj: Any) -> dict[str, Any]:
                 except Exception:
                     return None
 
-            for ci_local, class_idx in enumerate(class_indices if class_indices is not None else []):
+            for ci_local, class_idx in enumerate(
+                class_indices if class_indices is not None else []
+            ):
                 try:
-                    name = out["class_names"][int(class_idx)] if class_idx < len(out["class_names"]) else f"class_{int(class_idx)}"
+                    name = (
+                        out["class_names"][int(class_idx)]
+                        if class_idx < len(out["class_names"])
+                        else f"class_{int(class_idx)}"
+                    )
                 except Exception:
                     name = f"class_{int(class_idx)}"
                 out["per_class"][name] = {
@@ -359,6 +398,7 @@ def run_yolo_training_sync(
         _report_epoch_progress(trainer, end_of_epoch=True)
 
     if not resume:
+
         def _on_train_start(trainer: Any) -> None:
             _report_epoch_progress(trainer, end_of_epoch=False)
 
@@ -372,7 +412,10 @@ def run_yolo_training_sync(
     # parallel loading; per-job override still possible via train_extras.
     if "workers" not in extras:
         try:
-            shm_total_bytes = os.statvfs("/dev/shm").f_blocks * os.statvfs("/dev/shm").f_frsize
+            # S108: only *sizing* the shm mount to pick DataLoader worker count;
+            # nothing is created or opened under /dev/shm here.
+            shm = os.statvfs("/dev/shm")  # noqa: S108
+            shm_total_bytes = shm.f_blocks * shm.f_frsize
         except (OSError, AttributeError):
             shm_total_bytes = 0
         # Need ~512MB per worker for typical YOLO image batches.
@@ -428,7 +471,7 @@ def run_yolo_training_sync(
 
     model.add_callback("on_train_epoch_end", _on_train_epoch_end_mlflow)
 
-    with mlflow_ctx as mlflow_run_id:
+    with mlflow_ctx:
         if resume:
             # Ultralytics restores run args from checkpoint; pass device explicitly.
             model.train(resume=True, device=device, exist_ok=True)
@@ -460,11 +503,18 @@ def run_yolo_training_sync(
         if os.path.isfile(last):
             best_src = last
     if not best_src or not os.path.isfile(best_src):
-        raise RuntimeError("Training finished but best.pt / last.pt not found under run directory")
+        raise RuntimeError(
+            "Training finished but best.pt / last.pt not found under run directory"
+        )
 
     # Phase 1.2: keep per-class metrics + confusion matrix in addition to scalar mAP
     metrics: dict[str, float] = {}
-    full_metrics: dict[str, Any] = {"metrics": {}, "per_class": {}, "confusion_matrix": None, "class_names": []}
+    full_metrics: dict[str, Any] = {
+        "metrics": {},
+        "per_class": {},
+        "confusion_matrix": None,
+        "class_names": [],
+    }
     try:
         val_metrics = model.val(
             data=data_yaml,
@@ -483,7 +533,12 @@ def run_yolo_training_sync(
         try:
             full_metrics = extract_full_metrics(fallback_obj)
         except Exception:
-            full_metrics = {"metrics": _metrics_to_jsonable(fallback_obj), "per_class": {}, "confusion_matrix": None, "class_names": []}
+            full_metrics = {
+                "metrics": _metrics_to_jsonable(fallback_obj),
+                "per_class": {},
+                "confusion_matrix": None,
+                "class_names": [],
+            }
         metrics = full_metrics.get("metrics") or {}
 
     out_metrics: dict[str, Any] = dict(metrics)
@@ -499,7 +554,9 @@ def run_yolo_training_sync(
         try:
             import mlflow  # type: ignore[import-not-found]
 
-            mlflow.log_metrics({k: v for k, v in metrics.items() if isinstance(v, (int, float))})
+            mlflow.log_metrics(
+                {k: v for k, v in metrics.items() if isinstance(v, (int, float))}
+            )
             run_dir = os.path.join(project, run_name)
             if os.path.isdir(run_dir):
                 mlflow.log_artifacts(run_dir, artifact_path="ultralytics")

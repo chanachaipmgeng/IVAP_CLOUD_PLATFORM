@@ -2,12 +2,16 @@
 
 import uuid
 from datetime import datetime
+from typing import TYPE_CHECKING
 
 from sqlalchemy import DateTime, ForeignKey, String, Text
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, TimestampMixin, UUIDPrimaryKeyMixin
+
+if TYPE_CHECKING:
+    from app.models.vision import Camera
 
 
 class StreamCredential(UUIDPrimaryKeyMixin, TimestampMixin, Base):
@@ -32,4 +36,4 @@ class StreamCredential(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         DateTime(timezone=True), nullable=True
     )
 
-    camera: Mapped["Camera"] = relationship(back_populates="stream_credential")  # noqa: F821
+    camera: Mapped["Camera"] = relationship(back_populates="stream_credential")

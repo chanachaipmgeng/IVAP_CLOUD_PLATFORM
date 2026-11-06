@@ -6,13 +6,13 @@ import signal
 import sys
 import threading
 import traceback
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from uuid import UUID
 
 import redis.asyncio as aioredis
 
-from worker.config import get_worker_settings
 from worker import metrics as worker_metrics
+from worker.config import get_worker_settings
 
 logging.basicConfig(
     level=logging.INFO,
@@ -46,7 +46,7 @@ async def _publish_training_event(
     payload: dict = {
         "job_id": str(job_uuid),
         "kind": kind,
-        "ts": datetime.now(timezone.utc).isoformat(),
+        "ts": datetime.now(UTC).isoformat(),
     }
     if message is not None:
         payload["message"] = message[:2000]
@@ -65,9 +65,10 @@ async def _publish_training_event(
 
 
 async def _update_job_progress(job_uuid: UUID, progress: int) -> None:
+    from sqlalchemy import select
+
     from app.db.session import AsyncSessionLocal
     from app.models.ai_studio import TrainingJob
-    from sqlalchemy import select
 
     async with AsyncSessionLocal() as db:
         result = await db.execute(select(TrainingJob).where(TrainingJob.id == job_uuid))
@@ -147,10 +148,11 @@ async def run_training(task: dict, redis_client: aioredis.Redis) -> None:
     )
 
     progress_key = f"{PROGRESS_PREFIX}{job_id}"
-    from app.db.session import AsyncSessionLocal
-    from app.models.ai_studio import TrainingJob
     from sqlalchemy import select
     from sqlalchemy.orm import selectinload
+
+    from app.db.session import AsyncSessionLocal
+    from app.models.ai_studio import TrainingJob
 
     async with AsyncSessionLocal() as db:
         result = await db.execute(
@@ -163,7 +165,7 @@ async def run_training(task: dict, redis_client: aioredis.Redis) -> None:
             logger.error("TrainingJob not found: %s", job_id)
             return
         job.status = "running"
-        job.started_at = datetime.now(timezone.utc)
+        job.started_at = datetime.now(UTC)
         if not resume:
             job.progress = 0
         job.error_message = None
@@ -173,7 +175,9 @@ async def run_training(task: dict, redis_client: aioredis.Redis) -> None:
         from worker.yolo_train_runner import collect_runtime_versions
 
         cfg_now: dict = dict(job.config) if isinstance(job.config, dict) else {}
-        cfg_now.setdefault("seed", train_extras.get("seed") or int.from_bytes(os.urandom(2), "big"))
+        cfg_now.setdefault(
+            "seed", train_extras.get("seed") or int.from_bytes(os.urandom(2), "big")
+        )
         cfg_now["reproducibility"] = collect_runtime_versions() | {
             "resolved_train_extras": dict(train_extras),
         }
@@ -205,7 +209,9 @@ async def run_training(task: dict, redis_client: aioredis.Redis) -> None:
     if resume and seed_epoch > 0:
         seed_progress = int(min(99, (seed_epoch / max(epochs, 1)) * 100))
         async with AsyncSessionLocal() as db:
-            result = await db.execute(select(TrainingJob).where(TrainingJob.id == job_uuid))
+            result = await db.execute(
+                select(TrainingJob).where(TrainingJob.id == job_uuid)
+            )
             job_row = result.scalar_one_or_none()
             if job_row:
                 job_row.progress = seed_progress
@@ -263,7 +269,9 @@ async def run_training(task: dict, redis_client: aioredis.Redis) -> None:
                 await _update_job_progress(job_uuid, progress)
                 if ep != last_logged_epoch:
                     last_logged_epoch = ep
-                    logger.info("Job %s: epoch %d/%d (%d%%)", job_id, ep, epochs, progress)
+                    logger.info(
+                        "Job %s: epoch %d/%d (%d%%)", job_id, ep, epochs, progress
+                    )
                     await _publish_training_event(
                         redis_client,
                         job_uuid,
@@ -416,7 +424,7 @@ async def run_training(task: dict, redis_client: aioredis.Redis) -> None:
             job.progress = 100
             job.result_model_path = result_path
             job.metrics = metrics if metrics else None
-            job.completed_at = datetime.now(timezone.utc)
+            job.completed_at = datetime.now(UTC)
             job.error_message = None
             await db.commit()
 
@@ -438,13 +446,22 @@ async def run_training(task: dict, redis_client: aioredis.Redis) -> None:
 
     # Emit final-metric gauges for Prometheus dashboards
     worker_metrics.training_jobs_total.labels(status="completed").inc()
-    for metric_name in ("metrics/mAP50(B)", "metrics/mAP50-95(B)", "metrics/precision(B)", "metrics/recall(B)",
-                         "mAP50", "mAP50-95", "precision", "recall"):
+    for metric_name in (
+        "metrics/mAP50(B)",
+        "metrics/mAP50-95(B)",
+        "metrics/precision(B)",
+        "metrics/recall(B)",
+        "mAP50",
+        "mAP50-95",
+        "precision",
+        "recall",
+    ):
         val = (metrics or {}).get(metric_name)
         if isinstance(val, (int, float)):
             try:
                 worker_metrics.training_final_metric.labels(
-                    job_id=str(job_uuid), metric=metric_name.replace("metrics/", "").replace("(B)", "")
+                    job_id=str(job_uuid),
+                    metric=metric_name.replace("metrics/", "").replace("(B)", ""),
                 ).set(float(val))
             except Exception:
                 pass
@@ -458,19 +475,22 @@ async def _fail_job(
     redis_client: aioredis.Redis,
     progress_key: str,
 ) -> None:
+    from sqlalchemy import select
+
     from app.db.session import AsyncSessionLocal
     from app.models.ai_studio import TrainingJob
-    from sqlalchemy import select
 
     logger.error("Job %s: %s", job_uuid, message[:500])
     try:
         async with AsyncSessionLocal() as db:
-            result = await db.execute(select(TrainingJob).where(TrainingJob.id == job_uuid))
+            result = await db.execute(
+                select(TrainingJob).where(TrainingJob.id == job_uuid)
+            )
             job = result.scalar_one_or_none()
             if job:
                 job.status = "failed"
                 job.error_message = message[:8000]
-                job.completed_at = datetime.now(timezone.utc)
+                job.completed_at = datetime.now(UTC)
                 await db.commit()
     except Exception:
         logger.exception("Failed to persist failed job status")

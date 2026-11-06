@@ -5,10 +5,11 @@ Revises: 024_enterprise_tenant_quotas
 Create Date: 2026-05-31
 """
 
-from alembic import op
 import sqlalchemy as sa
 from sqlalchemy import inspect, text
 from sqlalchemy.dialects.postgresql import JSONB, UUID
+
+from alembic import op
 
 revision = "025_enterprise_pipeline_ops"
 down_revision = "024_enterprise_tenant_quotas"
@@ -164,7 +165,9 @@ def downgrade() -> None:
         )
         op.drop_column("pipelines", "active_ai_model_version_id")
     if _has_column("pipelines", "started_by_user_id"):
-        op.drop_constraint("fk_pipelines_started_by_user_id", "pipelines", type_="foreignkey")
+        op.drop_constraint(
+            "fk_pipelines_started_by_user_id", "pipelines", type_="foreignkey"
+        )
         op.drop_column("pipelines", "started_by_user_id")
     for col in (
         "config_hash",

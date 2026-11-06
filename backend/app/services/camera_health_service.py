@@ -11,7 +11,7 @@ test harnesses may pass pre-computed scalars directly.
 from __future__ import annotations
 
 import logging
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from typing import Any
 from uuid import UUID
 
@@ -55,7 +55,7 @@ def compute_brightness(image_bgr: Any) -> float | None:
 
 
 def _current_bucket() -> datetime:
-    now = datetime.now(timezone.utc).replace(minute=0, second=0, microsecond=0)
+    now = datetime.now(UTC).replace(minute=0, second=0, microsecond=0)
     return now
 
 
@@ -144,7 +144,7 @@ async def get_camera_health_heatmap(
     hours: int = 24,
 ) -> list[dict[str, Any]]:
     """Return latest health snapshot per camera for the heatmap dashboard."""
-    cutoff = datetime.now(timezone.utc) - timedelta(hours=int(hours))
+    cutoff = datetime.now(UTC) - timedelta(hours=int(hours))
     stmt = select(CameraHealthScore).where(CameraHealthScore.bucket_ts >= cutoff)
     if company_id is not None:
         stmt = stmt.where(CameraHealthScore.company_id == company_id)

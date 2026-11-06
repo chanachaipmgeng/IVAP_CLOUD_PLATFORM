@@ -16,18 +16,18 @@ from uuid import uuid4
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
+import app.models  # noqa: F401 — ensure all models are registered
 from app.core.config import get_settings
 from app.core.security import hash_password
-from app.db.base import Base
 from app.models.user import User, UserRole
-
-import app.models  # noqa: F401 — ensure all models are registered
 
 
 async def seed_superadmin() -> None:
     settings = get_settings()
     engine = create_async_engine(settings.DATABASE_URL, echo=False)
-    session_factory = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
+    session_factory = async_sessionmaker(
+        engine, class_=AsyncSession, expire_on_commit=False
+    )
 
     print("=" * 50)
     print("  IVAP Cloud Platform — Superadmin Setup")

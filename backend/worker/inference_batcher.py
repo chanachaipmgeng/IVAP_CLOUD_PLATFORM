@@ -1,13 +1,15 @@
 import asyncio
+import logging
 import os
 import time
-import logging
 from typing import Any
+
 import numpy as np
+
+from worker import metrics as worker_metrics
+from worker import triton_client
 from worker.models.face_recognizer import FaceRecognizer
 from worker.models.yolo_detector import YOLODetector
-from worker import triton_client
-from worker import metrics as worker_metrics
 
 logger = logging.getLogger(__name__)
 
@@ -19,6 +21,7 @@ MAX_WAIT_SECONDS = float(os.getenv("INFERENCE_BATCH_WAIT_SECONDS", "0.02"))
 # Granularity of the accumulation wait while frames are actively arriving.
 _ACCUMULATE_STEP = 0.005
 
+
 class InferenceBatcher:
     def __init__(self):
         self._queues = {}  # model_code -> list of (frame, future, model, config, task, frame_count)
@@ -28,6 +31,9 @@ class InferenceBatcher:
         # Event-driven wakeup: set on every enqueue so the loop never has to
         # poll on a fixed interval when the worker is idle.
         self._wakeup = asyncio.Event()
+        # Strong refs to in-flight _process_batch tasks; the loop only holds weak
+        # refs, so an un-anchored task could be GC'd mid-inference (RUF006).
+        self._inflight: set[asyncio.Task[None]] = set()
 
     def start(self):
         if not self._running:
@@ -40,7 +46,15 @@ class InferenceBatcher:
             self._task.cancel()
         self._wakeup.set()  # unblock the loop so it can observe _running=False
 
-    async def enqueue_frame(self, model_code: str, frame: np.ndarray, model: Any, config: dict, task: dict, frame_count: int) -> list[dict[str, Any]]:
+    async def enqueue_frame(
+        self,
+        model_code: str,
+        frame: np.ndarray,
+        model: Any,
+        config: dict,
+        task: dict,
+        frame_count: int,
+    ) -> list[dict[str, Any]]:
         if not self._running:
             self.start()
 
@@ -52,7 +66,9 @@ class InferenceBatcher:
             self._locks[model_code] = asyncio.Lock()
 
         async with self._locks[model_code]:
-            self._queues[model_code].append((frame, future, model, config, task, frame_count))
+            self._queues[model_code].append(
+                (frame, future, model, config, task, frame_count)
+            )
 
         self._wakeup.set()
         return await future
@@ -67,7 +83,7 @@ class InferenceBatcher:
                 # just lets the loop notice _running going False for shutdown.
                 try:
                     await asyncio.wait_for(self._wakeup.wait(), timeout=1.0)
-                except asyncio.TimeoutError:
+                except TimeoutError:
                     continue
                 self._wakeup.clear()
                 if not self._running:
@@ -77,7 +93,11 @@ class InferenceBatcher:
                 # close together still share a GPU batch — but bail out early the
                 # moment any queue can already fill a full batch (caps latency).
                 waited = 0.0
-                while waited < MAX_WAIT_SECONDS and self._running and not self._any_batch_full():
+                while (
+                    waited < MAX_WAIT_SECONDS
+                    and self._running
+                    and not self._any_batch_full()
+                ):
                     await asyncio.sleep(_ACCUMULATE_STEP)
                     waited += _ACCUMULATE_STEP
 
@@ -92,7 +112,9 @@ class InferenceBatcher:
                         if self._queues[model_code]:
                             any_remaining = True
                     if batch:
-                        asyncio.create_task(self._process_batch(model_code, batch))
+                        t = asyncio.create_task(self._process_batch(model_code, batch))
+                        self._inflight.add(t)
+                        t.add_done_callback(self._inflight.discard)
 
                 # Leftovers beyond one batch — re-arm immediately, don't wait for
                 # the next enqueue.
@@ -118,7 +140,9 @@ class InferenceBatcher:
             elif isinstance(model, FaceRecognizer) or hasattr(model, "get_embedding"):
                 m_type = "insightface"
             else:
-                m_type = type(model).__name__.lower() if model is not None else "unknown"
+                m_type = (
+                    type(model).__name__.lower() if model is not None else "unknown"
+                )
             # YOLO ผ่าน Triton ได้เฉพาะ detector ที่ใช้ weight เดียวกับที่ export
             # เป็นโมเดล ``yolov8`` บน Triton (custom/platform weights ต้อง local)
             use_triton_yolo = (
@@ -135,11 +159,16 @@ class InferenceBatcher:
             # ai_vision_triton_face_embed_frames_total{backend} แทน
             backend = (
                 "triton"
-                if (use_triton_yolo or (m_type == "insightface" and triton_client.is_triton_enabled()))
+                if (
+                    use_triton_yolo
+                    or (m_type == "insightface" and triton_client.is_triton_enabled())
+                )
                 else "local"
             )
 
-            worker_metrics.ai_inference_batch_size.labels(model_code=model_code).observe(len(frames))
+            worker_metrics.ai_inference_batch_size.labels(
+                model_code=model_code
+            ).observe(len(frames))
 
             t0 = time.monotonic()
             try:
@@ -164,13 +193,18 @@ class InferenceBatcher:
                             # Triton fallback (server down / model missing) — กลับไปใช้ local
                             backend = "local_fallback"
                             batch_results = await asyncio.to_thread(
-                                model.predict_batch, frames, conf=pred_conf, iou=pred_iou
+                                model.predict_batch,
+                                frames,
+                                conf=pred_conf,
+                                iou=pred_iou,
                             )
                     else:
                         batch_results = await asyncio.to_thread(
                             model.predict_batch, frames, conf=pred_conf, iou=pred_iou
                         )
-                elif isinstance(model, FaceRecognizer) or hasattr(model, "predict_batch"):
+                elif isinstance(model, FaceRecognizer) or hasattr(
+                    model, "predict_batch"
+                ):
                     # ส่งทั้ง batch เข้า predict_batch ใน thread เดียว — ลด overhead
                     # ของการ schedule async-to-thread รายเฟรม (เร็วขึ้น ~20–40%
                     # บนสตรีมใบหน้าหลาย pipeline พร้อมกัน)
@@ -201,5 +235,6 @@ class InferenceBatcher:
             for item in batch:
                 if not item[1].done():
                     item[1].set_exception(e)
+
 
 global_batcher = InferenceBatcher()

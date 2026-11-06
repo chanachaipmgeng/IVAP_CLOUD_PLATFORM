@@ -16,7 +16,9 @@ from tests.conftest import get_auth_headers
 
 
 @pytest.mark.asyncio
-async def test_company_default_concurrent_pipeline_limit(db_session: AsyncSession, test_company: Company):
+async def test_company_default_concurrent_pipeline_limit(
+    db_session: AsyncSession, test_company: Company
+):
     assert test_company.max_concurrent_running_pipelines == 10
     assert test_company.plan_tier == "standard"
 
@@ -24,11 +26,15 @@ async def test_company_default_concurrent_pipeline_limit(db_session: AsyncSessio
 @pytest.mark.asyncio
 async def test_hash_ai_config_stable():
     cfg = {"target_fps": 12, "bbox_overlay": True}
-    assert hash_ai_config(cfg) == hash_ai_config({"bbox_overlay": True, "target_fps": 12})
+    assert hash_ai_config(cfg) == hash_ai_config(
+        {"bbox_overlay": True, "target_fps": 12}
+    )
 
 
 @pytest.mark.asyncio
-async def test_pipeline_quota_blocks_create(db_session: AsyncSession, test_company: Company):
+async def test_pipeline_quota_blocks_create(
+    db_session: AsyncSession, test_company: Company
+):
     test_company.max_pipelines = 0
     await db_session.flush()
     with pytest.raises(Exception) as exc:
@@ -123,7 +129,9 @@ async def test_start_pipeline_writes_run_log(
             await db_session.execute(
                 select(PipelineRunLog).where(PipelineRunLog.pipeline_id == pipe.id)
             )
-        ).scalars().all()
+        )
+        .scalars()
+        .all()
     )
     assert len(logs) >= 1
     assert logs[0].action == "start"
@@ -251,7 +259,9 @@ async def test_worker_error_persists_last_error_and_run_log(
             await db_session.execute(
                 select(PipelineRunLog).where(PipelineRunLog.pipeline_id == pipe_id)
             )
-        ).scalars().all()
+        )
+        .scalars()
+        .all()
     )
     assert len(logs) == 1
     assert logs[0].action == "error"

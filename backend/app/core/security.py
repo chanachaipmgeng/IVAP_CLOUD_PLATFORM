@@ -1,27 +1,30 @@
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
+from typing import Any
 from uuid import UUID
 
 import bcrypt
 import jwt
 from jwt.exceptions import InvalidTokenError
 
-from app.core.config import get_settings
+from app.core.config import Settings, get_settings
 from app.core.jwt_keys import get_keyring
 
 
 def hash_password(password: str) -> str:
-    pwd_bytes = password.encode('utf-8')
+    pwd_bytes = password.encode("utf-8")
     salt = bcrypt.gensalt()
     hashed_password = bcrypt.hashpw(password=pwd_bytes, salt=salt)
-    return hashed_password.decode('utf-8')
+    return hashed_password.decode("utf-8")
 
 
 def verify_password(plain_password: str, hashed_password: str) -> bool:
     try:
-        password_byte_enc = plain_password.encode('utf-8')
-        hashed_password_byte_enc = hashed_password.encode('utf-8')
-        return bcrypt.checkpw(password=password_byte_enc, hashed_password=hashed_password_byte_enc)
+        password_byte_enc = plain_password.encode("utf-8")
+        hashed_password_byte_enc = hashed_password.encode("utf-8")
+        return bcrypt.checkpw(
+            password=password_byte_enc, hashed_password=hashed_password_byte_enc
+        )
     except ValueError:
         return False
 
@@ -36,12 +39,11 @@ def create_access_token(
     mfa_pending: bool = False,
 ) -> str:
     settings = get_settings()
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     expire = now + (
-        expires_delta
-        or timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
+        expires_delta or timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
     )
-    payload = {
+    payload: dict[str, Any] = {
         "sub": str(user_id),
         "company_id": str(company_id) if company_id else None,
         "role": role,
@@ -64,9 +66,9 @@ def create_access_token(
 
 def create_refresh_token(user_id: UUID, company_id: UUID | None) -> str:
     settings = get_settings()
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     expire = now + timedelta(days=settings.REFRESH_TOKEN_EXPIRE_DAYS)
-    payload = {
+    payload: dict[str, Any] = {
         "sub": str(user_id),
         "company_id": str(company_id) if company_id else None,
         "typ": "refresh",
@@ -77,7 +79,7 @@ def create_refresh_token(user_id: UUID, company_id: UUID | None) -> str:
     return _sign(payload, settings)
 
 
-def _sign(payload: dict, settings) -> str:
+def _sign(payload: dict[str, Any], settings: Settings) -> str:
     """Sign a token with the active key, stamping its ``kid`` in the header so
     verification can pick the right key after a rotation."""
     keyring = get_keyring()
@@ -89,7 +91,7 @@ def _sign(payload: dict, settings) -> str:
     )
 
 
-def decode_token(token: str) -> dict | None:
+def decode_token(token: str) -> dict[str, Any] | None:
     settings = get_settings()
     keyring = get_keyring()
     try:
@@ -101,12 +103,15 @@ def decode_token(token: str) -> dict | None:
         # Unknown kid — signed with a key no longer (or never) in the ring.
         return None
     try:
-        return jwt.decode(token, secret, algorithms=[settings.ALGORITHM])
+        decoded: dict[str, Any] = jwt.decode(
+            token, secret, algorithms=[settings.ALGORITHM]
+        )
     except InvalidTokenError:
         return None
+    return decoded
 
 
-def decode_access_token(token: str) -> dict | None:
+def decode_access_token(token: str) -> dict[str, Any] | None:
     payload = decode_token(token)
     if payload is None:
         return None
@@ -116,7 +121,7 @@ def decode_access_token(token: str) -> dict | None:
     return payload
 
 
-def decode_refresh_token(token: str) -> dict | None:
+def decode_refresh_token(token: str) -> dict[str, Any] | None:
     payload = decode_token(token)
     if payload is None:
         return None

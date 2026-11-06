@@ -2,14 +2,16 @@ import pytest
 from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models.vision import Camera, AIModel
-from app.services.tenant_provision_service import provision_starter_models
 from app.models.tenant import Company
+from app.models.vision import AIModel, Camera
 from app.services.pipeline_preset_service import resolve_tenant_model_for_catalog_key
+from app.services.tenant_provision_service import provision_starter_models
 from tests.conftest import get_auth_headers
 
 
-def test_resolve_tenant_model_by_weight_basename(db_session: AsyncSession, test_company: Company):
+def test_resolve_tenant_model_by_weight_basename(
+    db_session: AsyncSession, test_company: Company
+):
     """Legacy seed names (e.g. YOLOv8 Person Detector) still resolve via file_path."""
     yolo = AIModel(
         company_id=test_company.id,

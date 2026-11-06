@@ -11,6 +11,7 @@ Consumes ``ai_vision:evaluation_queue`` (Redis BLPOP) and runs Ultralytics
 Falls back gracefully when Ultralytics / weights are unavailable — useful for
 CI smoke tests.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -100,7 +101,9 @@ async def _mark_running(eval_id: UUID) -> None:
         await model_evaluation_service.mark_running(db, eval_id)
 
 
-async def _mark_completed(eval_id: UUID, *, full: dict[str, Any], artifact_dir: str) -> None:
+async def _mark_completed(
+    eval_id: UUID, *, full: dict[str, Any], artifact_dir: str
+) -> None:
     from app.db.session import AsyncSessionLocal
     from app.services import model_evaluation_service
 
@@ -176,7 +179,11 @@ async def _run_one_evaluation(task: dict[str, Any]) -> None:
             artifact_dir=artifact_dir,
         )
         await _mark_completed(eval_id, full=full, artifact_dir=artifact_dir)
-        logger.info("Evaluation %s completed (%s metrics)", eval_id, len(full.get("metrics") or {}))
+        logger.info(
+            "Evaluation %s completed (%s metrics)",
+            eval_id,
+            len(full.get("metrics") or {}),
+        )
     except Exception as exc:
         tb = traceback.format_exc()
         msg = f"{type(exc).__name__}: {exc}\n{tb}"[:8000]

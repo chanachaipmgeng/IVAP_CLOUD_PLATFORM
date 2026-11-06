@@ -79,7 +79,9 @@ def _deserialize(raw: str) -> User | None:
         updated_at=updated_at,
     )
     # ``UserResponse.from_user`` — ไม่เก็บ vector ใน Redis
-    object.__setattr__(u, "_ai_vision_cached_face_enrolled", bool(data.get("has_face_enrolled")))
+    object.__setattr__(
+        u, "_ai_vision_cached_face_enrolled", bool(data.get("has_face_enrolled"))
+    )
     return u
 
 

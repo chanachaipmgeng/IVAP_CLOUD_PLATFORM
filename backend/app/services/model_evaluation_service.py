@@ -11,23 +11,24 @@ Phase 1.2 — เก็บ per-class metrics + confusion matrix แยกออ�
   3. ``create_evaluation_from_training_promote()`` — คัดลอกผล val จาก ``training_jobs.metrics``
      ตอน promote (สถานะ ``completed`` ทันที ไม่เข้าคิว worker).
 """
+
 from __future__ import annotations
 
 import json
 import logging
 import os
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID
 
 import redis.asyncio as aioredis
-from sqlalchemy import desc, select, func
+from sqlalchemy import desc, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
+from app.models.ai_studio import Dataset, TrainingJob
 from app.models.model_evaluation import ModelEvaluation
 from app.models.vision import AIModel
-from app.models.ai_studio import Dataset, TrainingJob
 
 logger = logging.getLogger(__name__)
 
@@ -35,12 +36,19 @@ EVALUATION_QUEUE_KEY = "ai_vision:evaluation_queue"
 EVALUATION_RESULT_PREFIX = "ai_vision:evaluation_result:"
 
 # Keys copied from ``training_jobs.metrics`` into ``AIModel.config.metrics`` and evaluations.
-TRAINING_JOB_SCALAR_METRIC_KEYS = frozenset({
-    "metrics/mAP50(B)", "metrics/mAP50-95(B)",
-    "metrics/precision(B)", "metrics/recall(B)",
-    "mAP50", "mAP50-95", "precision", "recall",
-    "fitness",
-})
+TRAINING_JOB_SCALAR_METRIC_KEYS = frozenset(
+    {
+        "metrics/mAP50(B)",
+        "metrics/mAP50-95(B)",
+        "metrics/precision(B)",
+        "metrics/recall(B)",
+        "mAP50",
+        "mAP50-95",
+        "precision",
+        "recall",
+        "fitness",
+    }
+)
 
 
 def split_training_job_metrics(
@@ -51,7 +59,8 @@ def split_training_job_metrics(
     scalar = {
         k: v
         for k, v in raw.items()
-        if isinstance(v, (int, float, str, bool)) and k in TRAINING_JOB_SCALAR_METRIC_KEYS
+        if isinstance(v, (int, float, str, bool))
+        and k in TRAINING_JOB_SCALAR_METRIC_KEYS
     }
     per_class = raw.get("__per_class__")
     if not isinstance(per_class, dict):
@@ -65,7 +74,9 @@ def split_training_job_metrics(
     names_list: list[str] | None = None
     if isinstance(class_names_raw, list):
         names_list = [str(x) for x in class_names_raw]
-    elif isinstance(class_names_raw, dict) and isinstance(class_names_raw.get("names"), list):
+    elif isinstance(class_names_raw, dict) and isinstance(
+        class_names_raw.get("names"), list
+    ):
         names_list = [str(x) for x in class_names_raw["names"]]
 
     return {
@@ -101,7 +112,7 @@ async def create_evaluation_from_training_promote(
     ):
         return None
 
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     completed = job.completed_at or now
     row = ModelEvaluation(
         company_id=company_id,
@@ -119,7 +130,9 @@ async def create_evaluation_from_training_promote(
             else None
         ),
         class_names=(
-            {"names": parts["class_names"]} if parts["class_names"] is not None else None
+            {"names": parts["class_names"]}
+            if parts["class_names"] is not None
+            else None
         ),
         artifact_dir=training_val_artifact_dir(job.id),
         notes="Validation metrics snapshot from training promote",
@@ -148,13 +161,17 @@ async def create_evaluation(
 
     # Validate references belong to tenant (defence-in-depth)
     model = await db.scalar(
-        select(AIModel).where(AIModel.id == ai_model_id, AIModel.company_id == company_id)
+        select(AIModel).where(
+            AIModel.id == ai_model_id, AIModel.company_id == company_id
+        )
     )
     if model is None:
         raise ValueError("ai_model_not_found_in_tenant")
 
     dataset = await db.scalar(
-        select(Dataset).where(Dataset.id == dataset_id, Dataset.company_id == company_id)
+        select(Dataset).where(
+            Dataset.id == dataset_id, Dataset.company_id == company_id
+        )
     )
     if dataset is None:
         raise ValueError("dataset_not_found_in_tenant")
@@ -183,7 +200,9 @@ async def create_evaluation(
             "company_id": str(company_id),
             "ai_model_id": str(ai_model_id),
             "dataset_id": str(dataset_id),
-            "dataset_version_id": str(dataset_version_id) if dataset_version_id else None,
+            "dataset_version_id": str(dataset_version_id)
+            if dataset_version_id
+            else None,
             "model_path": model.file_path,
             "model_type": model.model_type,
             "dataset_storage_path": dataset.storage_path,
@@ -217,10 +236,16 @@ async def list_evaluations(
 
     total = await db.scalar(select(func.count()).select_from(base.subquery())) or 0
     rows = (
-        await db.execute(
-            base.order_by(desc(ModelEvaluation.created_at)).offset(skip).limit(limit)
+        (
+            await db.execute(
+                base.order_by(desc(ModelEvaluation.created_at))
+                .offset(skip)
+                .limit(limit)
+            )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     return list(rows), int(total)
 
 
@@ -236,11 +261,13 @@ async def get_evaluation(
 
 
 async def mark_running(db: AsyncSession, evaluation_id: UUID) -> None:
-    row = await db.scalar(select(ModelEvaluation).where(ModelEvaluation.id == evaluation_id))
+    row = await db.scalar(
+        select(ModelEvaluation).where(ModelEvaluation.id == evaluation_id)
+    )
     if row is None:
         return
     row.status = "running"
-    row.started_at = datetime.now(timezone.utc)
+    row.started_at = datetime.now(UTC)
     await db.commit()
 
 
@@ -254,25 +281,33 @@ async def mark_completed(
     class_names: list[str] | None = None,
     artifact_dir: str | None = None,
 ) -> None:
-    row = await db.scalar(select(ModelEvaluation).where(ModelEvaluation.id == evaluation_id))
+    row = await db.scalar(
+        select(ModelEvaluation).where(ModelEvaluation.id == evaluation_id)
+    )
     if row is None:
         return
     row.status = "completed"
     row.metrics = metrics
     row.per_class = per_class
-    row.confusion_matrix = {"matrix": confusion_matrix} if confusion_matrix is not None else None
+    row.confusion_matrix = (
+        {"matrix": confusion_matrix} if confusion_matrix is not None else None
+    )
     row.class_names = {"names": class_names} if class_names is not None else None
     row.artifact_dir = artifact_dir
-    row.completed_at = datetime.now(timezone.utc)
+    row.completed_at = datetime.now(UTC)
     row.error_message = None
     await db.commit()
 
 
-async def mark_failed(db: AsyncSession, *, evaluation_id: UUID, error_message: str) -> None:
-    row = await db.scalar(select(ModelEvaluation).where(ModelEvaluation.id == evaluation_id))
+async def mark_failed(
+    db: AsyncSession, *, evaluation_id: UUID, error_message: str
+) -> None:
+    row = await db.scalar(
+        select(ModelEvaluation).where(ModelEvaluation.id == evaluation_id)
+    )
     if row is None:
         return
     row.status = "failed"
     row.error_message = error_message[:4000]
-    row.completed_at = datetime.now(timezone.utc)
+    row.completed_at = datetime.now(UTC)
     await db.commit()

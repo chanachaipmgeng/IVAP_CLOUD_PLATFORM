@@ -4,8 +4,8 @@ import json
 
 import pytest
 
-from app.services import schema_registry as sr
 from app.schemas.event_envelope import event_schema_json
+from app.services import schema_registry as sr
 
 
 def test_schema_is_valid_json_schema_with_required():

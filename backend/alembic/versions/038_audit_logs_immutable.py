@@ -11,7 +11,6 @@ Revises: 037_company_profile
 
 from alembic import op
 
-
 revision = "038_audit_logs_immutable"
 down_revision = "037_company_profile"
 branch_labels = None

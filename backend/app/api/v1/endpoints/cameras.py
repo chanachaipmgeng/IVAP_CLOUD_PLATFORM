@@ -3,24 +3,31 @@ import hashlib
 import io
 import json as _json
 import os
+from datetime import UTC, datetime, timedelta
 from datetime import date as date_cls
-from datetime import datetime, timedelta, timezone
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, File, Query, Request, UploadFile, Response
-from sqlalchemy import select, func as sa_func
+from fastapi import APIRouter, Depends, File, Query, Request, Response, UploadFile
+from sqlalchemy import func as sa_func
+from sqlalchemy import select
 
 from app.core.dependencies import (
     CurrentUser,
     DBSession,
     RedisClient,
     require_permission,
+)
+from app.core.dependencies import (
     resolve_tenant_company_id_strict as _resolve,
 )
 from app.core.exceptions import BadRequestException
 from app.core.limiter import limiter
 from app.models.user import User
 from app.models.vision import VideoRecording
+from app.schemas.enterprise_governance_schema import (
+    StreamCredentialStatusResponse,
+    StreamCredentialUpsert,
+)
 from app.schemas.vision_schema import (
     CameraCreate,
     CameraListResponse,
@@ -33,12 +40,13 @@ from app.schemas.vision_schema import (
     RecordingChunk,
     RecordingListResponse,
 )
-from app.schemas.enterprise_governance_schema import (
-    StreamCredentialStatusResponse,
-    StreamCredentialUpsert,
+from app.services import (
+    audit_service,
+    camera_connectivity_service,
+    camera_preview_service,
+    camera_service,
+    stream_credential_service,
 )
-from app.services import audit_service, camera_preview_service, camera_service
-from app.services import camera_connectivity_service, stream_credential_service
 from app.utils.upload_validation import read_video_upload, validate_image_upload
 
 router = APIRouter(prefix="/cameras", tags=["Cameras"])
@@ -72,26 +80,28 @@ async def batch_import_cameras(
     redis: RedisClient,
     current_user: User = Depends(require_permission("cameras:write")),
 ):
-    if not file.filename or not file.filename.endswith('.csv'):
-        raise BadRequestException(detail="Only CSV files are supported. Use columns: name, rtsp_url, description")
+    if not file.filename or not file.filename.endswith(".csv"):
+        raise BadRequestException(
+            detail="Only CSV files are supported. Use columns: name, rtsp_url, description"
+        )
 
     content = await file.read()
-    text = content.decode('utf-8-sig')
+    text = content.decode("utf-8-sig")
     reader = csv.DictReader(io.StringIO(text))
 
     company_id = _resolve(current_user)
     cameras = []
     for row in reader:
-        name = row.get('name', '').strip()
-        stream_url = row.get('stream_url', row.get('rtsp_url', '')).strip()
+        name = row.get("name", "").strip()
+        stream_url = row.get("stream_url", row.get("rtsp_url", "")).strip()
         if not name or not stream_url:
             continue
-        protocol = row.get('protocol', 'rtsp').strip() or 'rtsp'
+        protocol = row.get("protocol", "rtsp").strip() or "rtsp"
         data = CameraCreate(
             name=name,
             stream_url=stream_url,
             protocol=protocol,
-            description=row.get('description', '').strip() or None,
+            description=row.get("description", "").strip() or None,
             company_id=company_id,
         )
         cam = await camera_service.create_camera(db, data, current_user, redis=redis)
@@ -112,11 +122,19 @@ async def list_cameras(
     protocol: str | None = Query(default=None),
     is_active: bool | None = Query(default=None),
     skip: int = Query(default=0, ge=0, description="Offset"),
-    limit: int | None = Query(default=None, ge=1, le=500, description="Page size (omit = all)"),
+    limit: int | None = Query(
+        default=None, ge=1, le=500, description="Page size (omit = all)"
+    ),
 ):
     """Paginated camera list with total count. Omit limit to return all records."""
     items, total = await camera_service.list_cameras(
-        db, _resolve(current_user, company_id), skip=skip, limit=limit, q=q, protocol=protocol, is_active=is_active
+        db,
+        _resolve(current_user, company_id),
+        skip=skip,
+        limit=limit,
+        q=q,
+        protocol=protocol,
+        is_active=is_active,
     )
     return CameraListResponse(items=items, total=total)
 
@@ -221,7 +239,9 @@ async def ping_camera(
     camera = await camera_service.get_camera(
         db, camera_id, _resolve(current_user, company_id)
     )
-    effective_url = await stream_credential_service.resolve_effective_stream_url(db, camera)
+    effective_url = await stream_credential_service.resolve_effective_stream_url(
+        db, camera
+    )
     result = await check_stream_reachability(
         effective_url,
         protocol=camera.protocol or "rtsp",
@@ -232,7 +252,9 @@ async def ping_camera(
     return result
 
 
-@router.get("/{camera_id}/stream-credentials", response_model=StreamCredentialStatusResponse)
+@router.get(
+    "/{camera_id}/stream-credentials", response_model=StreamCredentialStatusResponse
+)
 async def get_stream_credentials_status(
     camera_id: UUID,
     db: DBSession,
@@ -244,7 +266,9 @@ async def get_stream_credentials_status(
     return await stream_credential_service.get_credential_status(db, camera_id, cid)
 
 
-@router.put("/{camera_id}/stream-credentials", response_model=StreamCredentialStatusResponse)
+@router.put(
+    "/{camera_id}/stream-credentials", response_model=StreamCredentialStatusResponse
+)
 async def upsert_stream_credentials(
     camera_id: UUID,
     data: StreamCredentialUpsert,
@@ -291,7 +315,9 @@ async def upload_camera_stream_file(
     """Upload MP4/WebM/MOV as a file-based camera source (SRS universal camera / VOD test)."""
     cid = _resolve(current_user, company_id)
     raw = await read_video_upload(file)
-    return await camera_service.save_uploaded_stream_file(db, camera_id, cid, raw, file.filename or "")
+    return await camera_service.save_uploaded_stream_file(
+        db, camera_id, cid, raw, file.filename or ""
+    )
 
 
 @router.post("/{camera_id}/preview-image", response_model=CameraResponse)
@@ -367,8 +393,8 @@ async def delete_camera(
 def _normalize_sort_dt(dt: datetime) -> datetime:
     """ให้เรียงลำดับได้เมื่อมีทั้ง naive (จาก DB บางกรณี) และ aware."""
     if dt.tzinfo is None:
-        return dt.replace(tzinfo=timezone.utc)
-    return dt.astimezone(timezone.utc)
+        return dt.replace(tzinfo=UTC)
+    return dt.astimezone(UTC)
 
 
 def _filesystem_chunk_sort_dt(day: date_cls, start_time_str: str) -> datetime:
@@ -378,10 +404,10 @@ def _filesystem_chunk_sort_dt(day: date_cls, start_time_str: str) -> datetime:
         if len(parts) >= 3:
             h, mi, sec_part = int(parts[0]), int(parts[1]), parts[2]
             s = int(sec_part.split(".")[0])
-            return datetime(day.year, day.month, day.day, h, mi, s, tzinfo=timezone.utc)
+            return datetime(day.year, day.month, day.day, h, mi, s, tzinfo=UTC)
     except (ValueError, IndexError):
         pass
-    return datetime(day.year, day.month, day.day, 0, 0, 0, tzinfo=timezone.utc)
+    return datetime(day.year, day.month, day.day, 0, 0, 0, tzinfo=UTC)
 
 
 def _clip_disk_path(clips_dir: str, clip_url: str) -> str | None:
@@ -423,22 +449,28 @@ async def get_camera_recordings(
     try:
         day = datetime.strptime(date, "%Y-%m-%d").date()
     except ValueError:
-        raise BadRequestException(detail="Invalid date format; use YYYY-MM-DD") from None
+        raise BadRequestException(
+            detail="Invalid date format; use YYYY-MM-DD"
+        ) from None
 
     if (start_date is None) ^ (end_date is None):
-        raise BadRequestException(detail="start_date and end_date must be sent together")
+        raise BadRequestException(
+            detail="start_date and end_date must be sent together"
+        )
 
     if start_date is not None and end_date is not None:
         if end_date <= start_date:
             raise BadRequestException(detail="end_date must be after start_date")
         ev_start, ev_end = start_date, end_date
     else:
-        ev_start = datetime(day.year, day.month, day.day, tzinfo=timezone.utc)
+        ev_start = datetime(day.year, day.month, day.day, tzinfo=UTC)
         ev_end = ev_start + timedelta(days=1)
 
     _CACHE_TTL = 30
     _ck_raw = f"rec:v2:{camera_id}:{date}:{ev_start.isoformat()}:{ev_end.isoformat()}:{skip}:{limit}"
-    _cache_key = "ai_vision:recordings:" + hashlib.sha256(_ck_raw.encode()).hexdigest()[:32]
+    _cache_key = (
+        "ai_vision:recordings:" + hashlib.sha256(_ck_raw.encode()).hexdigest()[:32]
+    )
 
     try:
         cached = await redis.get(_cache_key)

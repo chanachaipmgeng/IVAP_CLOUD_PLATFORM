@@ -7,6 +7,7 @@ Phase 1.2 — แยก eval out จาก ``TrainingJob.metrics`` JSONB:
   * artifact_dir ชี้ไปยังโฟลเดอร์ภายใต้ ``MODEL_ARTIFACTS_DIR`` ที่มี
     ``confusion_matrix.png`` / ``PR_curve.png`` / ``results.csv``
 """
+
 from __future__ import annotations
 
 import uuid
@@ -28,22 +29,42 @@ class ModelEvaluation(Base):
         server_default=func.uuid_generate_v4(),
     )
     company_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("companies.id", ondelete="CASCADE"), nullable=False, index=True
+        UUID(as_uuid=True),
+        ForeignKey("companies.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
     )
     ai_model_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("ai_models.id", ondelete="CASCADE"), nullable=False, index=True
+        UUID(as_uuid=True),
+        ForeignKey("ai_models.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
     )
     training_job_id: Mapped[uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("training_jobs.id", ondelete="SET NULL"), nullable=True, index=True
+        UUID(as_uuid=True),
+        ForeignKey("training_jobs.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
     )
     dataset_id: Mapped[uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("datasets.id", ondelete="SET NULL"), nullable=True, index=True
+        UUID(as_uuid=True),
+        ForeignKey("datasets.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
     )
     dataset_version_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), nullable=True, index=True
     )
-    split: Mapped[str] = mapped_column(String(20), nullable=False, default="val", server_default="val")
-    status: Mapped[str] = mapped_column(String(20), nullable=False, default="queued", server_default="queued", index=True)
+    split: Mapped[str] = mapped_column(
+        String(20), nullable=False, default="val", server_default="val"
+    )
+    status: Mapped[str] = mapped_column(
+        String(20),
+        nullable=False,
+        default="queued",
+        server_default="queued",
+        index=True,
+    )
 
     metrics: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
     per_class: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
@@ -55,11 +76,18 @@ class ModelEvaluation(Base):
     evaluator_user_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )
-    started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
-    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    started_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    completed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now(), index=True
     )
     updated_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), nullable=False, server_default=func.now(), onupdate=func.now()
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=func.now(),
+        onupdate=func.now(),
     )

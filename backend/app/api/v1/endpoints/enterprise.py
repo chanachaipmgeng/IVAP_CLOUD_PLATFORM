@@ -13,12 +13,25 @@ from app.core.dependencies import (
     require_role,
     resolve_tenant_company_id,
 )
-from app.core.exceptions import BadRequestException, ForbiddenException, NotFoundException
+from app.core.exceptions import (
+    BadRequestException,
+    ForbiddenException,
+    NotFoundException,
+)
 from app.models.governance import SavedView, SsoProvider
 from app.models.user import User
 from app.schemas.enterprise_governance_schema import (
     DataExportJobCreate,
     DataExportJobResponse,
+    IntegrationBulkRetryResponse,
+    IntegrationDeliveryResponse,
+    IntegrationEndpointCreate,
+    IntegrationEndpointResponse,
+    IntegrationEndpointUpdate,
+    IntegrationPreviewRequest,
+    IntegrationPreviewResponse,
+    IntegrationSendTestResponse,
+    NotificationDeliveryResponse,
     PermissionCatalogResponse,
     RbacMeResponse,
     SavedViewCreate,
@@ -32,25 +45,16 @@ from app.schemas.enterprise_governance_schema import (
     UserRoleAssignmentResponse,
     UserRoleAssignmentUpdate,
     WorkerNodeResponse,
-    NotificationDeliveryResponse,
-    IntegrationEndpointCreate,
-    IntegrationEndpointUpdate,
-    IntegrationEndpointResponse,
-    IntegrationDeliveryResponse,
-    IntegrationPreviewRequest,
-    IntegrationPreviewResponse,
-    IntegrationSendTestResponse,
-    IntegrationBulkRetryResponse,
 )
 from app.services import (
     audit_service,
     data_export_service,
     integration_media,
+    integration_service,
+    notification_delivery_service,
     rbac_service,
     saved_view_service,
     worker_node_service,
-    notification_delivery_service,
-    integration_service,
 )
 from app.services.redis_service import RedisService
 from app.tasks.export_worker import EXPORT_WORKER_ENABLED
@@ -61,6 +65,7 @@ router = APIRouter(prefix="/enterprise", tags=["Enterprise"])
 def _assert_data_integration_enabled() -> None:
     if not integration_service.data_integration_enabled():
         raise BadRequestException(detail="Data integration is disabled")
+
 
 SAVED_VIEW_PAGE_KEYS = frozenset({"events", "pipelines", "cameras"})
 SAVED_VIEW_READ_PERM: dict[str, str] = {
@@ -86,10 +91,14 @@ async def _require_saved_view_read(db: DBSession, user: User, page_key: str) -> 
     key = _validate_saved_view_page_key(page_key)
     perm = SAVED_VIEW_READ_PERM[key]
     if not await rbac_service.user_has_permission(db, user, perm):
-        raise ForbiddenException(detail="Insufficient permission for saved views on this page")
+        raise ForbiddenException(
+            detail="Insufficient permission for saved views on this page"
+        )
 
 
-async def _require_saved_view_shared_write(db: DBSession, user: User, page_key: str) -> None:
+async def _require_saved_view_shared_write(
+    db: DBSession, user: User, page_key: str
+) -> None:
     key = _validate_saved_view_page_key(page_key)
     perm = SAVED_VIEW_WRITE_PERM[key]
     if not await rbac_service.user_has_permission(db, user, perm):
@@ -169,7 +178,11 @@ async def create_tenant_rbac_role(
         resource_type="rbac_role",
         resource_id=str(role.id),
         company_id=cid,
-        after_state={"code": data.code, "name": data.name, "permissions": list(data.permissions or [])},
+        after_state={
+            "code": data.code,
+            "name": data.name,
+            "permissions": list(data.permissions or []),
+        },
     )
     return _role_response(role, perms)
 
@@ -236,7 +249,9 @@ async def delete_tenant_rbac_role(
     )
 
 
-@router.get("/rbac/users/{user_id}/assignment", response_model=UserRoleAssignmentResponse)
+@router.get(
+    "/rbac/users/{user_id}/assignment", response_model=UserRoleAssignmentResponse
+)
 async def get_user_tenant_role_assignment(
     user_id: UUID,
     db: DBSession,
@@ -265,7 +280,9 @@ async def get_user_tenant_role_assignment(
     )
 
 
-@router.put("/rbac/users/{user_id}/assignment", response_model=UserRoleAssignmentResponse)
+@router.put(
+    "/rbac/users/{user_id}/assignment", response_model=UserRoleAssignmentResponse
+)
 async def assign_user_tenant_role(
     request: Request,
     user_id: UUID,
@@ -279,9 +296,7 @@ async def assign_user_tenant_role(
     if current_user.id == user_id:
         raise ForbiddenException(detail="Cannot change your own role")
     try:
-        user = await rbac_service.assign_user_to_role_id(
-            db, user_id, data.role_id, cid
-        )
+        user = await rbac_service.assign_user_to_role_id(db, user_id, data.role_id, cid)
     except LookupError as exc:
         raise NotFoundException(detail=str(exc)) from exc
     await audit_service.record(
@@ -430,7 +445,9 @@ async def list_sso_providers(
 ):
     cid = _tenant_id(current_user, company_id)
     result = await db.execute(
-        select(SsoProvider).where(SsoProvider.company_id == cid).order_by(SsoProvider.name)
+        select(SsoProvider)
+        .where(SsoProvider.company_id == cid)
+        .order_by(SsoProvider.name)
     )
     return list(result.scalars().all())
 
@@ -462,12 +479,18 @@ async def create_sso_provider(
         resource_type="sso_provider",
         resource_id=str(row.id),
         company_id=cid,
-        after_state={"name": data.name, "provider_type": data.provider_type, "is_active": data.is_active},
+        after_state={
+            "name": data.name,
+            "provider_type": data.provider_type,
+            "is_active": data.is_active,
+        },
     )
     return row
 
 
-async def _get_sso_provider(db: DBSession, company_id: UUID, provider_id: UUID) -> SsoProvider:
+async def _get_sso_provider(
+    db: DBSession, company_id: UUID, provider_id: UUID
+) -> SsoProvider:
     result = await db.execute(
         select(SsoProvider).where(
             SsoProvider.id == provider_id,
@@ -540,7 +563,9 @@ async def delete_sso_provider(
     await db.flush()
 
 
-@router.get("/notification-deliveries", response_model=list[NotificationDeliveryResponse])
+@router.get(
+    "/notification-deliveries", response_model=list[NotificationDeliveryResponse]
+)
 async def list_all_notification_deliveries(
     db: DBSession,
     current_user: User = Depends(require_permission("settings:read")),
@@ -664,7 +689,9 @@ async def retry_integration_delivery(
     return row
 
 
-@router.get("/integrations/{integration_id}", response_model=IntegrationEndpointResponse)
+@router.get(
+    "/integrations/{integration_id}", response_model=IntegrationEndpointResponse
+)
 async def get_integration(
     integration_id: UUID,
     db: DBSession,
@@ -678,7 +705,9 @@ async def get_integration(
     return await integration_service.get_endpoint(db, cid, integration_id)
 
 
-@router.post("/integrations", response_model=IntegrationEndpointResponse, status_code=201)
+@router.post(
+    "/integrations", response_model=IntegrationEndpointResponse, status_code=201
+)
 async def create_integration(
     data: IntegrationEndpointCreate,
     db: DBSession,
@@ -721,7 +750,9 @@ async def create_integration(
     return row
 
 
-@router.patch("/integrations/{integration_id}", response_model=IntegrationEndpointResponse)
+@router.patch(
+    "/integrations/{integration_id}", response_model=IntegrationEndpointResponse
+)
 async def update_integration(
     integration_id: UUID,
     data: IntegrationEndpointUpdate,
@@ -827,14 +858,25 @@ async def send_test_integration_payload(
     endpoint = await integration_service.get_endpoint(db, cid, integration_id)
     event = await integration_service.resolve_preview_event(db, cid, data.event_id)
     _, outbound_payload = integration_service.build_outbound_payload(event, endpoint)
-    outbound_payload, media_attachments = await integration_media.prepare_outbound_media(
+    (
+        outbound_payload,
+        media_attachments,
+    ) = await integration_media.prepare_outbound_media(
         event, endpoint, outbound_payload
     )
-    body = __import__("json").dumps(
-        outbound_payload, separators=(",", ":"), ensure_ascii=False
-    ).encode("utf-8")
+    body = (
+        __import__("json")
+        .dumps(outbound_payload, separators=(",", ":"), ensure_ascii=False)
+        .encode("utf-8")
+    )
     idem = integration_service.build_idempotency_key(event, endpoint.id)
-    ok, status_code, body_snippet, error_detail, latency = await integration_service.send_outbound_delivery(
+    (
+        ok,
+        status_code,
+        body_snippet,
+        error_detail,
+        latency,
+    ) = await integration_service.send_outbound_delivery(
         endpoint,
         body=body,
         payload=outbound_payload,
@@ -849,5 +891,3 @@ async def send_test_integration_payload(
         detail=None if ok else (error_detail or body_snippet or "Delivery failed"),
         event_id=event.id,
     )
-
-

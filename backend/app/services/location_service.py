@@ -5,7 +5,11 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.exceptions import BadRequestException, ForbiddenException, NotFoundException
+from app.core.exceptions import (
+    BadRequestException,
+    ForbiddenException,
+    NotFoundException,
+)
 from app.models.tenant import Location
 from app.models.user import User, UserRole
 from app.schemas.vision_schema import LocationCreate, LocationUpdate
@@ -94,12 +98,16 @@ async def upload_floor_plan(
 
     ext = os.path.splitext(original_filename or "")[1].lower()
     if ext not in (".jpg", ".jpeg", ".png", ".webp", ".gif"):
-        raise BadRequestException(detail="Floor plan must be an image (jpg, png, webp, gif)")
+        raise BadRequestException(
+            detail="Floor plan must be an image (jpg, png, webp, gif)"
+        )
     if len(file_content) > 15 * 1024 * 1024:
         raise BadRequestException(detail="File too large (max 15MB)")
 
     fname = f"{location_id}_{uuid_mod.uuid4().hex[:10]}{ext or '.jpg'}"
-    location.map_image_url = get_media_storage().save("floor_plans", fname, file_content)
+    location.map_image_url = get_media_storage().save(
+        "floor_plans", fname, file_content
+    )
     await db.flush()
     await db.refresh(location)
     return location
