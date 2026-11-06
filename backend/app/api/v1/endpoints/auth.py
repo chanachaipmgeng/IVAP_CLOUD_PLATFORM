@@ -15,6 +15,7 @@ from app.schemas.auth_public_schema import (
     ForgotPasswordBody,
 )
 from app.schemas.enterprise_governance_schema import SsoDiscoverResponse
+from app.schemas.session_schema import SessionListResponse, SessionResponse
 from app.schemas.setting_schema import SessionPolicyResponse
 from app.schemas.user_schema import (
     ChangePasswordRequest,
@@ -27,7 +28,13 @@ from app.schemas.user_schema import (
     UserLogin,
     UserResponse,
 )
-from app.services import auth_public_service, setting_service, sso_service, user_service
+from app.services import (
+    auth_public_service,
+    session_service,
+    setting_service,
+    sso_service,
+    user_service,
+)
 from app.services.feature_flags import feature_flags
 from app.services.session_policy_service import effective_session_policy
 
@@ -184,8 +191,8 @@ async def sso_discover(
         return []
     rows = await sso_service.discover_providers_for_email(db, email)
     return [
-        SsoDiscoverResponse(id=r.id, name=r.name, provider_type=r.provider_type)
-        for r in rows
+        SsoDiscoverResponse(id=pid, name=name, provider_type=ptype)
+        for pid, name, ptype in rows
     ]
 
 
@@ -199,7 +206,7 @@ async def sso_start(
     redis: RedisClient,
     email: str | None = Query(default=None, max_length=255),
 ):
-    """Redirect browser to the tenant IdP authorization endpoint."""
+    """Redirect browser to the tenant / env IdP authorization endpoint."""
     if not sso_service.sso_login_enabled():
         raise BadRequestException(detail="SSO login is disabled")
     url = await sso_service.build_authorize_url(
@@ -225,7 +232,7 @@ async def sso_callback(
 
         return RedirectResponse(frontend_login_error_redirect(error), status_code=302)
     token = await sso_service.complete_oidc_callback(
-        db, redis, code=code or "", state=state or ""
+        db, redis, code=code or "", state=state or "", request=request
     )
     await db.commit()
     return RedirectResponse(
@@ -235,6 +242,85 @@ async def sso_callback(
         ),
         status_code=302,
     )
+
+
+@router.get("/sessions", response_model=SessionListResponse)
+async def list_sessions(
+    request: Request,
+    redis: RedisClient,
+    current_user: CurrentUser,
+):
+    """List active JWT sessions registered for the current user."""
+    from app.core.security import decode_access_token
+
+    current_jti = None
+    auth_header = request.headers.get("authorization", "")
+    payload = decode_access_token(auth_header.removeprefix("Bearer "))
+    if payload is not None:
+        current_jti = payload.get("jti")
+
+    rows = await session_service.list_sessions(redis, current_user.id)
+    return SessionListResponse(
+        items=[
+            SessionResponse(
+                jti=r.get("jti", ""),
+                typ=r.get("typ") or "access",
+                created_at=int(r.get("created_at") or 0),
+                ip=r.get("ip"),
+                user_agent=r.get("user_agent"),
+                device=r.get("device"),
+                current=bool(current_jti and r.get("jti") == current_jti),
+            )
+            for r in rows
+            if r.get("jti")
+        ]
+    )
+
+
+@router.delete("/sessions/{jti}", status_code=204)
+async def revoke_session(
+    request: Request,
+    jti: str,
+    db: DBSession,
+    redis: RedisClient,
+    current_user: CurrentUser,
+):
+    """Revoke one session (JWT denylist + drop registry entry)."""
+    from app.services import audit_service
+
+    await session_service.revoke_session(redis, current_user.id, jti)
+    await audit_service.record(
+        db,
+        action="auth.session_revoke",
+        resource_type="auth",
+        actor=current_user,
+        resource_id=jti,
+        request=request,
+    )
+    return Response(status_code=204)
+
+
+@router.delete("/sessions", status_code=204)
+async def revoke_all_sessions(
+    request: Request,
+    db: DBSession,
+    redis: RedisClient,
+    current_user: CurrentUser,
+):
+    """Revoke every active session for the current user (denylist cutoff)."""
+    from app.services import audit_service
+
+    count = await session_service.revoke_all_sessions(redis, current_user.id)
+    await audit_service.record(
+        db,
+        action="auth.session_revoke_all",
+        resource_type="auth",
+        actor=current_user,
+        resource_id=str(current_user.id),
+        request=request,
+        detail={"revoked_sessions": count},
+    )
+    return Response(status_code=204)
 
 
 @router.get("/me", response_model=UserResponse)

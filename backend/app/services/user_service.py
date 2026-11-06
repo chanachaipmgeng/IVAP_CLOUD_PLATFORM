@@ -114,7 +114,12 @@ async def create_user(
     return user
 
 
-async def issue_auth_tokens(db: AsyncSession, user: User) -> Token:
+async def issue_auth_tokens(
+    db: AsyncSession,
+    user: User,
+    redis=None,
+    request=None,
+) -> Token:
     if user.company_id:
         await rbac_service.sync_user_role_assignment(db, user)
 
@@ -132,6 +137,17 @@ async def issue_auth_tokens(db: AsyncSession, user: User) -> Token:
     refresh: str | None = None
     if refresh_token_enabled():
         refresh = create_refresh_token(user.id, user.company_id)
+
+    if redis is not None:
+        from app.core.security import decode_access_token
+        from app.services import session_service
+
+        payload = decode_access_token(access_token)
+        if payload is not None:
+            await session_service.register_session(
+                redis, user.id, payload, request=request
+            )
+
     return Token(
         access_token=access_token,
         refresh_token=refresh,
@@ -254,7 +270,7 @@ async def authenticate_user(
         except Exception:
             pass
 
-    return await issue_auth_tokens(db, user)
+    return await issue_auth_tokens(db, user, redis=redis, request=request)
 
 
 # ── MFA (TOTP) ──
@@ -359,7 +375,7 @@ async def refresh_access_token(
         # Rotation: each refresh token is single-use.
         await token_revocation_service.revoke_token(redis, payload)
 
-    return await issue_auth_tokens(db, user)
+    return await issue_auth_tokens(db, user, redis=redis, request=request)
 
 
 async def get_user_by_id(

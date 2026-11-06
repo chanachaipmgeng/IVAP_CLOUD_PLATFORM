@@ -36,6 +36,21 @@ def _max_token_ttl_seconds() -> int:
     )
 
 
+async def revoke_jti(
+    redis: aioredis.Redis, jti: str, *, ttl_seconds: int | None = None
+) -> None:
+    """Deny-list a single ``jti`` for ``ttl_seconds`` (default: max token TTL)."""
+    if not jti:
+        return
+    ttl = ttl_seconds if ttl_seconds is not None else _max_token_ttl_seconds()
+    if ttl <= 0:
+        return
+    try:
+        await redis.set(_JTI_KEY.format(jti=jti), "1", ex=int(ttl) + 60)
+    except Exception:
+        logger.exception("Failed to revoke token jti=%s", jti)
+
+
 async def revoke_token(redis: aioredis.Redis, payload: dict) -> None:
     """Deny-list a single decoded token until it would have expired anyway."""
     jti = payload.get("jti")
@@ -44,10 +59,7 @@ async def revoke_token(redis: aioredis.Redis, payload: dict) -> None:
     ttl = int(payload.get("exp", 0)) - int(time.time())
     if ttl <= 0:
         return
-    try:
-        await redis.set(_JTI_KEY.format(jti=jti), "1", ex=ttl + 60)
-    except Exception:
-        logger.exception("Failed to revoke token jti=%s", jti)
+    await revoke_jti(redis, jti, ttl_seconds=ttl)
 
 
 async def revoke_all_for_user(redis: aioredis.Redis, user_id) -> None:

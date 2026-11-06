@@ -25,6 +25,10 @@ class ApiKey(Base):
     last_used_at = Column(DateTime(timezone=True), nullable=True)
     expires_at = Column(DateTime(timezone=True), nullable=True)
     revoked_at = Column(DateTime(timezone=True), nullable=True)
+    # Rotation: previous secret stays valid until grace_until.
+    previous_key_hash = Column(String(64), nullable=True)
+    previous_prefix = Column(String(10), nullable=True)
+    grace_until = Column(DateTime(timezone=True), nullable=True)
     created_at = Column(
         DateTime(timezone=True), default=lambda: datetime.now(UTC), nullable=False
     )

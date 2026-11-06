@@ -271,6 +271,44 @@ export class SettingsPageService {
       });
   }
 
+  rotateApiKey(row: ApiKeyRow): void {
+    this.dialog
+      .open(ConfirmDialogComponent, {
+        ...APP_M3_DIALOG_DEFAULTS,
+        data: {
+          title: this.translate.instant('TOAST.API_KEY_ROTATE_CONFIRM_TITLE'),
+          message: this.translate.instant('TOAST.API_KEY_ROTATE_CONFIRM_MSG', { name: row.name }),
+          confirmText: this.translate.instant('TOAST.API_KEY_ROTATE_BTN'),
+          color: 'primary',
+          icon: 'autorenew',
+        },
+      })
+      .afterClosed()
+      .subscribe((ok) => {
+        if (!ok) return;
+        this.apiKeyService.rotate(row.id).subscribe({
+          next: async (created) => {
+            this.toastr.success(
+              this.translate.instant('TOAST.API_KEY_ROTATED'),
+              this.translate.instant('TOAST.API_KEY_TITLE'),
+            );
+            this.loadApiKeys();
+            const { ApiKeyCreatedDialogComponent } = await import('./api-key-created-dialog.component');
+            this.dialog.open(ApiKeyCreatedDialogComponent, {
+              ...APP_M3_DIALOG_DEFAULTS,
+              disableClose: true,
+              data: created,
+            });
+          },
+          error: (err) =>
+            this.toastr.error(
+              err.error?.detail || this.translate.instant('TOAST.API_KEY_ROTATE_FAIL'),
+              this.translate.instant('TOAST.ERROR'),
+            ),
+        });
+      });
+  }
+
   saveNotifications(): void {
     const raw = this.notificationForm.getRawValue();
     const telegramBotToken = raw.telegram_bot_token?.trim();

@@ -14,6 +14,7 @@ from app.api.v1.endpoints import (
     locations,
     model_types,
     pipelines,
+    scim,
     settings,
     superadmin,
     system_features,
@@ -38,6 +39,7 @@ api_router.include_router(events.router)
 api_router.include_router(settings.router)
 api_router.include_router(ai_studio.router)
 api_router.include_router(api_keys.router)
+api_router.include_router(scim.router)
 api_router.include_router(websockets.router)
 api_router.include_router(drift_alerts.router)
 api_router.include_router(model_types.router)

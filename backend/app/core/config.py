@@ -76,6 +76,21 @@ class Settings(BaseSettings):
     # never below the floor. See app/services/mfa_policy_service.py.
     MFA_REQUIRED_ROLES: str = ""
 
+    # ── Platform OIDC SSO (ENABLE_SSO_LOGIN=1) ──
+    # Env-based IdP used when set; tenant SsoProvider rows still work in parallel.
+    # CLIENT_SECRET supports Docker/K8s ``OIDC_CLIENT_SECRET_FILE``.
+    OIDC_ISSUER: str = ""
+    OIDC_CLIENT_ID: str = ""
+    OIDC_CLIENT_SECRET: str = ""
+    OIDC_REDIRECT_URI: str = ""
+    # JIT provisioning for the env IdP (required when auto-creating users).
+    OIDC_JIT_COMPANY_ID: str = ""
+    OIDC_JIT_DEFAULT_ROLE: str = "user"
+    OIDC_EMAIL_DOMAINS: str = ""  # comma-separated; empty = match any domain
+    OIDC_DISPLAY_NAME: str = "Company SSO"
+    # Seconds the previous API key remains valid after POST /api-keys/{id}/rotate.
+    API_KEY_ROTATION_GRACE_SECONDS: int = 86400
+
     # TTL วินาทีสำหรับแคช Redis ของ get_current_user (0 = ปิดแคช)
     CURRENT_USER_CACHE_TTL_SECONDS: int = 120
 

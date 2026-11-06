@@ -12,6 +12,8 @@ export interface ApiKeyRow {
   last_used_at: string | null;
   expires_at: string | null;
   created_at: string;
+  grace_until?: string | null;
+  previous_prefix?: string | null;
 }
 
 export interface ApiKeyCreated extends ApiKeyRow {
@@ -37,5 +39,10 @@ export class ApiKeyService {
 
   revoke(id: string): Observable<ApiKeyRow> {
     return this.http.delete<ApiKeyRow>(`${this.baseUrl}/${id}`);
+  }
+
+  rotate(id: string, graceSeconds?: number): Observable<ApiKeyCreated> {
+    const body = graceSeconds != null ? { grace_seconds: graceSeconds } : {};
+    return this.http.post<ApiKeyCreated>(`${this.baseUrl}/${id}/rotate`, body);
   }
 }

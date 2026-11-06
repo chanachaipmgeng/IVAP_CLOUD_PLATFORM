@@ -66,6 +66,15 @@
           @if (k.is_active) {
             <button
               mat-icon-button
+              type="button"
+              (click)="page.rotateApiKey(k)"
+              [matTooltip]="'SETTINGS.ROTATE_TOOLTIP' | translate"
+              [attr.aria-label]="'SETTINGS.ROTATE_TOOLTIP' | translate"
+            >
+              <mat-icon>autorenew</mat-icon>
+            </button>
+            <button
+              mat-icon-button
               color="warn"
               type="button"
               (click)="page.revokeApiKey(k)"
