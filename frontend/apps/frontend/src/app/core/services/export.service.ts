@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 
-// xlsx / jspdf are heavy (~hundreds of KB) and only needed when the user
+// exceljs / jspdf are heavy (~hundreds of KB) and only needed when the user
 // actually triggers an export, so they are loaded on demand via dynamic
 // import() instead of being bundled into every page that injects this service.
 
@@ -29,12 +29,16 @@ export class ExportService {
     URL.revokeObjectURL(url);
   }
 
-  async exportToExcel(data: Record<string, unknown>[], filename: string, sheetName = 'Sheet1'): Promise<void> {
-    const XLSX = await import('xlsx');
-    const worksheet = XLSX.utils.json_to_sheet(data);
-    const workbook = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(workbook, worksheet, sheetName);
-    XLSX.writeFile(workbook, `${filename}.xlsx`);
+  async exportToExcel(
+    data: Record<string, unknown>[],
+    filename: string,
+    sheetName = 'Sheet1',
+  ): Promise<void> {
+    const ExcelJS = await import('exceljs');
+    const workbook = new ExcelJS.Workbook();
+    const worksheet = workbook.addWorksheet(sheetName.slice(0, 31) || 'Sheet1');
+    this.writeRows(worksheet, data);
+    await this.downloadWorkbook(workbook, filename);
   }
 
   async exportToPDF(
@@ -67,16 +71,15 @@ export class ExportService {
     sheets: { name: string; rows: Record<string, unknown>[] }[],
     filename: string,
   ): Promise<void> {
-    const XLSX = await import('xlsx');
-    const workbook = XLSX.utils.book_new();
+    const ExcelJS = await import('exceljs');
+    const workbook = new ExcelJS.Workbook();
     for (const sheet of sheets) {
-      const safe =
-        sheet.name.replace(/[[\]:*?/\\]/g, '_').slice(0, 31) || 'Sheet';
+      const safe = sheet.name.replace(/[[\]:*?/\\]/g, '_').slice(0, 31) || 'Sheet';
       const rows = sheet.rows.length ? sheet.rows : [{ _note: 'No data' }];
-      const ws = XLSX.utils.json_to_sheet(rows);
-      XLSX.utils.book_append_sheet(workbook, ws, safe);
+      const worksheet = workbook.addWorksheet(safe);
+      this.writeRows(worksheet, rows);
     }
-    XLSX.writeFile(workbook, `${filename}.xlsx`);
+    await this.downloadWorkbook(workbook, filename);
   }
 
   /** KPI table plus optional chart snapshots (PNG data URLs) on following pages. */
@@ -136,5 +139,54 @@ export class ExportService {
       cursorY += imgH + 12;
     }
     doc.save(`${opts.filename}.pdf`);
+  }
+
+  /** Write object rows as a header + value grid (same column order as Object.keys of first row). */
+  private writeRows(
+    worksheet: {
+      addRow: (values: unknown[]) => unknown;
+      getRow: (index: number) => { font: { bold?: boolean } };
+      columns: { width?: number }[];
+    },
+    data: Record<string, unknown>[],
+  ): void {
+    if (!data.length) {
+      worksheet.addRow([]);
+      return;
+    }
+    const keys = Object.keys(data[0]);
+    worksheet.addRow(keys);
+    worksheet.getRow(1).font = { bold: true };
+    for (const row of data) {
+      worksheet.addRow(keys.map((k) => this.cellValue(row[k])));
+    }
+    worksheet.columns = keys.map((key) => ({
+      width: Math.min(40, Math.max(12, key.length + 2)),
+    }));
+  }
+
+  private cellValue(value: unknown): string | number | boolean | Date | null {
+    if (value == null) return null;
+    if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') {
+      return value;
+    }
+    if (value instanceof Date) return value;
+    return String(value);
+  }
+
+  private async downloadWorkbook(
+    workbook: { xlsx: { writeBuffer: () => Promise<ArrayBuffer> } },
+    filename: string,
+  ): Promise<void> {
+    const buffer = await workbook.xlsx.writeBuffer();
+    const blob = new Blob([buffer], {
+      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${filename}.xlsx`;
+    a.click();
+    URL.revokeObjectURL(url);
   }
 }

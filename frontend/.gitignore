@@ -54,3 +54,5 @@ e2e/.auth/
 .nx/workspace-data
 
 storybook-static
+docs/
+

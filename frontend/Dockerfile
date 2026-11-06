@@ -1,6 +1,6 @@
 # Build context MUST be the repository root (not ./frontend).
-# Angular assets copy ../docs into the SPA bundle, and paths below are
-# relative to that root. Examples:
+# Angular 21.2+ requires docs assets inside the Nx workspace root (frontend/),
+# so we COPY docs/ → ./docs/ (not ../docs/). Examples:
 #   docker build -f frontend/Dockerfile -t ivap-frontend .
 #   docker compose build frontend
 FROM node:20-alpine AS build
@@ -11,7 +11,7 @@ COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci --legacy-peer-deps
 
 COPY frontend/ ./
-COPY docs/ ../docs/
+COPY docs/ ./docs/
 RUN npx nx build frontend --configuration production
 
 FROM nginx:alpine AS production
