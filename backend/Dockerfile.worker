@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
-# AI Worker — NVIDIA CUDA 12.8 + cuDNN + PyTorch nightly (cu128): torch, torchvision, torchaudio
-# pip install --pre ... --index-url https://download.pytorch.org/whl/nightly/cu128 (ตามที่กำหนด)
+# AI Worker — NVIDIA CUDA 12.8 + cuDNN + PyTorch stable (cu128): torch, torchvision, torchaudio
+# pip install ... --index-url https://download.pytorch.org/whl/cu128  (stable, NOT nightly/--pre)
 # โฮสต์ต้องมี NVIDIA Driver >= 570 + NVIDIA Container Toolkit
 # Build: docker compose build worker
 # Run:   docker compose up -d worker
@@ -25,16 +25,15 @@ RUN apt-get update && \
     && ln -sf /usr/bin/python3 /usr/bin/python \
     && rm -rf /var/lib/apt/lists/*
 
-# ── Backend deps (ตัด torch/torchvision/ultralytics — ติดตั้งจาก nightly + requirements.worker.gpu) ──
+# ── Backend deps (ตัด torch/torchvision/ultralytics — installed via cu128 index + requirements.worker.gpu) ──
 COPY requirements.txt .
 RUN sed '/^torch==/d;/^torchvision==/d;/^ultralytics==/d' requirements.txt > /tmp/requirements.worker.txt && \
     pip install --no-cache-dir --break-system-packages -r /tmp/requirements.worker.txt
 
 # ── PyTorch stable CUDA 12.8 (torch + torchvision + torchaudio) ──
 # RTX 50-series (Blackwell sm_120) requires cu128+ wheels — cu124 only ships sm_90 kernels.
-# Pinned for reproducible builds (matches the versions verified in the running
-# worker image). Bump deliberately + re-test; don't leave unpinned (a new torch
-# release could silently break the worker).
+# Pinned for reproducible builds. Do NOT use nightly/--pre or CUDA 13 (cu130) indexes.
+# Bump deliberately + re-test; don't leave unpinned.
 RUN pip install --no-cache-dir --break-system-packages \
     torch==2.11.0 torchvision==0.26.0 torchaudio==2.11.0 \
     --index-url https://download.pytorch.org/whl/cu128

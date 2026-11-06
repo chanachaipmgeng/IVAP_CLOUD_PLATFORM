@@ -1,32 +1,38 @@
-# GPU worker deps — torch + torchvision + torchaudio ติดตั้งใน Dockerfile.worker (nightly cu128, --pre)
-ultralytics==8.3.57
+# GPU worker deps — torch + torchvision + torchaudio are installed in
+# Dockerfile.worker from the stable CUDA 12.8 index (not nightly/--pre):
+#   torch==2.11.0 torchvision==0.26.0 torchaudio==2.11.0
+#   --index-url https://download.pytorch.org/whl/cu128
+# (cu128 is the newest CUDA 12.x wheel index; do not jump to cu130/CUDA 13.)
+ultralytics==8.3.253
+# insightface 2.x dropped FaceAnalysis — keep 0.7.3 until adapters are rewritten.
 insightface==0.7.3
-onnxruntime-gpu==1.20.2
+# 1.26.0 is the last onnxruntime-gpu with CUDA 12 extras; 1.27+ pulls CUDA 13.
+onnxruntime-gpu==1.26.0
 
-opencv-python-headless==4.10.0.84
-numpy==2.2.1
-pillow==11.1.0
+opencv-python-headless==4.14.0.94
+numpy==2.2.6
+pillow==13.0.0
 
 # Optional HW decode (Phase 3 plan) — PyAV with FFmpeg.
 # จะถูก import แบบ lazy ใน worker/hw_video_capture.py; ถ้าไม่มี (CPU image)
 # ระบบจะ fallback ไป OpenCV โดยอัตโนมัติ.
-av==13.1.0
+av==16.1.0
 
 # Kafka durable broker (Phase 5 plan) — optional; ปิดด้วย ENABLE_KAFKA_BROKER=0
-aiokafka==0.12.0
+aiokafka==0.15.0
 
 # Triton Inference Server client (Phase 4 plan) — optional; เปิดด้วย INFERENCE_BACKEND=triton
 # 2.60.0+ ต้องการเพื่อเข้ากันได้กับ numpy>=2 (2.51-2.59 pin numpy<2)
-tritonclient[grpc]==2.60.0
+tritonclient[grpc]==2.74.0
 
-redis[hiredis]==5.2.1
+redis[hiredis]==5.3.1
 
-sqlalchemy[asyncio]==2.0.36
-asyncpg==0.30.0
-pgvector==0.3.6
+sqlalchemy[asyncio]==2.0.57
+asyncpg==0.32.0
+pgvector==0.5.1
 
-pydantic-settings==2.7.1
-psutil==6.1.1
+pydantic-settings==2.16.2
+psutil==7.2.2
 
 # Sync DB driver for face-matcher vector search
-psycopg2-binary==2.9.10
+psycopg2-binary==2.9.13

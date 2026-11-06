@@ -1,5 +1,7 @@
+from __future__ import annotations
+
 from collections.abc import AsyncGenerator, Awaitable, Callable
-from typing import Annotated, Any
+from typing import TYPE_CHECKING, Annotated, Any
 from uuid import UUID
 
 import redis.asyncio as aioredis
@@ -14,6 +16,13 @@ from app.db.session import AsyncSessionLocal
 from app.models.user import User
 from app.services import current_user_cache
 from app.services.feature_flags import FeatureFlag, feature_flags
+
+# redis 4.x Redis is not a runtime generic; stubs still want a type arg under
+# disallow_any_generics. Keep the subscript for mypy only.
+if TYPE_CHECKING:
+    RedisT = aioredis.Redis[Any]
+else:
+    RedisT = aioredis.Redis
 
 
 async def get_db(conn: HTTPConnection) -> AsyncGenerator[AsyncSession, None]:
@@ -34,7 +43,7 @@ async def get_db(conn: HTTPConnection) -> AsyncGenerator[AsyncSession, None]:
             raise
 
 
-async def get_redis(request: Request) -> AsyncGenerator[aioredis.Redis, None]:
+async def get_redis(request: Request) -> AsyncGenerator[RedisT, None]:
     """Yield the shared Redis pool from ``app.state`` (created in lifespan).
     Reuses the long-lived connection pool — no per-request overhead."""
     yield request.app.state.redis
@@ -96,7 +105,7 @@ async def get_current_user(
     conn: HTTPConnection,
     authorization: Annotated[str | None, Header()] = None,
     db: AsyncSession = Depends(get_db),
-    redis: aioredis.Redis = Depends(get_redis),
+    redis: RedisT = Depends(get_redis),
 ) -> User:
     if not authorization or not authorization.startswith("Bearer "):
         raise UnauthorizedException()
@@ -146,7 +155,7 @@ async def get_current_user_optional(
     conn: HTTPConnection,
     authorization: Annotated[str | None, Header()] = None,
     db: AsyncSession = Depends(get_db),
-    redis: aioredis.Redis = Depends(get_redis),
+    redis: RedisT = Depends(get_redis),
 ) -> User | None:
     """Like :func:`get_current_user` but returns ``None`` instead of raising
     when no/invalid credentials are supplied.
@@ -213,7 +222,7 @@ def require_permission(*permissions: str) -> Callable[..., Awaitable[User]]:
 
 DBSession = Annotated[AsyncSession, Depends(get_db)]
 CurrentUser = Annotated[User, Depends(get_current_user)]
-RedisClient = Annotated[aioredis.Redis, Depends(get_redis)]
+RedisClient = Annotated[RedisT, Depends(get_redis)]
 
 
 # ──────────────────────────────────────────────────────────────────────────────
@@ -223,7 +232,7 @@ from app.models.user import User  # noqa: E402 – keep grouped with type alias 
 
 
 def resolve_tenant_company_id(
-    user: "User", company_id: UUID | None = None
+    user: User, company_id: UUID | None = None
 ) -> UUID | None:
     """Return the effective company ID for a request.
 
@@ -241,7 +250,7 @@ def resolve_tenant_company_id(
 
 
 def resolve_tenant_company_id_strict(
-    user: "User", company_id: UUID | None = None
+    user: User, company_id: UUID | None = None
 ) -> UUID:
     """Like :func:`resolve_tenant_company_id` but **raises** when the result
     would be ``None`` — use for endpoints that always need a company context

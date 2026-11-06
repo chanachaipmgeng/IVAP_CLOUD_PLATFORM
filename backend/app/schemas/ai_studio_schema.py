@@ -78,6 +78,8 @@ class DatasetZipUploadResponse(BaseModel):
 class DatasetVersionResponse(BaseModel):
     """Phase 3.6 — immutable snapshot record exposed via the API."""
 
+    model_config = {"from_attributes": True}
+
     id: UUID
     dataset_id: UUID
     version_label: str
@@ -87,9 +89,6 @@ class DatasetVersionResponse(BaseModel):
     parent_version_id: UUID | None
     created_by: UUID | None
     created_at: datetime
-
-    class Config:
-        from_attributes = True
 
 
 class TrainingJobCreate(BaseModel):

@@ -6,9 +6,12 @@
 ruff==0.17.4
 
 # Static typing (config: pyproject.toml [tool.mypy]; strict for app.core / app.schemas)
-mypy==1.19.1
-types-PyYAML==6.0.12.20250915
+# Stay on mypy 1.x — 2.x changes plugin/strict defaults enough to need a separate PR.
+mypy==1.20.2
+types-PyYAML==6.0.12.20261103
 types-redis==4.6.0.20241004
-types-jsonschema==4.25.1.20250822
-types-python-multipart==0.0.1
-boto3-stubs[s3]==1.35.99
+types-jsonschema==4.26.0.20261006
+boto3-stubs[s3]==1.43.125
+
+# Vulnerability scan (also run in CI)
+pip-audit==2.10.1

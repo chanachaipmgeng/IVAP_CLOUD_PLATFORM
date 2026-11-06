@@ -18,7 +18,7 @@ from uuid import uuid4
 
 import pytest
 
-from tests.conftest import TestSessionLocal
+from tests.conftest import TestSessionLocal, _fake_redis, fastapi_app
 
 # Slow (in-process property-based) + optional dep — its own CI step runs it.
 pytestmark = pytest.mark.contract
@@ -27,12 +27,11 @@ schemathesis = pytest.importorskip("schemathesis")
 from hypothesis import HealthCheck, settings
 
 from app.core.security import create_access_token, hash_password
-from app.main import app as fastapi_app
 from app.models.user import User, UserRole
 
-# FastAPI + Pydantic v2 emit OpenAPI 3.1, which schemathesis 3.x cannot parse
-# (4.x can, but needs pytest 9 → collides with pytest-asyncio). Advertise 3.0.3
-# for the contract run only; never affects the production app process.
+# FastAPI + Pydantic v2 emit OpenAPI 3.1. Schemathesis 4 parses 3.1 natively,
+# but we still advertise 3.0.3 for the contract run to keep error-body fidelity
+# noise down (same rationale as before).
 fastapi_app.openapi_version = "3.0.3"
 fastapi_app.openapi_schema = None
 
@@ -48,9 +47,18 @@ _INCLUDE = (
     r")$"
 )
 
-schema = schemathesis.from_asgi("/openapi.json", fastapi_app).include(
+# schemathesis 4 `from_asgi` boots the FastAPI lifespan to fetch /openapi.json,
+# which replaces app.state.redis with a real client. Restore the suite FakeRedis
+# (and in-memory FastAPICache) so other tests keep working when this module is
+# collected alongside them.
+schema = schemathesis.openapi.from_asgi("/openapi.json", fastapi_app).include(
     method="GET", path_regex=_INCLUDE
 )
+fastapi_app.state.redis = _fake_redis
+from fastapi_cache import FastAPICache
+from fastapi_cache.backends.inmemory import InMemoryBackend
+
+FastAPICache.init(InMemoryBackend(), prefix="test-cache")
 
 _AUTH: dict[str, str] = {}
 
@@ -81,5 +89,6 @@ async def _seed_superadmin():
     suppress_health_check=[HealthCheck.function_scoped_fixture, HealthCheck.too_slow],
 )
 def test_get_endpoints_never_5xx(case):
-    response = case.call_asgi(headers=_AUTH)
+    # schemathesis 4: Case.call_asgi → Case.call (ASGI app is bound on the schema).
+    response = case.call(headers=_AUTH)
     case.validate_response(response, checks=(schemathesis.checks.not_a_server_error,))

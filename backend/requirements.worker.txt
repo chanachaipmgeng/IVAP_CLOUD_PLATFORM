@@ -1,25 +1,29 @@
-# AI / ML
-ultralytics==8.3.57
+# AI / ML (local / non-Docker GPU host)
+# torch/torchvision: install from the CUDA 12.8 index when using GPU:
+#   pip install torch==2.11.0 torchvision==0.26.0 --index-url https://download.pytorch.org/whl/cu128
+ultralytics==8.3.253
+# insightface 2.x dropped the FaceAnalysis API this codebase uses — stay on 0.7.3.
 insightface==0.7.3
-onnxruntime-gpu==1.20.2
-torch==2.5.1
-torchvision==0.20.1
+# 1.26.0 is the last onnxruntime-gpu with CUDA 12 extras; 1.27+ pulls CUDA 13.
+onnxruntime-gpu==1.26.0
+torch==2.11.0
+torchvision==0.26.0
 
 # Image Processing
-opencv-python-headless==4.10.0.84
-numpy==2.2.1
-pillow==11.1.0
+opencv-python-headless==4.14.0.94
+numpy==2.2.6
+pillow==13.0.0
 
 # Redis
-redis[hiredis]==5.2.1
+redis[hiredis]==5.3.1
 
 # Database (for event logging)
-sqlalchemy[asyncio]==2.0.36
-asyncpg==0.30.0
-pgvector==0.3.6
+sqlalchemy[asyncio]==2.0.57
+asyncpg==0.32.0
+pgvector==0.5.1
 
 # Config
-pydantic-settings==2.7.1
+pydantic-settings==2.16.2
 
 # Observability (worker heartbeat / GET /worker/stats)
-psutil==6.1.1
+psutil==7.2.2
