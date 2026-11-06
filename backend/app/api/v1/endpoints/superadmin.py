@@ -6,6 +6,12 @@ from app.core.dependencies import DBSession, RedisClient, require_role
 from app.core.exceptions import BadRequestException
 from app.models.user import User
 from app.schemas.audit_log_schema import AuditLogListResponse, AuditLogResponse
+from app.schemas.enterprise_governance_schema import (
+    QuotaDashboardResponse,
+    UsageDailyRow,
+    UsageMeteringResponse,
+    UsageQuotasUpdate,
+)
 from app.schemas.user_schema import PlatformUserListResponse, PlatformUserResponse
 from app.schemas.vision_schema import (
     AIModelCreate,
@@ -21,7 +27,12 @@ from app.schemas.vision_schema import (
     CompanyUpdate,
     CompanyUsageStatsResponse,
 )
-from app.services import observability_service, superadmin_service, user_service
+from app.services import (
+    observability_service,
+    superadmin_service,
+    usage_metering_service,
+    user_service,
+)
 from app.services.feature_flags import FeatureFlag, feature_flags
 from app.services.platform_model_health import (
     PlatformModelHealthSummary,
@@ -73,6 +84,75 @@ async def get_company_usage(
 ):
     """Cameras, pipelines (via cameras), and event volume in the last 30 days."""
     return await superadmin_service.get_company_usage_stats(db, company_id)
+
+
+@router.get(
+    "/companies/{company_id}/metering",
+    response_model=UsageMeteringResponse,
+)
+async def get_company_metering(
+    company_id: UUID,
+    db: DBSession,
+    _: User = Depends(require_role("superadmin")),
+    limit: int = Query(default=31, ge=1, le=90),
+):
+    """Daily rollups + month totals vs soft/hard usage quotas."""
+    await superadmin_service.get_company(db, company_id)
+    verdict = await usage_metering_service.check_usage_quotas(db, company_id)
+    daily_rows = await usage_metering_service.list_daily_usage(
+        db, company_id, limit=limit
+    )
+    return UsageMeteringResponse(
+        company_id=company_id,
+        plan_tier=verdict.plan_tier,
+        period_start=str(verdict.usage.get("period_start")),
+        period_end=str(verdict.usage.get("period_end")),
+        month_totals={
+            k: float(verdict.usage[k])
+            for k in ("camera_hours_month", "events_month", "inference_month")
+            if k in verdict.usage
+        },
+        soft_limits=verdict.soft_limits,
+        hard_limits=verdict.hard_limits,
+        soft_exceeded=verdict.soft_exceeded,
+        hard_exceeded=verdict.hard_exceeded,
+        allowed=verdict.allowed,
+        daily=[
+            UsageDailyRow(
+                usage_date=r.usage_date.isoformat(),
+                camera_hours=float(r.camera_hours or 0),
+                inference_count=int(r.inference_count or 0),
+                event_count=int(r.event_count or 0),
+            )
+            for r in daily_rows
+        ],
+    )
+
+
+@router.get(
+    "/companies/{company_id}/quota-dashboard",
+    response_model=QuotaDashboardResponse,
+)
+async def get_company_quota_dashboard(
+    company_id: UUID,
+    db: DBSession,
+    _: User = Depends(require_role("superadmin")),
+):
+    await superadmin_service.get_company(db, company_id)
+    return await usage_metering_service.build_quota_dashboard(db, company_id)
+
+
+@router.put("/companies/{company_id}/usage-quotas", response_model=CompanyResponse)
+async def set_company_usage_quotas(
+    company_id: UUID,
+    data: UsageQuotasUpdate,
+    db: DBSession,
+    _: User = Depends(require_role("superadmin")),
+):
+    """Set soft/hard monthly usage quotas (camera-hours, events, inference)."""
+    payload = data.model_dump(exclude_none=True)
+    company = await usage_metering_service.set_usage_quotas(db, company_id, payload)
+    return company
 
 
 @router.put("/companies/{company_id}", response_model=CompanyResponse)

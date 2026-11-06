@@ -92,6 +92,49 @@ async def _export_cameras(db: AsyncSession, company_id: UUID) -> list[dict]:
     ]
 
 
+async def _export_company(db: AsyncSession, company_id: UUID) -> dict:
+    from app.models.tenant import Company, Location
+
+    result = await db.execute(select(Company).where(Company.id == company_id))
+    company = result.scalar_one_or_none()
+    if company is None:
+        return {}
+    loc_result = await db.execute(
+        select(Location).where(Location.company_id == company_id)
+    )
+    locations = [
+        {
+            "id": str(loc.id),
+            "name": loc.name,
+            "address": loc.address,
+            "is_active": loc.is_active,
+            "created_at": _serialize_dt(loc.created_at),
+        }
+        for loc in loc_result.scalars().all()
+    ]
+    return {
+        "id": str(company.id),
+        "name": company.name,
+        "slug": company.slug,
+        "plan_tier": company.plan_tier,
+        "legal_name": company.legal_name,
+        "contact_email": company.contact_email,
+        "locale": company.locale,
+        "created_at": _serialize_dt(company.created_at),
+        "locations": locations,
+    }
+
+
+async def _export_users_scoped(
+    db: AsyncSession, company_id: UUID, user_id: UUID | None
+) -> list[dict]:
+    rows = await _export_users(db, company_id)
+    if user_id is None:
+        return rows
+    uid = str(user_id)
+    return [r for r in rows if r["id"] == uid]
+
+
 def _write_json(path: Path, payload: object) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
@@ -127,13 +170,27 @@ async def run_export_job(db: AsyncSession, job: DataExportJob) -> str:
         await asyncio.to_thread(_write_json, path, data)
         return f"/exports/{job.company_id}/{filename}"
 
-    if export_type in ("gdpr_full", "gdpr"):
+    if export_type in ("gdpr_full", "gdpr", "pdpa_full", "pdpa"):
+        subject_raw = (filters or {}).get("subject_user_id") or (filters or {}).get(
+            "user_id"
+        )
+        subject_id: UUID | None = None
+        if subject_raw:
+            subject_id = UUID(str(subject_raw))
         events = await _export_events(db, job.company_id, filters)
-        users = await _export_users(db, job.company_id)
+        users = await _export_users_scoped(db, job.company_id, subject_id)
         cameras = await _export_cameras(db, job.company_id)
+        company = await _export_company(db, job.company_id)
         filename = f"{job.id}.zip"
         path = company_dir / filename
         bundle = {
+            "manifest.json": {
+                "export_type": export_type,
+                "company_id": str(job.company_id),
+                "subject_user_id": str(subject_id) if subject_id else None,
+                "generated_at": datetime.now().astimezone().isoformat(),
+            },
+            "company.json": company,
             "events.json": events,
             "users.json": users,
             "cameras.json": cameras,

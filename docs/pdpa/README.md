@@ -15,6 +15,8 @@
 | [นโยบายเก็บรักษาข้อมูล.md](นโยบายเก็บรักษาข้อมูล.md) | ประเภทข้อมูล, ระยะเวลาเก็บ, วิธีทำลาย — ผูกกับกลไกจริงในระบบ | ตอบ security questionnaire / กำหนด retention ต่อ tenant |
 | [ขั้นตอน-DSR.md](ขั้นตอน-DSR.md) | ขั้นตอนตอบสนองคำขอของเจ้าของข้อมูล (ขอดู/แก้/ลบ/คัดค้าน) | เมื่อได้รับคำขอจากพนักงานของลูกค้า |
 | [legal-review-prep.md](legal-review-prep.md) | บันทึกนำสำหรับ counsel — แผนที่ข้อกล่าวอ้าง→หลักฐานในโค้ด + จุดที่ต้องให้กฎหมายตัดสิน | **ส่งพร้อมชุดนี้เมื่อขอ legal review** |
+| [erasure-api.md](erasure-api.md) | API flow: PDPA ZIP export + erasure request → approve → execute (evidence audit) | ทีมวิศวกรรม / support ที่รัน DSR |
+| [usage-metering.md](usage-metering.md) | Daily usage rollups + soft/hard quotas + dashboard APIs | Billing / ops / tenant lifecycle |
 
 ## บทบาทตาม PDPA ในบริบท IVAP
 

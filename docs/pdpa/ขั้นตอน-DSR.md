@@ -27,16 +27,20 @@
 - แก้ชื่อ/อีเมล/ข้อมูลโปรไฟล์: หน้า Users → Edit (`PUT /users/{id}`)
 
 ### 3. สิทธิขอลบข้อมูล (Erasure) — สำคัญที่สุดสำหรับระบบนี้
-ลำดับการลบต่อ 1 คำขอ:
-1. **Face embedding**: Users → Face → Remove (`DELETE /users/{id}/face`)
-   — มีผลทันที ระบบจะไม่จดจำใบหน้าบุคคลนี้อีก
-2. **บัญชีผู้ใช้**: deactivate (`DELETE /users/{id}`) — session ทั้งหมดถูกเพิกถอนทันที
-3. **Snapshot/clip ที่ระบุตัวบุคคลได้**: ค้น events ที่เกี่ยวข้อง ลบไฟล์สื่อ + แถว event
-   (กรณีจำนวนมาก ใช้ช่วงเวลา + กล้อง เป็นตัวกรอง) — กรณีลบทั้ง tenant ใช้
-   `scripts/offboard_tenant_media.py` (ดู นโยบายเก็บรักษาข้อมูล.md)
-4. แจ้งข้อจำกัด: ข้อมูลใน **backup** จะหมดไปตามรอบ rotation (14–30 วัน)
-   และข้อมูลใน **audit log** เก็บตามหน้าที่ทางกฎหมาย (ไม่ลบ แต่ไม่ใช้เพื่อวัตถุประสงค์อื่น)
-5. บันทึกผลใน DSR log + ตอบกลับลูกค้าเป็นลายลักษณ์อักษร
+
+**API แนะนำ (Phase 2):** ดู [erasure-api.md](./erasure-api.md)
+
+1. สร้างคำขอ: `POST /enterprise/erasure-requests` (`scope=user`, `subject_user_id`)
+2. อนุมัติ: `POST /enterprise/erasure-requests/{id}/approve`
+3. ดำเนินการ: `POST /enterprise/erasure-requests/{id}/execute`
+   — ลบ face embedding, deactivate + revoke session, anonymize email/name,
+   บันทึก evidence + audit `pdpa.erasure_executed`
+4. (ทางเลือกมือ) Face → Remove / deactivate ทีละขั้นยังใช้ได้เหมือนเดิม
+5. **Snapshot/clip**: ไม่ลบอัตโนมัติจาก user erasure — ใช้ retention หรือกรอง events;
+   ลบทั้ง tenant: `scope=company` execute หรือ `scripts/offboard_tenant_media.py`
+   (**media-only** — แถว DB/audit คงไว้; ดู นโยบายเก็บรักษาข้อมูล.md)
+6. แจ้งข้อจำกัด backup (14–30 วัน) + audit log ไม่ลบ
+7. แนบ `erasure_requests.evidence` / audit ref ใน DSR log
 
 ### 4. สิทธิถอน consent (Face Recognition)
 - เท่ากับข้อ 3 ขั้นที่ 1 (ลบ embedding) — ต้องทำ **ทันทีที่ได้รับแจ้ง** ไม่รอ SLA ปกติ
@@ -47,7 +51,8 @@
   และ/หรือจำกัดโซนกล้อง (ROI) ไม่ให้ครอบคลุมพื้นที่ทำงานของบุคคลนั้น
 
 ### 6. สิทธิขอโอนย้ายข้อมูล (Portability)
-- ใช้ระบบ data export (JSON/CSV) ส่งมอบผ่านลูกค้า
+- `POST /enterprise/export-jobs` ด้วย `export_type=pdpa_full` (ZIP: company/users/cameras/events)
+- กรองรายคนด้วย `filter.subject_user_id` — ส่งมอบผ่านลูกค้าเท่านั้น
 
 ## DSR Log (ทะเบียนคำขอ)
 
