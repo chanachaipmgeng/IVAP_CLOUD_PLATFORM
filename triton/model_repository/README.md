@@ -34,10 +34,12 @@
   เป็น dynamic ให้อัตโนมัติแล้ว.
 - **YOLO config `output0` ต้อง `dims: [84, -1]`** (fix 84 = 4 bbox + 80 คลาสของ
   yolov8n) — Triton ไม่ยอมให้ config หลวมกว่า ONNX (`[-1,-1]` จะโหลดไม่ขึ้น).
-- **Triton โฮสต์ YOLO weight เดียว**: worker route ไป Triton เฉพาะ detector
-  ที่ใช้ weight ตรงกับ `TRITON_YOLO_WEIGHT` (default `yolov8n.pt`) และไม่เปิด
-  tracking — custom/platform PPE weights รัน local เสมอ (ดู
-  `triton_client.yolo_eligible`).
+- **Triton YOLO allowlist**: worker route ไป Triton เฉพาะ detector ที่ basename
+  อยู่ใน `TRITON_YOLO_WEIGHT` (default `yolov8n.pt`; รองรับ comma-separated
+  หลายไฟล์) และไม่เปิด tracking — น้ำหนักที่ยังไม่ export ต้องอยู่นอก list
+  (ดู `triton_client.yolo_eligible` + `docs/triton-default-path.md`).
+- **TensorRT**: optional `.plan` build — `scripts/build-tensorrt-engine.sh --dry-run`
+  / `triton/scripts/tensorrt-notes.md` (ห้ามบังคับ GPU ใน CI).
 
 ## โครงสร้าง
 

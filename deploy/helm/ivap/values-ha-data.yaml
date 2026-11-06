@@ -1,0 +1,33 @@
+# Data-plane / HA complementary overlay for the IVAP chart.
+#
+# Does NOT replace values-production.yaml (see feat/prod-helm-observability for
+# API HPA, PDB, NetworkPolicy, prod resource sizes). Merge order example:
+#
+#   helm upgrade --install ivap deploy/helm/ivap \
+#     -f values.yaml \
+#     -f values-production.yaml \   # from prod-helm-observability when merged
+#     -f values-ha-data.yaml \
+#     -n ivap
+#
+# Secrets stay in existingSecret — only non-sensitive flags live here.
+# Postgres/Redis themselves are external (CNPG / Sentinel / managed).
+
+config:
+  # Inference: make Triton the default YOLO path once models are exported.
+  # Comma-separated basenames must match ONNX registered in the Triton repo.
+  INFERENCE_BACKEND: "triton"
+  TRITON_URL: "triton:8001"
+  TRITON_YOLO_WEIGHT: "yolov8n.pt"
+  # Example multi-weight allowlist after each weight is exported:
+  # TRITON_YOLO_WEIGHT: "yolov8n.pt,ivap_th_ppe_core_v1.pt"
+
+# Remind operators: DATABASE_URL / REDIS_URL in existingSecret must point at
+# the HA endpoints (CNPG RW service or Patroni via PgBouncer; Redis Sentinel
+# master via redis+sentinel:// or a VIP). See:
+#   deploy/postgres-ha/README.md
+#   deploy/redis-sentinel/README.md
+
+backup:
+  # Logical dump CronJob remains a complement to CNPG/pgBackRest continuous backup.
+  enabled: true
+  schedule: "30 2 * * *"

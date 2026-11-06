@@ -80,7 +80,7 @@
 | `MEDIAMTX_BITRATE` | `2500k` | บิตเรตที่ตั้งให้ ffmpeg |
 | `INFERENCE_BACKEND` | `local` | `triton` = YOLO (เฉพาะ weight ที่ตรง `TRITON_YOLO_WEIGHT`, ไม่เปิด tracking) + InsightFace recognition ผ่าน Triton gRPC; detect (SCRFD) ยัง local; fallback local เมื่อ Triton ติดต่อไม่ได้ (cooldown 30s) |
 | `TRITON_URL` | `triton:8001` | host:port ของ Triton gRPC |
-| `TRITON_YOLO_WEIGHT` | `yolov8n.pt` | basename ของ YOLO weight ที่ export ขึ้น Triton — detector อื่น (เช่น PPE platform) รัน local เสมอ |
+| `TRITON_YOLO_WEIGHT` | `yolov8n.pt` | basename (หรือ comma-separated list) ของ YOLO weight ที่ export ขึ้น Triton — detector นอก list รัน local เสมอ; ดู `docs/triton-default-path.md` |
 | `TRITON_FACE_MODEL` | `insightface` | ชื่อโมเดล recognition บน Triton model repository |
 | `ENABLE_KAFKA_BROKER` | `0` | เปิด `kafka_publisher` mirror payload ไปยัง Kafka |
 | `KAFKA_BOOTSTRAP_SERVERS` | `kafka:9092` | (เหมือนฝั่ง API) |

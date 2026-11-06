@@ -1,0 +1,17 @@
+# Chaos Mesh stub — Redis pod failure (non-prod only).
+apiVersion: chaos-mesh.org/v1alpha1
+kind: PodChaos
+metadata:
+  name: ivap-redis-pod-failure
+  namespace: ivap-data
+  annotations:
+    ivap.io/stub: "true"
+spec:
+  action: pod-failure
+  mode: one
+  duration: "30s"
+  selector:
+    namespaces:
+      - ivap-data
+    labelSelectors:
+      app.kubernetes.io/name: redis

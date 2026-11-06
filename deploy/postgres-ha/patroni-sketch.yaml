@@ -1,0 +1,36 @@
+# Patroni + etcd + PgBouncer sketch (alternative to CloudNativePG).
+# Not a turnkey Helm chart — illustrative wiring for ops that already run Patroni.
+# Prefer CloudNativePG (cloudnative-pg-cluster.yaml) or managed Postgres.
+#
+# Layout:
+#   etcd (3) → Patroni agents on PG pods → HAProxy/PgBouncer → IVAP api/worker
+#
+# See docs/postgres-ha-และ-backup.md §2.
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ivap-patroni-sketch-notes
+  namespace: ivap-data
+  labels:
+    app.kubernetes.io/part-of: ivap
+    ivap.io/sketch: patroni
+data:
+  SUMMARY: |
+    1. Run etcd (or Consul/ZooKeeper) as DCS for Patroni leader election.
+    2. Each Postgres instance runs Patroni with wal_level=replica, slots, and
+       archive_command → WAL-G or pgBackRest object-storage archive.
+    3. Point PgBouncer / HAProxy at the Patroni REST primary endpoint
+       (or use Spilo/Zalando postgres-operator which embeds this pattern).
+    4. IVAP DATABASE_URL continues to target PgBouncer (asyncpg), never a
+       single pod DNS name.
+    5. Failover drill: kill primary Patroni pod; confirm app reconnects via
+       PgBouncer within RTO target (≤ 30 min, ideally seconds).
+  PITR: |
+    archive_mode=on
+    archive_command='wal-g wal-push %p'   # or pgbackrest
+    restore_command='wal-g wal-fetch %f %p'
+    recovery_target_time='YYYY-MM-DD HH:MM:SS+00'
+  APP_SECRET_KEYS: |
+    Put libpq URL in the IVAP existingSecret as DATABASE_URL
+    (postgresql+asyncpg://ivap_app:***@pgbouncer:5432/ai_vision_db).

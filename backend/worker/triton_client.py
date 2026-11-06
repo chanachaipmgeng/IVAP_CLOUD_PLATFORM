@@ -37,18 +37,29 @@ def is_triton_enabled() -> bool:
     return os.environ.get("INFERENCE_BACKEND", "local").lower() == "triton"
 
 
-def yolo_eligible(model_path: str | None, tracking_enabled: bool) -> bool:
-    """Triton โฮสต์ YOLO ตัวเดียว (``yolov8`` = weight ที่ export ผ่าน export_to_triton).
+def triton_yolo_weights() -> set[str]:
+    """Basenames allowed to route YOLO inference to Triton.
 
-    Detector ที่ใช้ weight อื่น (เช่น platform PPE models) ต้องรัน local ต่อไป —
-    ส่งไป Triton จะได้ผลจากคนละโมเดล. Tracking ก็ต้อง local (ใช้ model.track
-    แบบ stateful ต่อกล้อง).
+    ``TRITON_YOLO_WEIGHT`` accepts a single basename or a comma-separated list
+    (e.g. ``yolov8n.pt,ivap_th_ppe_core_v1.pt``). Empty entries are ignored.
+    Each listed weight must have a matching ONNX under the Triton model
+    repository (default slot ``yolov8``) — see ``docs/triton-default-path.md``.
+    """
+    raw = os.environ.get("TRITON_YOLO_WEIGHT", "yolov8n.pt")
+    return {os.path.basename(part.strip()) for part in raw.split(",") if part.strip()}
+
+
+def yolo_eligible(model_path: str | None, tracking_enabled: bool) -> bool:
+    """Route YOLO to Triton only for registered weights (no tracking).
+
+    Detector weights outside ``TRITON_YOLO_WEIGHT`` stay local so a PPE/custom
+    ``.pt`` is never evaluated against a different ONNX. Tracking stays local
+    (stateful ``model.track`` per camera).
     """
     if tracking_enabled:
         return False
-    expected = os.path.basename(os.environ.get("TRITON_YOLO_WEIGHT", "yolov8n.pt"))
     actual = os.path.basename(model_path or "yolov8n.pt")
-    return actual == expected
+    return actual in triton_yolo_weights()
 
 
 def _triton_url() -> str:

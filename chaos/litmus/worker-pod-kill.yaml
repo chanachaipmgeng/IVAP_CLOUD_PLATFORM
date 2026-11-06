@@ -1,0 +1,25 @@
+# LitmusChaos stub — pod kill on IVAP worker (non-prod only).
+# Requires Litmus 3.x installed. Adjust appLabel / namespace.
+apiVersion: litmuschaos.io/v1alpha1
+kind: ChaosEngine
+metadata:
+  name: ivap-worker-pod-kill
+  namespace: ivap
+  annotations:
+    ivap.io/stub: "true"
+spec:
+  appinfo:
+    appns: ivap
+    applabel: "app.kubernetes.io/name=ivap-worker"
+    appkind: deployment
+  engineState: active
+  chaosServiceAccount: litmus-admin
+  experiments:
+    - name: pod-delete
+      spec:
+        components:
+          env:
+            - name: TOTAL_CHAOS_DURATION
+              value: "30"
+            - name: FORCE
+              value: "true"

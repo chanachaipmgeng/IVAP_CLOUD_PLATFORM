@@ -30,6 +30,13 @@ helm template ivap deploy/helm/ivap -f my-values.yaml   # render & review
 helm upgrade --install ivap deploy/helm/ivap -n ivap --create-namespace -f my-values.yaml
 ```
 
+### Data-plane / HA overlay
+`values-ha-data.yaml` sets Triton default-path flags and reminds operators that
+`DATABASE_URL` / `REDIS_URL` must target HA endpoints (CNPG / Sentinel / managed).
+It is complementary to `values-production.yaml` (API HPA/PDB — see
+`feat/prod-helm-observability` when merged). Postgres/Redis sketches live under
+`deploy/postgres-ha/` and `deploy/redis-sentinel/`.
+
 ## What you get
 - **api** Deployment + Service + (optional) HPA. Probes hit `/readyz` (DB+Redis)
   and `/livez`. Safe to scale horizontally — singleton maintenance jobs are

@@ -1,0 +1,77 @@
+# CloudNativePG Cluster sketch for IVAP.
+# Requires the CloudNativePG operator. Adjust storageClass / size / backup
+# destination before apply. Secrets are referenced, never inlined.
+#
+# Docs: docs/postgres-ha-และ-backup.md
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: ivap-pg
+  namespace: ivap-data
+  labels:
+    app.kubernetes.io/part-of: ivap
+spec:
+  instances: 2
+  primaryUpdateStrategy: unsupervised
+  imageName: ghcr.io/cloudnative-pg/postgresql:16
+  enableSuperuserAccess: false
+  storage:
+    size: 100Gi
+    # storageClass: fast-ssd
+  postgresql:
+    parameters:
+      max_connections: "200"
+      shared_buffers: "512MB"
+      wal_level: "replica"
+      archive_timeout: "60s"
+  bootstrap:
+    initdb:
+      database: ai_vision_db
+      owner: ai_vision_user
+      secret:
+        name: ivap-pg-app-user
+  # Continuous backup → object storage (PITR). Fill destinationPath + credentials.
+  backup:
+    retentionPolicy: "14d"
+    barmanObjectStore:
+      destinationPath: s3://REPLACE_BUCKET/ivap-pg/
+      # s3Credentials:
+      #   accessKeyId: { name: ivap-pg-backup, key: ACCESS_KEY_ID }
+      #   secretAccessKey: { name: ivap-pg-backup, key: ACCESS_SECRET_KEY }
+      wal:
+        compression: gzip
+      data:
+        compression: gzip
+  monitoring:
+    enablePodMonitor: true
+---
+# Example ScheduledBackup (daily full) — optional when continuous backup is on.
+apiVersion: postgresql.cnpg.io/v1
+kind: ScheduledBackup
+metadata:
+  name: ivap-pg-daily
+  namespace: ivap-data
+spec:
+  schedule: "0 30 2 * * *"
+  backupOwnerReference: self
+  cluster:
+    name: ivap-pg
+---
+# Point-in-time recovery bootstrap sketch (apply in a *separate* namespace/cluster
+# name during a restore drill — never overwrite the live Cluster).
+# apiVersion: postgresql.cnpg.io/v1
+# kind: Cluster
+# metadata:
+#   name: ivap-pg-pitr-drill
+#   namespace: ivap-data-drill
+# spec:
+#   instances: 1
+#   bootstrap:
+#     recovery:
+#       source: ivap-pg
+#       recoveryTarget:
+#         targetTime: "2026-11-07 00:00:00.00000+00"
+#   externalClusters:
+#     - name: ivap-pg
+#       barmanObjectStore:
+#         destinationPath: s3://REPLACE_BUCKET/ivap-pg/

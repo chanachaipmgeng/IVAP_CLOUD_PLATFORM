@@ -21,6 +21,23 @@ HA + failover อัตโนมัติ, PITR, และ backup ที่ท�
   restore ตามเวลา (RPO ใกล้ 0, RTO เป็นนาที)
 - ทดสอบ **failover และ restore เป็นระยะ** — backup ที่ไม่เคย restore = ไม่มี backup
 
+### Deploy sketches (repo)
+
+| Path | Notes |
+|------|-------|
+| [`deploy/postgres-ha/cloudnative-pg-cluster.yaml`](../deploy/postgres-ha/cloudnative-pg-cluster.yaml) | CloudNativePG Cluster + ScheduledBackup + PITR recovery comment |
+| [`deploy/postgres-ha/patroni-sketch.yaml`](../deploy/postgres-ha/patroni-sketch.yaml) | Patroni/etcd/WAL-G checklist as ConfigMap sketch |
+| [`deploy/postgres-ha/README.md`](../deploy/postgres-ha/README.md) | Apply order + drill pointers |
+| [`deploy/helm/ivap/values-ha-data.yaml`](../deploy/helm/ivap/values-ha-data.yaml) | Helm data-plane overlay (external DB + Triton flags) — complementary to `values-production.yaml` |
+| [`deploy/redis-sentinel/README.md`](../deploy/redis-sentinel/README.md) | Redis Sentinel / managed Multi-AZ notes |
+
+PITR checklist (dry-run safe):
+
+```bash
+./scripts/pitr-restore-drill.sh --dry-run
+./scripts/pitr-restore-drill.sh --provider cnpg --target-time 2026-11-07T00:00:00Z
+```
+
 ## Backup ที่มีอยู่ + การตั้งเวลา
 สคริปต์ [`scripts/backup.sh`](../scripts/backup.sh) ทำ `pg_dump --format=custom`
 ของฐานข้อมูล + archive ของ snapshots/clips/models และ
