@@ -148,6 +148,14 @@ def _ingest_status_is_done(value: bytes | str | None) -> bool:
     return value in ("done", "1")
 
 
+def _ingest_status_is_processing(value: bytes | str | None) -> bool:
+    if value is None:
+        return False
+    if isinstance(value, bytes):
+        return value == INGEST_STATUS_PROCESSING
+    return value == "processing"
+
+
 async def _release_ingest_slot(
     redis_client: aioredis.Redis | None,
     ingest_id: str | None,
@@ -218,7 +226,19 @@ async def _prepare_ingest_persist(
                 continue
             await asyncio.sleep(0.05)
 
-        return True
+        # Another consumer still holds the in-flight slot — skip rather than
+        # double-insert (Redis + Kafka paths often arrive within ~1s).
+        value = await redis_client.get(key)
+        if _ingest_status_is_processing(value):
+            return False
+        if value is None:
+            return await redis_client.set(
+                key,
+                INGEST_STATUS_PROCESSING,
+                nx=True,
+                ex=INGEST_INFLIGHT_TTL_SECONDS,
+            )
+        return not _ingest_status_is_done(value)
     except Exception:
         logger.exception("Ingest dedupe check failed for ingest_id=%s", ingest_id)
         return True
