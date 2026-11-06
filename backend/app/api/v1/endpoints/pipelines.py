@@ -233,7 +233,7 @@ async def get_pipelines_health_batch(
     redis_raw_values = await redis_client.mget(redis_keys)
 
     results: list[PipelineHealthResponse] = []
-    for pid, raw_val in zip(found_pids, redis_raw_values):
+    for pid, raw_val in zip(found_pids, redis_raw_values, strict=False):
         st = p_status_map[pid]
         worker_hb = raw_val is not None
         active = st in ("running", "starting")

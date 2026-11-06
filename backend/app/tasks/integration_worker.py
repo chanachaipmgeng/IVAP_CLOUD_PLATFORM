@@ -6,7 +6,9 @@ import asyncio
 import logging
 import os
 import time
+from collections.abc import Coroutine
 from datetime import UTC, datetime, timedelta
+from typing import Any
 from uuid import UUID
 
 import redis.asyncio as aioredis
@@ -31,6 +33,17 @@ INTEGRATION_WORKER_ENABLED = os.environ.get("ENABLE_DATA_INTEGRATION", "1") not 
     "false",
     "",
 )
+
+
+# Strong refs to fire-and-forget requeue tasks: the event loop only keeps weak
+# references, so an un-anchored task can be garbage-collected mid-sleep (RUF006).
+_background_tasks: set[asyncio.Task[None]] = set()
+
+
+def _spawn(coro: Coroutine[Any, Any, None]) -> None:
+    task = asyncio.create_task(coro)
+    _background_tasks.add(task)
+    task.add_done_callback(_background_tasks.discard)
 
 
 async def _requeue(redis: aioredis.Redis, delivery_id: str, delay_seconds: int) -> None:
@@ -78,7 +91,7 @@ async def _process_batch_flush(redis: aioredis.Redis, endpoint_id: str) -> None:
         max_events = max(1, int(endpoint.batch_max_events or 10))
         flush_after = max(1, int(endpoint.batch_flush_seconds or 5))
         if length < max_events and (time.time() - since_ts) < flush_after:
-            asyncio.create_task(_requeue_batch_flush(redis, endpoint_id, 1))
+            _spawn(_requeue_batch_flush(redis, endpoint_id, 1))
             return
 
         if not await try_acquire_delivery_slot(
@@ -86,7 +99,7 @@ async def _process_batch_flush(redis: aioredis.Redis, endpoint_id: str) -> None:
             str(endpoint.id),
             rate_limit_rps=getattr(endpoint, "rate_limit_rps", None),
         ):
-            asyncio.create_task(_requeue_batch_flush(redis, endpoint_id, 1))
+            _spawn(_requeue_batch_flush(redis, endpoint_id, 1))
             return
 
         take = min(length, max_events)
@@ -119,7 +132,7 @@ async def _process_batch_flush(redis: aioredis.Redis, endpoint_id: str) -> None:
             _canonical, outbound = integration_service.build_outbound_payload(
                 event, endpoint, wrap=False
             )
-            outbound, attachments = await integration_media.prepare_outbound_media(
+            outbound, _attachments = await integration_media.prepare_outbound_media(
                 event, endpoint, outbound
             )
             event_payloads.append(outbound)
@@ -183,7 +196,7 @@ async def _process_batch_flush(redis: aioredis.Redis, endpoint_id: str) -> None:
                 )
                 delivery.next_retry_at = datetime.now(UTC) + timedelta(seconds=delay)
                 delivery.status = "pending"
-                asyncio.create_task(_requeue(redis, str(delivery.id), delay))
+                _spawn(_requeue(redis, str(delivery.id), delay))
         await db.commit()
 
 
@@ -220,7 +233,7 @@ async def _process_delivery(redis: aioredis.Redis, delivery_id: str) -> None:
             delay = int((delivery.next_retry_at - datetime.now(UTC)).total_seconds())
             await db.commit()
             if delay > 0:
-                asyncio.create_task(_requeue(redis, delivery_id, delay))
+                _spawn(_requeue(redis, delivery_id, delay))
             return
 
         if not await try_acquire_delivery_slot(
@@ -231,7 +244,7 @@ async def _process_delivery(redis: aioredis.Redis, delivery_id: str) -> None:
             delivery.status = "pending"
             delivery.next_retry_at = datetime.now(UTC) + timedelta(seconds=1)
             await db.commit()
-            asyncio.create_task(_requeue(redis, delivery_id, 1))
+            _spawn(_requeue(redis, delivery_id, 1))
             return
 
         delivery.status = "sending"
@@ -297,7 +310,7 @@ async def _process_delivery(redis: aioredis.Redis, delivery_id: str) -> None:
         delivery.next_retry_at = datetime.now(UTC) + timedelta(seconds=delay)
         delivery.status = "pending"
         await db.commit()
-        asyncio.create_task(_requeue(redis, str(delivery.id), delay))
+        _spawn(_requeue(redis, str(delivery.id), delay))
 
 
 async def _loop(redis: aioredis.Redis) -> None:

@@ -124,8 +124,8 @@ async def start_events_partition_maintenance() -> asyncio.Task:
     if os.environ.get("ENABLE_EVENTS_PARTITION_MAINTENANCE", "1") == "0":
 
         async def _noop() -> None:
-            while True:
-                await asyncio.sleep(3600)
+            # Park forever (cancellable) so the supervisor's task set stays stable.
+            await asyncio.Event().wait()
 
         return asyncio.create_task(
             _noop(), name="events-partition-maintenance-disabled"

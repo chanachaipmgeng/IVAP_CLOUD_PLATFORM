@@ -122,12 +122,11 @@ class StreamFanoutHub:
         finally:
             async with self._lock:
                 hub = self._hubs.get(channel)
-                if hub is None:
-                    return
-                hub.remove(q)
-                if hub.empty:
-                    await hub.stop()
-                    self._hubs.pop(channel, None)
+                if hub is not None:
+                    hub.remove(q)
+                    if hub.empty:
+                        await hub.stop()
+                        self._hubs.pop(channel, None)
 
 
 _hub: StreamFanoutHub | None = None

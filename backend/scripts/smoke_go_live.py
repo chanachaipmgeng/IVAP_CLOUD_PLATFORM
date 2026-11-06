@@ -327,7 +327,7 @@ def provision_test_tenant(base_url: str, superadmin_token: str):
 
         # 2. Add an admin user to the company
         email = f"admin@{company_slug}.com"
-        pwd = "SmokePassword123!"
+        pwd = "SmokePassword123!"  # noqa: S105 — throwaway smoke-test credential
         print_step(f"Creating admin user {email} for company...")
         # Superadmin creating user for company
         user_response = httpx.post(

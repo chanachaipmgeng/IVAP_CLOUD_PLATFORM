@@ -50,8 +50,10 @@ COMPOSE_ROOT = Path(
 def _compose(
     args: list[str], *, check: bool = True
 ) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(
-        ["docker", "compose", *args],
+    # S603/S607: operator-run smoke script; argv list (no shell) built from code
+    # constants, and `docker` is resolved from PATH on purpose (host-specific).
+    return subprocess.run(  # noqa: S603
+        ["docker", "compose", *args],  # noqa: S607
         cwd=str(COMPOSE_ROOT),
         capture_output=True,
         text=True,

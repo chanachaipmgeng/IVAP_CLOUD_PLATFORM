@@ -67,8 +67,8 @@ async def start_data_retention() -> asyncio.Task:
         logger.info("Data retention disabled (DATA_RETENTION_DAYS <= 0)")
 
         async def _noop() -> None:
-            while True:
-                await asyncio.sleep(3600)
+            # Park forever (cancellable) so the supervisor's task set stays stable.
+            await asyncio.Event().wait()
 
         return asyncio.create_task(_noop(), name="data-retention-disabled")
     return asyncio.create_task(_retention_loop(global_days), name="data-retention")

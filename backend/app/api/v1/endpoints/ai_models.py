@@ -199,7 +199,7 @@ async def create_model_evaluation(
             redis=redis,
         )
     except ValueError as exc:
-        raise BadRequestException(detail=str(exc))
+        raise BadRequestException(detail=str(exc)) from exc
     return row
 
 

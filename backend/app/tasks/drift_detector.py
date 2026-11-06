@@ -55,7 +55,7 @@ def kl_divergence(p: list[float], q: list[float]) -> float:
     if not p or not q or len(p) != len(q):
         return 0.0
     out = 0.0
-    for pi, qi in zip(p, q):
+    for pi, qi in zip(p, q, strict=True):
         if pi <= 0:
             continue
         if qi <= 0:

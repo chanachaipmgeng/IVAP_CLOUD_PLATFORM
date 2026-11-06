@@ -97,7 +97,7 @@ async def revoke_api_key(
     try:
         row = await svc.revoke(key_id, current_user.company_id)
     except ValueError as e:
-        raise BadRequestException(detail=str(e))
+        raise BadRequestException(detail=str(e)) from e
     await audit_service.record(
         db,
         request=request,

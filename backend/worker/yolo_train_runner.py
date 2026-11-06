@@ -412,9 +412,10 @@ def run_yolo_training_sync(
     # parallel loading; per-job override still possible via train_extras.
     if "workers" not in extras:
         try:
-            shm_total_bytes = (
-                os.statvfs("/dev/shm").f_blocks * os.statvfs("/dev/shm").f_frsize
-            )
+            # S108: only *sizing* the shm mount to pick DataLoader worker count;
+            # nothing is created or opened under /dev/shm here.
+            shm = os.statvfs("/dev/shm")  # noqa: S108
+            shm_total_bytes = shm.f_blocks * shm.f_frsize
         except (OSError, AttributeError):
             shm_total_bytes = 0
         # Need ~512MB per worker for typical YOLO image batches.
@@ -470,7 +471,7 @@ def run_yolo_training_sync(
 
     model.add_callback("on_train_epoch_end", _on_train_epoch_end_mlflow)
 
-    with mlflow_ctx as mlflow_run_id:
+    with mlflow_ctx:
         if resume:
             # Ultralytics restores run args from checkpoint; pass device explicitly.
             model.train(resume=True, device=device, exist_ok=True)

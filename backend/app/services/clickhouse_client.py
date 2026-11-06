@@ -92,6 +92,8 @@ def query_heatmap_long_range(
         params["ed"] = end_date.date()
 
     where_clause = " AND ".join(where_parts) if where_parts else "1"
+    # S608: only static, code-owned predicates are interpolated; every value is
+    # passed through ClickHouse server-side `{name:Type}` bound parameters.
     sql = f"""
         SELECT
             col,
@@ -101,7 +103,7 @@ def query_heatmap_long_range(
         WHERE {where_clause}
         GROUP BY col, row_idx
         ORDER BY cnt DESC
-    """
+    """  # noqa: S608
 
     try:
         result = client.query(sql, parameters=params)

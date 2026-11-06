@@ -373,10 +373,10 @@ async def shutdown(redis_client: aioredis.Redis) -> None:
         "Shutting down worker, stopping %d active pipelines...", len(active_pipelines)
     )
 
-    for pipeline_id, stop_event in stop_events.items():
+    for stop_event in stop_events.values():
         stop_event.set()
 
-    for _pid, stop_event in preview_stop_events.items():
+    for stop_event in preview_stop_events.values():
         stop_event.set()
 
     tasks = list(active_pipelines.values()) + list(active_previews.values())

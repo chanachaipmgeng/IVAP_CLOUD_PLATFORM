@@ -275,7 +275,7 @@ class ObjectTracker:
                     candidates.append((iou, di, tr))
         candidates.sort(key=lambda c: c[0], reverse=True)
 
-        for iou, di, tr in candidates:
+        for _score, di, tr in candidates:
             if di in matched_det_idx or tr.id in used_tracks:
                 continue
             matched_det_idx.add(di)

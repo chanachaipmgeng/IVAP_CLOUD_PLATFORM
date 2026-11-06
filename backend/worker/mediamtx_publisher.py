@@ -52,8 +52,10 @@ def _select_encoder() -> str:
     if not shutil.which("ffmpeg"):
         return "libx264"
     try:
+        # S607: ffmpeg is deliberately resolved from PATH (shutil.which above);
+        # the install location differs per image (apt vs. static build).
         out = subprocess.run(
-            ["ffmpeg", "-hide_banner", "-encoders"],
+            ["ffmpeg", "-hide_banner", "-encoders"],  # noqa: S607
             capture_output=True,
             text=True,
             timeout=5,
@@ -178,7 +180,9 @@ class MediaMTXPublisher:
             self.fps,
         )
         try:
-            self._proc = subprocess.Popen(
+            # S603: argv list, no shell; cmd is assembled from code constants and
+            # numeric frame geometry, so there is no shell-injection surface.
+            self._proc = subprocess.Popen(  # noqa: S603
                 cmd,
                 stdin=subprocess.PIPE,
                 stdout=subprocess.DEVNULL,

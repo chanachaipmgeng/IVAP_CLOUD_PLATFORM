@@ -239,7 +239,7 @@ async def submit_event_feedback(
             notes=data.notes,
         )
     except ValueError as exc:
-        raise BadRequestException(detail=str(exc))
+        raise BadRequestException(detail=str(exc)) from exc
     return FeedbackResponse.model_validate(row)
 
 
@@ -280,7 +280,7 @@ async def send_event_to_dataset_endpoint(
             use_corrected_labels=body.use_corrected_labels,
         )
     except ValueError as exc:
-        raise BadRequestException(detail=str(exc))
+        raise BadRequestException(detail=str(exc)) from exc
     return SendEventToDatasetResponse(
         dataset_image_id=img.id, annotations_written=written
     )

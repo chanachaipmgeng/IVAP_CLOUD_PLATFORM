@@ -130,13 +130,15 @@ async def _try_query_heatmap_mv(
         params["ed_day"] = end_date.date()
 
     where_clause = " AND ".join(where_parts) if where_parts else "TRUE"
+    # S608: only static, code-owned predicates are interpolated; all values are
+    # SQLAlchemy bound parameters (`:name`).
     sql = text(f"""
         SELECT col, row_idx, SUM(cnt)::bigint AS cnt
         FROM events_heatmap_daily
         WHERE {where_clause}
         GROUP BY col, row_idx
         ORDER BY cnt DESC
-    """)
+    """)  # noqa: S608
     try:
         result = await db.execute(sql, params)
         rows = result.all()
@@ -256,6 +258,8 @@ async def get_spatial_heatmap_payload(
 
     where_clause = " AND ".join(where_parts)
 
+    # S608: only static, code-owned predicates are interpolated; all values are
+    # SQLAlchemy bound parameters (`:name`).
     sql = text(f"""
         WITH det AS (
             SELECT
@@ -281,7 +285,7 @@ async def get_spatial_heatmap_payload(
             GROUP BY col, row_idx
         )
         SELECT col, row_idx, cnt FROM grid_cells ORDER BY cnt DESC
-    """)
+    """)  # noqa: S608
 
     try:
         result = await db.execute(sql, params)

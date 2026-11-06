@@ -82,8 +82,8 @@ async def start_heatmap_mv_refresh() -> asyncio.Task:
     if os.environ.get("ENABLE_HEATMAP_MV_REFRESH", "1") == "0":
 
         async def _noop() -> None:
-            while True:
-                await asyncio.sleep(3600)
+            # Park forever (cancellable) so the supervisor's task set stays stable.
+            await asyncio.Event().wait()
 
         return asyncio.create_task(_noop(), name="heatmap-mv-refresh-disabled")
     return asyncio.create_task(_refresh_loop(), name="heatmap-mv-refresh")

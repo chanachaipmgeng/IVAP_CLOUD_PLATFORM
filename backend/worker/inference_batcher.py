@@ -31,6 +31,9 @@ class InferenceBatcher:
         # Event-driven wakeup: set on every enqueue so the loop never has to
         # poll on a fixed interval when the worker is idle.
         self._wakeup = asyncio.Event()
+        # Strong refs to in-flight _process_batch tasks; the loop only holds weak
+        # refs, so an un-anchored task could be GC'd mid-inference (RUF006).
+        self._inflight: set[asyncio.Task[None]] = set()
 
     def start(self):
         if not self._running:
@@ -109,7 +112,9 @@ class InferenceBatcher:
                         if self._queues[model_code]:
                             any_remaining = True
                     if batch:
-                        asyncio.create_task(self._process_batch(model_code, batch))
+                        t = asyncio.create_task(self._process_batch(model_code, batch))
+                        self._inflight.add(t)
+                        t.add_done_callback(self._inflight.discard)
 
                 # Leftovers beyond one batch — re-arm immediately, don't wait for
                 # the next enqueue.

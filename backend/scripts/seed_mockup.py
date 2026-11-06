@@ -197,7 +197,7 @@ async def seed_mockup() -> None:
 
         # ── 4. Users (Admins + Regular) ──
         users_per_company = []
-        for i, c in enumerate(companies):
+        for c in companies:
             admin = User(
                 id=uuid4(),
                 company_id=c.id,
@@ -247,7 +247,7 @@ async def seed_mockup() -> None:
                 db.add(loc)
                 locs.append(loc)
             locations_per_company.append(locs)
-        print(f"  Locations: {sum(len(l) for l in locations_per_company)}")
+        print(f"  Locations: {sum(len(locs) for locs in locations_per_company)}")
 
         # ── 6. Cameras ──
         camera_templates = [
@@ -346,7 +346,7 @@ async def seed_mockup() -> None:
         models_per_company = []
         for c in companies:
             mdls = []
-            for name, mtype, path, ver, cfg in yolo_rows + [insight_row]:
+            for name, mtype, path, ver, cfg in [*yolo_rows, insight_row]:
                 m = AIModel(
                     id=uuid4(),
                     company_id=c.id,

@@ -277,6 +277,8 @@ async def get_detections_by_label_payload(
         params["cam"] = camera_id
 
     where_sql = " AND ".join(where_parts)
+    # S608: only static, code-owned predicates are interpolated; all values are
+    # SQLAlchemy bound parameters (`:name`).
     sql = text(
         f"""
         SELECT label, COUNT(*)::int AS count
@@ -293,7 +295,7 @@ async def get_detections_by_label_payload(
         GROUP BY label
         ORDER BY count DESC
         LIMIT :lim
-        """
+        """  # noqa: S608
     )
     rows = (await db.execute(sql, params)).all()
     return [{"label": r.label, "count": r.count} for r in rows]

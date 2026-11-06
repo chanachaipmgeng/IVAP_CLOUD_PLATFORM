@@ -1,6 +1,8 @@
 """MFA enrollment policy: who is forced to enroll, and what a token that owes
 an enrollment is still allowed to do."""
 
+from typing import ClassVar
+
 import pytest
 
 from app.core.config import get_settings
@@ -35,7 +37,7 @@ def test_tenant_policy_adds_to_floor_but_cannot_drop_below_it(platform_floor):
     platform_floor("superadmin")
 
     class _Settings:
-        security_policy = {"mfa_required_roles": ["company_admin"]}
+        security_policy: ClassVar[dict] = {"mfa_required_roles": ["company_admin"]}
 
     assert mfa_policy_service.effective_required_roles(_Settings()) == {
         "superadmin",
@@ -43,7 +45,7 @@ def test_tenant_policy_adds_to_floor_but_cannot_drop_below_it(platform_floor):
     }
 
     class _Empty:
-        security_policy = {"mfa_required_roles": []}
+        security_policy: ClassVar[dict] = {"mfa_required_roles": []}
 
     # Tenant cleared its own list — the floor still stands.
     assert mfa_policy_service.effective_required_roles(_Empty()) == {"superadmin"}

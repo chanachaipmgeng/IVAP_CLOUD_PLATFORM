@@ -136,7 +136,7 @@ def _annotation_font(
     m = min(frame_h, frame_w) if frame_h > 0 and frame_w > 0 else 640
     scale = 0.38 * (m / 256.0)
     font_scale = max(0.55, min(1.25, float(scale)))
-    font_thickness = max(1, min(3, int(round(font_scale * 1.6))))
+    font_thickness = max(1, min(3, round(font_scale * 1.6)))
     pad = max(4, int(3 + font_scale * 2))
     return font_scale, font_thickness, pad
 
@@ -674,7 +674,9 @@ def _write_clip_ffmpeg(frames: list[np.ndarray], part_path: str, fps: int) -> bo
             part_path,
         ]
         try:
-            r = subprocess.run(
+            # S603: argv list, no shell; cmd is built from code constants, frame
+            # geometry and a server-generated output path.
+            r = subprocess.run(  # noqa: S603
                 cmd,
                 input=frame_bytes,
                 capture_output=True,

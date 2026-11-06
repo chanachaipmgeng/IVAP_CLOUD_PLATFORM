@@ -474,7 +474,6 @@ async def run_pipeline(
     pipeline_id = task["pipeline_id"]
     rtsp_url = task.get("camera_stream_url") or task.get("camera_rtsp_url", "")
     model_type = task.get("model_type", "yolov8")
-    model_path = task.get("model_path")
     ai_config = task.get("ai_config") or {}
 
     cam_proto = task.get("camera_protocol")

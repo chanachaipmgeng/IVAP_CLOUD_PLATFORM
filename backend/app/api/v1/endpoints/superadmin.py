@@ -280,10 +280,10 @@ async def set_feature_flag(
 ):
     try:
         flag = FeatureFlag(flag_name)
-    except ValueError:
+    except ValueError as exc:
         from app.core.exceptions import BadRequestException
 
-        raise BadRequestException(detail=f"Unknown feature flag: {flag_name}")
+        raise BadRequestException(detail=f"Unknown feature flag: {flag_name}") from exc
     feature_flags.set_flag(flag, enabled)
     return {"flag": flag_name, "enabled": enabled}
 
