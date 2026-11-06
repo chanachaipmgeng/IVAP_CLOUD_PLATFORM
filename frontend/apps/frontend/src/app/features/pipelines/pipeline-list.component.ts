@@ -1097,8 +1097,9 @@ export class PipelineListComponent implements OnInit {
         const eventType = event['event_type'] as string;
         if (!pipelineId) return;
 
-        if (eventType === 'PIPELINE_HEALTH') {
-          const isHealthy = Boolean(event['worker_heartbeat']);
+        if (eventType === 'PIPELINE_HEALTH' || eventType === 'MODEL_HEALTH_DEGRADED') {
+          const isHealthy =
+            eventType === 'PIPELINE_HEALTH' ? Boolean(event['worker_heartbeat']) : false;
           this.healthById.update((h) => ({ ...h, [pipelineId]: isHealthy }));
         } else if (eventType === 'PIPELINE_STOPPED') {
           this.pipelines.update((list) =>

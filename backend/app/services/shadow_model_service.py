@@ -15,8 +15,9 @@ from uuid import UUID
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.exceptions import BadRequestException, NotFoundException
+from app.core.exceptions import BadRequestException
 from app.models.vision import Pipeline, ShadowDetection
+from app.services import vision_service
 
 logger = logging.getLogger(__name__)
 
@@ -91,9 +92,10 @@ async def record_shadow_detections(
 
 
 async def get_shadow_comparison_summary(
-    db: AsyncSession, *, pipeline_id: UUID
+    db: AsyncSession, *, pipeline_id: UUID, company_id: UUID
 ) -> dict[str, Any]:
     """Aggregate summary for the A/B comparison dashboard."""
+    await vision_service.get_pipeline(db, pipeline_id, company_id)
     total = (
         await db.scalar(
             select(func.count(ShadowDetection.id)).where(
@@ -201,7 +203,7 @@ async def promote_shadow_model(
     db: AsyncSession,
     *,
     pipeline_id: UUID,
-    company_id: UUID | None,
+    company_id: UUID,
 ) -> Pipeline:
     """Atomic swap — make ``shadow_model_id`` the new ``model_id`` for ``pipeline_id``.
 
@@ -209,11 +211,7 @@ async def promote_shadow_model(
     after promotion. Caller is responsible for ensuring agreement / gate
     thresholds before invoking this.
     """
-    pipeline = await db.scalar(
-        select(Pipeline).where(Pipeline.id == pipeline_id)  # noqa: company-id
-    )
-    if pipeline is None:
-        raise NotFoundException(detail="pipeline_not_found")
+    pipeline = await vision_service.get_pipeline(db, pipeline_id, company_id)
     if not pipeline.shadow_model_id:
         raise BadRequestException(detail="pipeline_has_no_shadow_model")
     pipeline.model_id = pipeline.shadow_model_id

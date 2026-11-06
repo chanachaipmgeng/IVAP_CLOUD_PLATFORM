@@ -434,10 +434,13 @@ async def shadow_summary(
     pipeline_id: UUID,
     db: DBSession,
     current_user: User = Depends(require_permission("pipelines:write")),
+    company_id: UUID | None = None,
 ):
     """Aggregate primary-vs-shadow comparison metrics for the pipeline."""
     return await shadow_model_service.get_shadow_comparison_summary(
-        db, pipeline_id=pipeline_id
+        db,
+        pipeline_id=pipeline_id,
+        company_id=_resolve(current_user, company_id),
     )
 
 
