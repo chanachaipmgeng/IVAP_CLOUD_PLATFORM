@@ -56,36 +56,13 @@
 
   <!-- Summary stats -->
   @if (!loading() && total() > 0) {
-    <app-kpi-grid [cols]="4">
-      <app-statistics-card
-        tone="cyan"
-        icon="notifications"
-        [label]="'EVENTS.STAT_TOTAL' | translate"
-        [value]="summary()?.total ?? total()"
-        [hint]="'EVENTS.STAT_TOTAL_HINT' | translate"
-      />
-      <app-statistics-card
-        tone="orange"
-        icon="schedule"
-        [label]="'EVENTS.STAT_PENDING' | translate"
-        [value]="pageStats().pending"
-        valueColor="var(--accent-orange)"
-      />
-      <app-statistics-card
-        tone="green"
-        icon="check_circle"
-        [label]="'EVENTS.STAT_HANDLED' | translate"
-        [value]="pageStats().handled"
-        valueColor="var(--accent-green)"
-      />
-      <app-statistics-card
-        tone="purple"
-        icon="perm_media"
-        [label]="'EVENTS.STAT_MEDIA_PAGE' | translate"
-        [value]="pageStats().withSnapshot"
-        [hint]="'EVENTS.STAT_CLIP_HINT' | translate: { count: pageStats().withClip }"
-      />
-    </app-kpi-grid>
+    <app-event-list-kpi
+      [totalCount]="summary()?.total ?? total()"
+      [pendingCount]="pageStats().pending"
+      [handledCount]="pageStats().handled"
+      [withSnapshotCount]="pageStats().withSnapshot"
+      [withClipCount]="pageStats().withClip"
+    />
   }
 
   @if (playbackQueryActive()) {

@@ -105,59 +105,15 @@
 
   @if (statusSummary().total > 0) {
     <div class="flex flex-col lg:flex-row lg:items-start gap-3">
-      <app-kpi-grid [cols]="4" class="flex-1 min-w-0">
-        <button
-          type="button"
-          class="ivap-kpi-filter-btn"
-          [attr.aria-pressed]="isStatChipActive('running')"
-          [matTooltip]="'PIPELINES.STAT_FILTER_RUNNING' | translate"
-          (click)="filterByStatusChip('running')"
-        >
-          <app-statistics-card
-            tone="green"
-            icon="play_circle"
-            [label]="'PIPELINES.RUNNING' | translate"
-            [value]="runningCount()"
-            valueColor="var(--accent-green)"
-          />
-        </button>
-        <button
-          type="button"
-          class="ivap-kpi-filter-btn"
-          [attr.aria-pressed]="isStatChipActive('stopped')"
-          [matTooltip]="'PIPELINES.STAT_FILTER_STOPPED' | translate"
-          (click)="filterByStatusChip('stopped')"
-        >
-          <app-statistics-card
-            tone="cyan"
-            icon="pause_circle"
-            [label]="'PIPELINES.STOPPED' | translate"
-            [value]="stoppedCount()"
-          />
-        </button>
-        <button
-          type="button"
-          class="ivap-kpi-filter-btn"
-          [attr.aria-pressed]="isStatChipActive('error')"
-          [matTooltip]="'PIPELINES.STAT_FILTER_ERROR' | translate"
-          (click)="filterByStatusChip('error')"
-        >
-          <app-statistics-card
-            tone="red"
-            icon="error_outline"
-            [label]="'PIPELINES.ERROR' | translate"
-            [value]="errorCount()"
-            valueColor="var(--accent-red)"
-          />
-        </button>
-        <app-statistics-card
-          tone="purple"
-          icon="account_tree"
-          [label]="'PIPELINES.STAT_TOTAL' | translate"
-          [value]="statusSummary().total"
-          [hint]="'PIPELINES.STAT_TOTAL_HINT' | translate"
-        />
-      </app-kpi-grid>
+      <app-pipeline-list-kpi
+        class="flex-1 min-w-0"
+        [runningCount]="runningCount()"
+        [stoppedCount]="stoppedCount()"
+        [errorCount]="errorCount()"
+        [totalCount]="statusSummary().total"
+        [activeStatus]="statusFilter()"
+        (statusClick)="filterByStatusChip($event)"
+      />
     </div>
   }
 
