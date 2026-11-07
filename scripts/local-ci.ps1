@@ -34,17 +34,26 @@ function Write-Step([string]$name) {
 function Invoke-Gate([string]$name, [scriptblock]$block) {
     Write-Step $name
     $sw = [System.Diagnostics.Stopwatch]::StartNew()
+    # Native tools (pytest/ruff/npm) write warnings to stderr; with Stop that
+    # becomes a terminating error even when exit code is 0 — only trust LASTEXITCODE.
+    $prevEa = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
     try {
         $global:LASTEXITCODE = 0
         & $block
         if ($null -ne $LASTEXITCODE -and $LASTEXITCODE -ne 0) {
-            throw "exit code $LASTEXITCODE"
+            $script:failed++
+            Write-Host "FAIL  $name — exit code $LASTEXITCODE" -ForegroundColor Red
+            return
         }
         Write-Host "PASS  $name ($([int]$sw.Elapsed.TotalSeconds)s)" -ForegroundColor Green
     }
     catch {
         $script:failed++
         Write-Host "FAIL  $name — $_" -ForegroundColor Red
+    }
+    finally {
+        $ErrorActionPreference = $prevEa
     }
 }
 
