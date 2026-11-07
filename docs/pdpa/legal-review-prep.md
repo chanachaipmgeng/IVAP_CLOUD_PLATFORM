@@ -44,6 +44,9 @@ counsel ใช้ตารางนี้ตรวจว่า “สิ่ง�
 | RBAC ราย resource/action | `require_permission(...)`, `ENABLE_RBAC_AUTH` | `tests/test_enterprise_rbac_auth.py` |
 | เข้ารหัส credential กล้องขณะพัก | `app/utils/credential_crypto.py` (Fernet) | — |
 | ลบ face embedding รายคน (opt-out/erasure) | `DELETE /users/{id}/face` (`users.py`) → audit | `tests/` users |
+| DSR erasure workflow (request→approve→execute) | `POST /enterprise/erasure-requests*` + audit `pdpa.erasure_*` | `tests/test_usage_metering_pdpa.py` |
+| PDPA portability ZIP | `export_type=pdpa_full` → ZIP (company/users/cameras/events) | same |
+| Usage metering / soft·hard quotas | `usage_daily_rollups` + `companies.usage_quotas`; hard blocks pipeline start | same |
 | ลบ user = เพิกถอนทุก session ทันที | `user_service` + `revoke_all_for_user` | `tests/test_auth_token_security.py` |
 | งานลบข้อมูลตาม retention ต่อ tenant | `app/services/retention_policy.py` (leader-gated) | `tests/test_retention_policy.py` |
 | ตั้ง retention ต่อ tenant ผ่าน UI | `PUT /settings/retention` → `company_settings.retention_policy` | `tests/test_settings_retention.py` + E2E |

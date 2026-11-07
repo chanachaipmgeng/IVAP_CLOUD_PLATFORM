@@ -40,6 +40,11 @@ async def create_event(db: AsyncSession, data: EventCreate) -> Event:
     db.add(event)
     await db.flush()
 
+    if data.company_id is not None:
+        from app.services import usage_metering_service
+
+        await usage_metering_service.record_events(db, data.company_id, 1)
+
     if event.clip_url and event.camera_id:
         import os
 
@@ -146,6 +151,14 @@ async def create_events_bulk(
     if recordings:
         db.add_all(recordings)
         await db.flush()
+
+    from collections import Counter
+
+    from app.services import usage_metering_service
+
+    by_company = Counter(e.company_id for e in events if e.company_id is not None)
+    for cid, n in by_company.items():
+        await usage_metering_service.record_events(db, cid, n)
 
     return events
 

@@ -2,7 +2,6 @@ import asyncio
 import contextlib
 import json
 import logging
-import os
 import time
 from collections.abc import Callable
 from datetime import UTC, datetime
@@ -43,7 +42,6 @@ from worker.utils import (
     is_within_schedule,
     offset_detection_bboxes,
     should_trigger_event,
-    write_clip,
 )
 
 logger = logging.getLogger(__name__)
@@ -698,30 +696,19 @@ async def run_pipeline(
         clip_url = None
 
         if record_snapshot:
-            snapshots_dir = os.environ.get("SNAPSHOTS_DIR", "/app/snapshots")
             snap_filename = f"{pipeline_id}_{uuid4().hex[:8]}.jpg"
-            snap_path = os.path.join(snapshots_dir, snap_filename)
 
-            def _persist_snapshot(path: str, img: np.ndarray) -> None:
-                # imencode + disk write + thumbnail are blocking I/O+CPU; keep them
-                # off the event loop so a detection doesn't stall other pipelines.
-                os.makedirs(os.path.dirname(path), exist_ok=True)
-                cv2.imwrite(path, img)
-                try:
-                    from app.utils.snapshot_thumbnails import write_snapshot_thumbnail
+            def _persist_snapshot(img: np.ndarray) -> str | None:
+                # JPEG encode + media-storage write (+ thumb) are blocking; keep
+                # them off the event loop. Honours MEDIA_STORAGE_BACKEND=local|s3.
+                from worker.media_persist import persist_event_snapshot
 
-                    write_snapshot_thumbnail(path)
-                except Exception:
-                    pass
+                return persist_event_snapshot(img, snap_filename)
 
-            await asyncio.to_thread(_persist_snapshot, snap_path, annotated)
-            snapshot_url = f"/snapshots/{snap_filename}"
+            snapshot_url = await asyncio.to_thread(_persist_snapshot, annotated)
 
         if record_clip:
-            clips_dir = os.environ.get("CLIPS_DIR", "/app/clips")
-            os.makedirs(clips_dir, exist_ok=True)
             clip_filename = f"{pipeline_id}_{uuid4().hex[:8]}.mp4"
-            clip_path = os.path.join(clips_dir, clip_filename)
 
             pre_frames = clip_buffer.get_frames()
             post_frames_needed = int(clip_post_seconds * clip_fps)
@@ -755,18 +742,20 @@ async def run_pipeline(
                 await asyncio.sleep(1.0 / clip_fps)
 
             all_clip_frames = pre_frames + post_frames
-            # write_clip is sync OpenCV/ffmpeg — never block the event loop.
-            clip_ok = await asyncio.to_thread(
-                write_clip, all_clip_frames, clip_path, clip_fps
-            )
-            if clip_ok:
-                clip_url = f"/clips/{clip_filename}"
-            else:
+
+            def _persist_clip(frames: list[np.ndarray]) -> str | None:
+                from worker.media_persist import persist_event_clip
+
+                return persist_event_clip(frames, clip_filename, fps=clip_fps)
+
+            # write_clip + media-storage upload are sync — never block the loop.
+            clip_url = await asyncio.to_thread(_persist_clip, all_clip_frames)
+            if not clip_url:
                 logger.warning(
-                    "Failed to write video clip for pipeline %s (frames=%d path=%s)",
+                    "Failed to write video clip for pipeline %s (frames=%d filename=%s)",
                     pipeline_id,
                     len(all_clip_frames),
-                    clip_path,
+                    clip_filename,
                 )
 
         has_face = any(

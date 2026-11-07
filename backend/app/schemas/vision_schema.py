@@ -75,6 +75,7 @@ class CompanyResponse(BaseModel):
     contact_phone: str | None = None
     locale: str = "th"
     feature_overrides: dict[str, Any] | None = None
+    usage_quotas: dict[str, Any] | None = None
     created_at: datetime
     updated_at: datetime
 

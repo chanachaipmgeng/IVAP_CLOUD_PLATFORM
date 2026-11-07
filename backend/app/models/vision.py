@@ -112,7 +112,12 @@ class AIModel(UUIDPrimaryKeyMixin, TimestampMixin, Base):
 
 
 class AIModelVersion(UUIDPrimaryKeyMixin, Base):
-    """Immutable record describing a single weight artefact attached to an :class:`AIModel`."""
+    """Immutable record describing a single weight artefact attached to an :class:`AIModel`.
+
+    Governance fields (``storage_uri``, ``class_list``, ``metrics``,
+    ``dataset_version_id``) form the Phase-2 model registry surface — see
+    ``docs/model-registry.md``.
+    """
 
     __tablename__ = "ai_model_versions"
 
@@ -146,6 +151,18 @@ class AIModelVersion(UUIDPrimaryKeyMixin, Base):
     )
     is_current: Mapped[bool] = mapped_column(
         Boolean, default=False, nullable=False, server_default="false"
+    )
+    # Phase-2 model registry — canonical weight identity (file:// or s3://).
+    storage_uri: Mapped[str | None] = mapped_column(
+        String(1024), nullable=True, index=True
+    )
+    class_list: Mapped[list | None] = mapped_column(JSONB, nullable=True)
+    metrics: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    dataset_version_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("dataset_versions.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
     )
 
     ai_model: Mapped["AIModel"] = relationship(back_populates="versions")

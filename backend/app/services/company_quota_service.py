@@ -70,6 +70,10 @@ async def assert_can_start_pipeline(db: AsyncSession, company_id: UUID) -> None:
             detail=f"Concurrent pipeline limit reached ({active}/{limit}) for this company. "
             "Stop a running pipeline or request a higher limit.",
         )
+    # Soft/hard monthly usage quotas (camera-hours / events / inference).
+    from app.services import usage_metering_service
+
+    await usage_metering_service.assert_usage_quota_allows(db, company_id)
 
 
 def _policy_int(policy: dict | None, key: str) -> int | None:

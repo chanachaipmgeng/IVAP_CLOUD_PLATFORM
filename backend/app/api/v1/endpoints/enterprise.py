@@ -23,6 +23,8 @@ from app.models.user import User
 from app.schemas.enterprise_governance_schema import (
     DataExportJobCreate,
     DataExportJobResponse,
+    ErasureRequestCreate,
+    ErasureRequestResponse,
     IntegrationBulkRetryResponse,
     IntegrationDeliveryResponse,
     IntegrationEndpointCreate,
@@ -33,6 +35,7 @@ from app.schemas.enterprise_governance_schema import (
     IntegrationSendTestResponse,
     NotificationDeliveryResponse,
     PermissionCatalogResponse,
+    QuotaDashboardResponse,
     RbacMeResponse,
     SavedViewCreate,
     SavedViewResponse,
@@ -42,6 +45,8 @@ from app.schemas.enterprise_governance_schema import (
     TenantRoleCreate,
     TenantRoleResponse,
     TenantRoleUpdate,
+    UsageDailyRow,
+    UsageMeteringResponse,
     UserRoleAssignmentResponse,
     UserRoleAssignmentUpdate,
     WorkerNodeResponse,
@@ -49,11 +54,13 @@ from app.schemas.enterprise_governance_schema import (
 from app.services import (
     audit_service,
     data_export_service,
+    erasure_service,
     integration_media,
     integration_service,
     notification_delivery_service,
     rbac_service,
     saved_view_service,
+    usage_metering_service,
     worker_node_service,
 )
 from app.services.redis_service import RedisService
@@ -890,4 +897,148 @@ async def send_test_integration_payload(
         latency_ms=round(latency, 2),
         detail=None if ok else (error_detail or body_snippet or "Delivery failed"),
         event_id=event.id,
+    )
+
+
+# ── Usage metering / quota dashboard ──
+
+
+@router.get("/usage/dashboard", response_model=QuotaDashboardResponse)
+async def usage_quota_dashboard(
+    db: DBSession,
+    current_user: User = Depends(require_permission("settings:read")),
+    company_id: UUID | None = Query(default=None),
+):
+    """Lightweight current-month usage vs soft/hard limits (admin card / FE)."""
+    cid = _tenant_id(current_user, company_id)
+    return await usage_metering_service.build_quota_dashboard(db, cid)
+
+
+@router.get("/usage", response_model=UsageMeteringResponse)
+async def get_usage_metering(
+    db: DBSession,
+    current_user: User = Depends(require_permission("settings:read")),
+    company_id: UUID | None = Query(default=None),
+    limit: int = Query(default=31, ge=1, le=90),
+):
+    cid = _tenant_id(current_user, company_id)
+    verdict = await usage_metering_service.check_usage_quotas(db, cid)
+    daily_rows = await usage_metering_service.list_daily_usage(db, cid, limit=limit)
+    return UsageMeteringResponse(
+        company_id=cid,
+        plan_tier=verdict.plan_tier,
+        period_start=str(verdict.usage.get("period_start")),
+        period_end=str(verdict.usage.get("period_end")),
+        month_totals={
+            k: float(verdict.usage[k])
+            for k in ("camera_hours_month", "events_month", "inference_month")
+            if k in verdict.usage
+        },
+        soft_limits=verdict.soft_limits,
+        hard_limits=verdict.hard_limits,
+        soft_exceeded=verdict.soft_exceeded,
+        hard_exceeded=verdict.hard_exceeded,
+        allowed=verdict.allowed,
+        daily=[
+            UsageDailyRow(
+                usage_date=r.usage_date.isoformat(),
+                camera_hours=float(r.camera_hours or 0),
+                inference_count=int(r.inference_count or 0),
+                event_count=int(r.event_count or 0),
+            )
+            for r in daily_rows
+        ],
+    )
+
+
+# ── PDPA erasure requests ──
+
+
+@router.get("/erasure-requests", response_model=list[ErasureRequestResponse])
+async def list_erasure_requests(
+    db: DBSession,
+    current_user: User = Depends(require_permission("settings:write")),
+    company_id: UUID | None = Query(default=None),
+    limit: int = Query(default=50, ge=1, le=200),
+):
+    cid = _tenant_id(current_user, company_id)
+    return await erasure_service.list_erasure_requests(db, cid, limit=limit)
+
+
+@router.post(
+    "/erasure-requests", response_model=ErasureRequestResponse, status_code=201
+)
+async def create_erasure_request(
+    data: ErasureRequestCreate,
+    request: Request,
+    db: DBSession,
+    current_user: User = Depends(require_permission("settings:write")),
+    company_id: UUID | None = Query(default=None),
+):
+    cid = _tenant_id(current_user, company_id)
+    return await erasure_service.create_erasure_request(
+        db,
+        company_id=cid,
+        requested_by=current_user,
+        scope=data.scope,
+        subject_user_id=data.subject_user_id,
+        reason=data.reason,
+        request=request,
+    )
+
+
+@router.get("/erasure-requests/{request_id}", response_model=ErasureRequestResponse)
+async def get_erasure_request(
+    request_id: UUID,
+    db: DBSession,
+    current_user: User = Depends(require_permission("settings:write")),
+    company_id: UUID | None = Query(default=None),
+):
+    cid = _tenant_id(current_user, company_id)
+    return await erasure_service.get_erasure_request(db, request_id, cid)
+
+
+@router.post(
+    "/erasure-requests/{request_id}/approve",
+    response_model=ErasureRequestResponse,
+)
+async def approve_erasure_request(
+    request_id: UUID,
+    request: Request,
+    db: DBSession,
+    current_user: User = Depends(require_permission("settings:write")),
+    company_id: UUID | None = Query(default=None),
+    reject: bool = Query(default=False),
+):
+    cid = _tenant_id(current_user, company_id)
+    return await erasure_service.approve_erasure_request(
+        db,
+        request_id,
+        cid,
+        approver=current_user,
+        request=request,
+        reject=reject,
+    )
+
+
+@router.post(
+    "/erasure-requests/{request_id}/execute",
+    response_model=ErasureRequestResponse,
+)
+async def execute_erasure_request(
+    request_id: UUID,
+    request: Request,
+    db: DBSession,
+    redis: RedisClient,
+    current_user: User = Depends(require_permission("settings:write")),
+    company_id: UUID | None = Query(default=None),
+):
+    cid = _tenant_id(current_user, company_id)
+    return await erasure_service.execute_erasure_request(
+        db,
+        request_id,
+        cid,
+        actor=current_user,
+        request=request,
+        redis=redis,
     )
