@@ -93,6 +93,12 @@ if (-not $SkipBackend) {
         foreach ($d in @("snapshots", "clips", "playground", "floor_plans", "camera_streams", "model_artifacts", "models_store", "datasets")) {
             New-Item -ItemType Directory -Force -Path (Join-Path $tmp $d) | Out-Null
         }
+        # Settings() requires these at import; conftest still uses SQLite + FakeRedis.
+        if (-not $env:DATABASE_URL) {
+            $env:DATABASE_URL = "postgresql+asyncpg://test_user:test_pass@localhost:5432/test_db"
+        }
+        if (-not $env:REDIS_URL) { $env:REDIS_URL = "redis://localhost:6379/0" }
+        if (-not $env:RATELIMIT_STORAGE_URI) { $env:RATELIMIT_STORAGE_URI = "redis://localhost:6379/0" }
         $env:SECRET_KEY = if ($env:SECRET_KEY) { $env:SECRET_KEY } else { "test-secret-key" }
         $env:APP_NAME = if ($env:APP_NAME) { $env:APP_NAME } else { "AI Vision Local CI" }
         $env:SNAPSHOTS_DIR = Join-Path $tmp "snapshots"
@@ -103,7 +109,6 @@ if (-not $SkipBackend) {
         $env:MODEL_ARTIFACTS_DIR = Join-Path $tmp "model_artifacts"
         $env:MODELS_DIR = Join-Path $tmp "models_store"
         $env:DATASETS_DIR = Join-Path $tmp "datasets"
-        # conftest uses in-memory SQLite + FakeRedis; leave DATABASE_URL/REDIS unset unless caller set them.
 
         Invoke-Gate "backend pytest (not contract)" {
             & $py -m pytest tests/ -m "not contract" --tb=short `
@@ -177,8 +182,23 @@ else {
 if ($ComposeConfig) {
     $docker = Get-Command docker -ErrorAction SilentlyContinue
     if ($docker) {
-        Invoke-Gate "docker compose config" {
-            docker compose -f docker-compose.yml config --quiet
+        $envPath = Join-Path $repoRoot "backend\.env"
+        $stubbedEnv = $false
+        if (-not (Test-Path $envPath)) {
+            # compose env_file must exist; stub only for config validation
+            New-Item -ItemType File -Path $envPath -Force | Out-Null
+            $stubbedEnv = $true
+            Write-Host "NOTE  created empty backend/.env stub for compose config" -ForegroundColor DarkGray
+        }
+        try {
+            Invoke-Gate "docker compose config" {
+                docker compose -f docker-compose.yml config --quiet
+            }
+        }
+        finally {
+            if ($stubbedEnv -and (Test-Path $envPath) -and ((Get-Item $envPath).Length -eq 0)) {
+                Remove-Item $envPath -Force
+            }
         }
     }
     else {

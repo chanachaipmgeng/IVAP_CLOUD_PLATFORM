@@ -94,6 +94,10 @@ if [[ "$SKIP_BACKEND" -eq 0 ]]; then
 
   TMP="${TMPDIR:-/tmp}/ivap-local-ci"
   mkdir -p "$TMP"/{snapshots,clips,playground,floor_plans,camera_streams,model_artifacts,models_store,datasets}
+  # Settings() requires these at import; conftest still uses SQLite + FakeRedis.
+  export DATABASE_URL="${DATABASE_URL:-postgresql+asyncpg://test_user:test_pass@localhost:5432/test_db}"
+  export REDIS_URL="${REDIS_URL:-redis://localhost:6379/0}"
+  export RATELIMIT_STORAGE_URI="${RATELIMIT_STORAGE_URI:-redis://localhost:6379/0}"
   export SECRET_KEY="${SECRET_KEY:-test-secret-key}"
   export APP_NAME="${APP_NAME:-AI Vision Local CI}"
   export SNAPSHOTS_DIR="$TMP/snapshots"
@@ -146,7 +150,16 @@ fi
 
 if [[ "$COMPOSE_CONFIG" -eq 1 ]]; then
   if command -v docker >/dev/null 2>&1; then
+    STUBBED_ENV=0
+    if [[ ! -f backend/.env ]]; then
+      : > backend/.env
+      STUBBED_ENV=1
+      echo "NOTE  created empty backend/.env stub for compose config"
+    fi
     gate "docker compose config" docker compose -f docker-compose.yml config --quiet
+    if [[ "$STUBBED_ENV" -eq 1 ]] && [[ ! -s backend/.env ]]; then
+      rm -f backend/.env
+    fi
   else
     echo "SKIP  docker compose config (docker not found)"
   fi
