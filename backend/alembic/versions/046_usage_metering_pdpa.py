@@ -1,7 +1,7 @@
 """Usage daily rollups, company usage_quotas, PDPA erasure_requests + RLS.
 
-Revision ID: 045_usage_metering_pdpa
-Revises: 044_geo_coordinates
+Revision ID: 046_usage_metering_pdpa
+Revises: 045_model_registry_governance
 """
 
 from __future__ import annotations
@@ -11,8 +11,8 @@ from sqlalchemy.dialects.postgresql import JSONB, UUID
 
 from alembic import op
 
-revision = "045_usage_metering_pdpa"
-down_revision = "044_geo_coordinates"
+revision = "046_usage_metering_pdpa"
+down_revision = "045_model_registry_governance"
 branch_labels = None
 depends_on = None
 
