@@ -49,6 +49,8 @@ chmod +x scripts/local-ci.sh
 - Python 3.12+ preferred (3.11 often OK). Prefer `backend/.venv` with `requirements.txt` + `requirements-dev.txt`.
 - Node 20 + npm (frontend). First run may `npm ci --legacy-peer-deps`.
 - Optional: `helm` v3, Docker (for `-ComposeConfig` only — script never runs `docker compose down`).
+- Pytest sets CI-like `DATABASE_URL` / `REDIS_URL` env defaults so `Settings()` can import; tests still use SQLite + FakeRedis via `conftest`.
+- `-ComposeConfig` will briefly stub an empty `backend/.env` if missing (required by compose `env_file`), then remove the empty stub.
 
 ## Against a PR branch / ตรวจ PR
 
