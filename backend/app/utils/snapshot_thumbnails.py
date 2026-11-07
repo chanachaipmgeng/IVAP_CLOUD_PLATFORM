@@ -24,11 +24,18 @@ def thumbnail_disk_path_for_snapshot(snapshot_url: str | None) -> str | None:
 
 
 def thumbnail_url_for_snapshot(snapshot_url: str | None) -> str | None:
-    """Public URL for list thumbnails when the thumb file exists on disk."""
+    """Public URL for list thumbnails when the thumb is available.
+
+    Local backend: require the thumb file on disk. S3 backend: return the stable
+    thumb path (worker always writes a sibling thumb with the full snapshot).
+    """
     if not snapshot_url or not snapshot_url.startswith("/snapshots/"):
         return None
     name = snapshot_url[len("/snapshots/") :]
     thumb_name = thumbnail_filename_for(name)
+    backend = (os.environ.get("MEDIA_STORAGE_BACKEND") or "local").strip().lower()
+    if backend == "s3":
+        return f"/snapshots/{thumb_name}"
     thumb_disk = os.path.join(_snapshots_base(), thumb_name)
     if os.path.isfile(thumb_disk):
         return f"/snapshots/{thumb_name}"
