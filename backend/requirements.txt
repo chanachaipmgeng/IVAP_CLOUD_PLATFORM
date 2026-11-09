@@ -37,7 +37,7 @@ prometheus-fastapi-instrumentator==7.0.0
 
 # Image Processing
 numpy==2.2.1
-pillow==11.1.0
+pillow==13.0.0
 # AI Studio Playground decodes uploads with cv2; headless = no GUI deps in slim Docker image
 opencv-python-headless==4.10.0.84
 
