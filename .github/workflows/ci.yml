@@ -192,7 +192,7 @@ jobs:
         run: npm run i18n:check
 
       - name: Set Nx SHAs
-        uses: nrwl/nx-set-shas@v4
+        uses: nrwl/nx-set-shas@v5
 
       # Blocking on lint ERRORS (0 today). Pre-existing stylistic/a11y/typing
       # debt is downgraded to "warn" in eslint.config.js (ratchet) — warnings
