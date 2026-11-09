@@ -45,7 +45,7 @@
     "@ngrx/signals": "^21.0.0",
     "@ngx-translate/core": "^17.0.0",
     "@ngx-translate/http-loader": "^17.0.0",
-    "@nx/devkit": "22.7.5",
+    "@nx/devkit": "24.0.4",
     "@types/leaflet": "^1.9.22",
     "aos": "^2.3.4",
     "echarts": "^6.0.0",
