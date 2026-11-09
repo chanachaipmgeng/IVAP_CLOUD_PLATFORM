@@ -16,7 +16,7 @@ pydantic-settings==2.7.1
 # Auth & Security
 PyJWT==2.10.1
 bcrypt==4.2.1
-cryptography>=42.0.0
+cryptography>=50.0.2
 
 # Redis
 redis[hiredis]>=4.2.0
