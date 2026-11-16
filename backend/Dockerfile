@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-FROM python:3.12-slim AS base
+FROM python:3.15-slim AS base
 
 WORKDIR /app
 
@@ -15,7 +15,7 @@ COPY requirements.txt requirements.otel.txt ./
 RUN pip install --no-cache-dir -r requirements.txt && \
     if [ "$INSTALL_OTEL" = "1" ]; then pip install --no-cache-dir -r requirements.otel.txt; fi
 
-FROM python:3.12-slim AS production
+FROM python:3.15-slim AS production
 
 WORKDIR /app
 
