@@ -308,6 +308,16 @@ async def process_tasks(redis_client: aioredis.Redis) -> None:
                 logger.error("Invalid JSON payload: %s", payload[:200])
                 continue
 
+            from ivap_vision.jobs import job_version_supported
+
+            if not job_version_supported(task):
+                logger.error(
+                    "Unsupported task version=%s payload=%s",
+                    task.get("version"),
+                    payload[:200],
+                )
+                continue
+
             action = task.get("action")
 
             if not action:

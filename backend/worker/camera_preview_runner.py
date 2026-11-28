@@ -11,7 +11,7 @@ import time
 import cv2
 import redis.asyncio as aioredis
 
-from worker.pipeline_runner import _sync_open_capture_prime
+from ivap_vision.hw_video_capture import open_capture_prime
 from worker.utils import FPSLimiter, frame_to_bytes
 
 try:
@@ -62,7 +62,7 @@ async def _open_capture_async(
     """Same open + RTSP prime path as pipeline_runner (protocol-aware, non-blocking)."""
 
     def _open():
-        return _sync_open_capture_prime(
+        return open_capture_prime(
             stream_url,
             protocol,
             PREVIEW_RTSP_PRIME_SEC,
