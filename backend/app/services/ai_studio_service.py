@@ -1,5 +1,6 @@
 import asyncio
 import json
+import logging
 import os
 import shutil
 import time
@@ -29,6 +30,8 @@ from app.schemas.ai_studio_schema import TrainingJobCreate, TrainingJobResponse
 
 if TYPE_CHECKING:
     from app.models.algorithm import AlgorithmDefinition
+
+logger = logging.getLogger(__name__)
 
 PLAYGROUND_DIR = os.environ.get("PLAYGROUND_DIR", "/app/playground")
 TRAINING_QUEUE_KEY = "ai_vision:training_queue"
@@ -656,6 +659,28 @@ async def promote_training_job_to_ai_model(
         trained_from_job_id=job.id,
         set_current=True,
     )
+
+    # Dual-write promoted weights to shared ai-core registry when flagged.
+    try:
+        from app.services import ai_core_registry
+
+        if (
+            ai_core_registry.ai_core_registry_enabled()
+            and company_id is not None
+            and model.version
+        ):
+            await ai_core_registry.sync_weight(
+                company_id=company_id,
+                name=model.name,
+                version=model.version,
+                file_path=model.file_path,
+                metrics=metric_parts.get("metrics") or None,
+                activate=True,
+            )
+    except Exception:  # noqa: BLE001
+        logger.warning(
+            "ai-core registry sync after training promote failed", exc_info=True
+        )
 
     eval_row = await model_evaluation_service.create_evaluation_from_training_promote(
         db,

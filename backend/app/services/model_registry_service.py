@@ -217,6 +217,32 @@ async def register_weight(
         },
     )
 
+    # Optional dual-write to shared ai-core registry (best-effort; Postgres stays SoT).
+    try:
+        from app.services import ai_core_registry
+
+        if ai_core_registry.ai_core_registry_enabled():
+            remote = await ai_core_registry.sync_weight(
+                company_id=company_id,
+                name=model.name,
+                version=data.version,
+                file_path=file_path,
+                storage_uri=storage_uri,
+                sha256=digest,
+                class_list=data.class_list,
+                metrics=data.metrics,
+                activate=bool(data.activate),
+            )
+            if remote is not None:
+                logger.info(
+                    "ai-core registry synced %s@%s (key=%s)",
+                    model.name,
+                    data.version,
+                    remote.get("modelKey"),
+                )
+    except Exception:  # noqa: BLE001
+        logger.warning("ai-core registry sync after register failed", exc_info=True)
+
     # Reload relationship for response mapping
     await db.refresh(model)
     row.ai_model = model
@@ -265,6 +291,26 @@ async def activate_version(
             "file_path": row.file_path,
         },
     )
+
+    try:
+        from app.services import ai_core_registry
+
+        if ai_core_registry.ai_core_registry_enabled() and row.version_label:
+            classes = (
+                list(row.class_list) if isinstance(row.class_list, list) else None
+            )
+            await ai_core_registry.sync_activate(
+                company_id=company_id,
+                name=model.name,
+                version=row.version_label,
+                file_path=row.file_path,
+                storage_uri=row.storage_uri,
+                sha256=row.file_sha256,
+                class_list=classes,
+            )
+    except Exception:  # noqa: BLE001
+        logger.warning("ai-core registry sync after activate failed", exc_info=True)
+
     return _entry_from_row(row, model)
 
 
