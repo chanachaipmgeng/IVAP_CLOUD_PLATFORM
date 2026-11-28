@@ -102,6 +102,9 @@ class Settings(BaseSettings):
     AI_CORE_FACE_URL: str = ""
     AI_CORE_API_KEY: str = ""
     AI_CORE_FACE_TIMEOUT_SECONDS: float = 30.0
+    # Shared ai-core-service vision-inference (apps/vision :8090). Both URL + key.
+    AI_CORE_VISION_URL: str = ""
+    AI_CORE_VISION_TIMEOUT_SECONDS: float = 30.0
 
     model_config = SettingsConfigDict(
         env_file=".env",
