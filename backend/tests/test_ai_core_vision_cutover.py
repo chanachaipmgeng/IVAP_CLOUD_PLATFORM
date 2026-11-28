@@ -20,6 +20,7 @@ from ivap_vision.models.yolo_detector import YOLODetector
 def _reset(monkeypatch: pytest.MonkeyPatch):
     ai_core_vision.reset_ai_core_vision_client()
     monkeypatch.setenv("AI_CORE_VISION_URL", "")
+    monkeypatch.setenv("AI_CORE_MGMT_URL", "")
     monkeypatch.setenv("AI_CORE_API_KEY", "")
     yield
     ai_core_vision.reset_ai_core_vision_client()

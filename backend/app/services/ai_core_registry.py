@@ -1,10 +1,10 @@
 """Optional cutover to ai-core-service model-registry (apps/registry :8091).
 
 Postgres ``ai_models`` / ``ai_model_versions`` remain the tenant catalog SoT.
-When ``AI_CORE_REGISTRY_URL`` + ``AI_CORE_API_KEY`` are both set, register /
-activate also dual-write weight metadata (+ artifact bytes when on disk under
-``MODELS_DIR``) to the shared registry. Remote failures are logged and ignored
-so tenant ops stay up.
+When ``AI_CORE_REGISTRY_URL`` (or ``AI_CORE_MGMT_URL`` → ``/v1/core/registry``)
++ ``AI_CORE_API_KEY`` are both set, register / activate also dual-write weight
+metadata (+ artifact bytes when on disk under ``MODELS_DIR``) to the shared
+registry. Remote failures are logged and ignored so tenant ops stay up.
 """
 
 from __future__ import annotations
@@ -20,6 +20,7 @@ from uuid import UUID
 import httpx
 
 from app.core.config import get_settings
+from ivap_vision.ai_core_urls import ai_core_api_key, resolve_ai_core_process_url
 
 logger = logging.getLogger(__name__)
 
@@ -33,11 +34,7 @@ _MODEL_KEY_MAX_LEN = 200
 
 
 def ai_core_registry_enabled() -> bool:
-    settings = get_settings()
-    return bool(
-        (settings.AI_CORE_REGISTRY_URL or "").strip()
-        and (settings.AI_CORE_API_KEY or "").strip()
-    )
+    return bool(resolve_ai_core_process_url("registry") and ai_core_api_key())
 
 
 def reset_ai_core_registry_client() -> None:
@@ -144,10 +141,12 @@ def confined_weight_path(file_path: str | None) -> Path | None:
 async def _client_or_raise() -> httpx.AsyncClient:
     global _client
     settings = get_settings()
-    url = (settings.AI_CORE_REGISTRY_URL or "").strip().rstrip("/")
-    key = (settings.AI_CORE_API_KEY or "").strip()
+    url = resolve_ai_core_process_url("registry")
+    key = ai_core_api_key()
     if not url or not key:
-        raise RuntimeError("AI_CORE_REGISTRY_URL / AI_CORE_API_KEY not configured")
+        raise RuntimeError(
+            "AI_CORE_REGISTRY_URL (or AI_CORE_MGMT_URL) / AI_CORE_API_KEY not configured"
+        )
     if _client is None:
         timeout = float(settings.AI_CORE_REGISTRY_TIMEOUT_SECONDS or 120.0)
         _client = httpx.AsyncClient(

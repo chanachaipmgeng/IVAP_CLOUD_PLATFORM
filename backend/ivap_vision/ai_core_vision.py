@@ -17,39 +17,34 @@ logger = logging.getLogger(__name__)
 _client: httpx.Client | None = None
 
 
-def _cfg() -> tuple[str, str, float]:
-    """Resolve URL / key / timeout from worker settings, app settings, or env."""
-    url = key = ""
-    timeout = 30.0
+def _timeout() -> float:
     try:
         from worker.config import get_worker_settings
 
         s = get_worker_settings()
-        url = (getattr(s, "AI_CORE_VISION_URL", "") or "").strip()
-        key = (getattr(s, "AI_CORE_API_KEY", "") or "").strip()
-        timeout = float(getattr(s, "AI_CORE_VISION_TIMEOUT_SECONDS", 30.0) or 30.0)
-        if url and key:
-            return url.rstrip("/"), key, timeout
+        return float(getattr(s, "AI_CORE_VISION_TIMEOUT_SECONDS", 30.0) or 30.0)
     except Exception:  # noqa: BLE001
         pass
     try:
         from app.core.config import get_settings
 
         s = get_settings()
-        url = (getattr(s, "AI_CORE_VISION_URL", "") or "").strip()
-        key = (getattr(s, "AI_CORE_API_KEY", "") or "").strip()
-        timeout = float(getattr(s, "AI_CORE_VISION_TIMEOUT_SECONDS", 30.0) or 30.0)
-        if url and key:
-            return url.rstrip("/"), key, timeout
+        return float(getattr(s, "AI_CORE_VISION_TIMEOUT_SECONDS", 30.0) or 30.0)
     except Exception:  # noqa: BLE001
         pass
-    url = (os.environ.get("AI_CORE_VISION_URL") or "").strip().rstrip("/")
-    key = (os.environ.get("AI_CORE_API_KEY") or "").strip()
     try:
-        timeout = float(os.environ.get("AI_CORE_VISION_TIMEOUT_SECONDS") or 30.0)
+        return float(os.environ.get("AI_CORE_VISION_TIMEOUT_SECONDS") or 30.0)
     except ValueError:
-        timeout = 30.0
-    return url, key, timeout
+        return 30.0
+
+
+def _cfg() -> tuple[str, str, float]:
+    """Resolve URL / key / timeout (explicit or via AI_CORE_MGMT_URL)."""
+    from ivap_vision.ai_core_urls import ai_core_api_key, resolve_ai_core_process_url
+
+    url = resolve_ai_core_process_url("vision")
+    key = ai_core_api_key()
+    return url, key, _timeout()
 
 
 def ai_core_vision_enabled() -> bool:
@@ -71,7 +66,9 @@ def _client_or_raise() -> httpx.Client:
     global _client
     url, key, timeout = _cfg()
     if not url or not key:
-        raise RuntimeError("AI_CORE_VISION_URL / AI_CORE_API_KEY not configured")
+        raise RuntimeError(
+            "AI_CORE_VISION_URL (or AI_CORE_MGMT_URL) / AI_CORE_API_KEY not configured"
+        )
     if _client is None:
         _client = httpx.Client(
             base_url=url,

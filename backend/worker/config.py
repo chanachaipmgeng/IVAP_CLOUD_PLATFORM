@@ -34,11 +34,16 @@ class WorkerSettings(BaseSettings):
     METRICS_PORT_TRAINING: int = 9101
     ENABLE_METRICS_EXPORTER: bool = True
 
-    # Shared ai-core-service face-inference (enroll extract). Both must be set.
-    AI_CORE_FACE_URL: str = ""
+    # Shared ai-core-service (opt-in). Explicit process URLs win; else
+    # AI_CORE_MGMT_URL → {mgmt}/v1/core/{gateway|face|vision|registry}.
+    AI_CORE_URL: str = ""
+    AI_CORE_MGMT_URL: str = ""
     AI_CORE_API_KEY: str = ""
+    AI_CORE_TIMEOUT_SECONDS: float = 60.0
+    # Shared ai-core-service face-inference (enroll extract).
+    AI_CORE_FACE_URL: str = ""
     AI_CORE_FACE_TIMEOUT_SECONDS: float = 30.0
-    # Shared ai-core-service vision-inference (YOLO detect). Both URL + key.
+    # Shared ai-core-service vision-inference (YOLO detect).
     AI_CORE_VISION_URL: str = ""
     AI_CORE_VISION_TIMEOUT_SECONDS: float = 30.0
     # Shared ai-core-service model-registry (dual-write from API; worker may pull).

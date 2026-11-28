@@ -98,14 +98,20 @@ class Settings(BaseSettings):
     SMTP_PASSWORD: str | None = None
     SMTP_FROM: str | None = None
 
-    # Shared ai-core-service face-inference (apps/face :8089). Both must be set.
-    AI_CORE_FACE_URL: str = ""
+    # Shared ai-core-service (opt-in). Explicit process URLs win; else
+    # AI_CORE_MGMT_URL → {mgmt}/v1/core/{gateway|face|vision|registry}.
+    # All process flags also require AI_CORE_API_KEY.
+    AI_CORE_URL: str = ""
+    AI_CORE_MGMT_URL: str = ""
     AI_CORE_API_KEY: str = ""
+    AI_CORE_TIMEOUT_SECONDS: float = 60.0
+    # Shared ai-core-service face-inference (apps/face :8089).
+    AI_CORE_FACE_URL: str = ""
     AI_CORE_FACE_TIMEOUT_SECONDS: float = 30.0
-    # Shared ai-core-service vision-inference (apps/vision :8090). Both URL + key.
+    # Shared ai-core-service vision-inference (apps/vision :8090).
     AI_CORE_VISION_URL: str = ""
     AI_CORE_VISION_TIMEOUT_SECONDS: float = 30.0
-    # Shared ai-core-service model-registry (apps/registry :8091). Both URL + key.
+    # Shared ai-core-service model-registry (apps/registry :8091).
     # Tenant Postgres remains catalog SoT; flag enables dual-write of weights.
     AI_CORE_REGISTRY_URL: str = ""
     AI_CORE_REGISTRY_TIMEOUT_SECONDS: float = 120.0

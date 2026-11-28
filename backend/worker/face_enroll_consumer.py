@@ -42,10 +42,13 @@ def process_face_enroll_sync(task: dict, database_url: str, device: str) -> None
             _safe_unlink(path)
             return
 
-        # Prefer shared ai-core face embed when configured (AI_CORE_FACE_URL + key).
+        # Prefer shared ai-core face embed when configured
+        # (AI_CORE_FACE_URL or AI_CORE_MGMT_URL + key).
+        from ivap_vision.ai_core_urls import ai_core_api_key, resolve_ai_core_process_url
+
         ws = get_worker_settings()
-        face_url = (getattr(ws, "AI_CORE_FACE_URL", "") or "").strip()
-        face_key = (getattr(ws, "AI_CORE_API_KEY", "") or "").strip()
+        face_url = resolve_ai_core_process_url("face")
+        face_key = ai_core_api_key()
         if face_url and face_key:
             try:
                 import httpx
