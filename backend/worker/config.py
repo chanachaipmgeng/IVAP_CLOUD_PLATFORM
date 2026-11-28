@@ -38,6 +38,9 @@ class WorkerSettings(BaseSettings):
     AI_CORE_FACE_URL: str = ""
     AI_CORE_API_KEY: str = ""
     AI_CORE_FACE_TIMEOUT_SECONDS: float = 30.0
+    # Shared ai-core-service vision-inference (YOLO detect). Both URL + key.
+    AI_CORE_VISION_URL: str = ""
+    AI_CORE_VISION_TIMEOUT_SECONDS: float = 30.0
 
     model_config = SettingsConfigDict(
         env_file=".env",
