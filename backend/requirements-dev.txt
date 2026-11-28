@@ -6,7 +6,7 @@
 ruff==0.17.4
 
 # Static typing (config: pyproject.toml [tool.mypy]; strict for app.core / app.schemas)
-mypy==1.19.1
+mypy==2.4.1
 types-PyYAML==6.0.12.20250915
 types-redis==4.6.0.20241004
 types-jsonschema==4.25.1.20250822
