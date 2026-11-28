@@ -30,7 +30,7 @@ class _FakeDetModel:
     def detect(self, img, max_num=0, metric="default"):
         bboxes = np.array(
             [
-                [10.0 * i, 10.0, 50.0 + 10.0 * i, 60.0, 0.9 - 0.1 * i]
+                [10.0 * i, 10.0, 120.0 + 10.0 * i, 140.0, 0.9 - 0.1 * i]
                 for i in range(self.n_faces)
             ],
             dtype=np.float32,

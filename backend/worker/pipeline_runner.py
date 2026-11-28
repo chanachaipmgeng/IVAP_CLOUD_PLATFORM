@@ -132,26 +132,16 @@ def _sync_open_capture_prime(
     prime_timeout_sec: float,
     stop_requested: Callable[[], bool],
 ) -> cv2.VideoCapture | None:
-    """Open capture and (for RTSP/RTMP) drain buffered frames until first decode or timeout.
-    Runs in a worker thread — use ``time.sleep``, not ``asyncio.sleep``."""
-    cap = open_video_capture(stream_url, protocol)
-    if not cap.isOpened():
-        return None
-    url_l = (stream_url or "").lower()
-    proto_l = str(protocol or "").lower()
-    if url_l.startswith(("rtsp://", "rtmp://")) or proto_l in ("rtsp", "rtmp"):
-        with contextlib.suppress(Exception):
-            cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)
-        deadline = time.monotonic() + max(0.5, prime_timeout_sec)
-        while time.monotonic() < deadline:
-            if stop_requested():
-                cap.release()
-                return None
-            ret_pr, _fr = cap.read()
-            if ret_pr:
-                break
-            time.sleep(0.02)
-    return cap
+    """Open capture and, for RTSP/RTMP, drain until the first decoded frame.
+
+    Implementation lives in ``ivap_vision.hw_video_capture.open_capture_prime``
+    so camera preview does not import this private helper.
+    """
+    from ivap_vision.hw_video_capture import open_capture_prime
+
+    return open_capture_prime(
+        stream_url, protocol, prime_timeout_sec, stop_requested
+    )
 
 
 def _release_capture_safely(obj: Any) -> None:

@@ -106,6 +106,16 @@ async def process_face_enroll_tasks(redis_client: aioredis.Redis) -> None:
                 logger.error("Invalid JSON on face enroll queue: %s", payload[:200])
                 continue
 
+            from ivap_vision.jobs import job_version_supported
+
+            if not job_version_supported(task):
+                logger.error(
+                    "Unsupported face enroll version=%s payload=%s",
+                    task.get("version"),
+                    payload[:200],
+                )
+                continue
+
             face_enroll_job_enter()
             try:
                 await loop.run_in_executor(

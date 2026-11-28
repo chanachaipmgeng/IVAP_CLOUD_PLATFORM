@@ -25,7 +25,7 @@ ignore = [
 ]
 
 [tool.ruff.lint.isort]
-known-first-party = ["app", "worker", "scripts"]
+known-first-party = ["app", "ivap_vision", "worker", "scripts"]
 
 [tool.ruff.lint.flake8-bugbear]
 # FastAPI dependency-injection markers are evaluated once at import time by design.
