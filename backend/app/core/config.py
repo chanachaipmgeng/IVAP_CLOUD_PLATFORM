@@ -105,6 +105,10 @@ class Settings(BaseSettings):
     # Shared ai-core-service vision-inference (apps/vision :8090). Both URL + key.
     AI_CORE_VISION_URL: str = ""
     AI_CORE_VISION_TIMEOUT_SECONDS: float = 30.0
+    # Shared ai-core-service model-registry (apps/registry :8091). Both URL + key.
+    # Tenant Postgres remains catalog SoT; flag enables dual-write of weights.
+    AI_CORE_REGISTRY_URL: str = ""
+    AI_CORE_REGISTRY_TIMEOUT_SECONDS: float = 120.0
 
     model_config = SettingsConfigDict(
         env_file=".env",
