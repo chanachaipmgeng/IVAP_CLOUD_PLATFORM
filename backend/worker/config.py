@@ -34,6 +34,11 @@ class WorkerSettings(BaseSettings):
     METRICS_PORT_TRAINING: int = 9101
     ENABLE_METRICS_EXPORTER: bool = True
 
+    # Shared ai-core-service face-inference (enroll extract). Both must be set.
+    AI_CORE_FACE_URL: str = ""
+    AI_CORE_API_KEY: str = ""
+    AI_CORE_FACE_TIMEOUT_SECONDS: float = 30.0
+
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",

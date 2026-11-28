@@ -59,6 +59,24 @@ def insightface_runtime_available() -> bool:
 
 
 def extract_embedding(image_bytes: bytes) -> list[float] | None:
+    # Optional shared ai-core face process (AI_CORE_FACE_URL + AI_CORE_API_KEY).
+    try:
+        from app.services.ai_core_face import ai_core_face_enabled, face_embed
+
+        if ai_core_face_enabled():
+            remote = face_embed(image_bytes, max_faces=1)
+            if remote is not None:
+                faces = remote.get("faces") or []
+                if not faces:
+                    return None
+                emb = faces[0].get("embedding") or []
+                if len(emb) != 512:
+                    logger.warning("ai-core face embed dim %s != 512; ignoring", len(emb))
+                else:
+                    return [float(v) for v in emb]
+    except Exception:
+        logger.exception("ai-core face embed path crashed; falling back to local")
+
     recognizer = _recognizer()
     if recognizer is None:
         return None
@@ -71,6 +89,42 @@ def extract_embedding(image_bytes: bytes) -> list[float] | None:
 
 def validate_face_image(image_bytes: bytes) -> dict:
     """Check image quality for face enrollment without storing an embedding."""
+    try:
+        from app.services.ai_core_face import ai_core_face_enabled, face_detect, face_quality
+
+        if ai_core_face_enabled():
+            q = face_quality(image_bytes)
+            det = face_detect(image_bytes)
+            if q is not None and det is not None:
+                faces = det.get("faces") or []
+                if not faces:
+                    return {"valid": False, "error": "No face detected", "face_count": 0}
+                best = max(faces, key=lambda f: float(f.get("score") or 0.0))
+                face_w = float(best.get("width") or 0.0)
+                face_h = float(best.get("height") or 0.0)
+                score = float(best.get("score") or 0.0)
+                issues = list((q.get("scores") or {}).get("issues") or [])
+                if not q.get("ok"):
+                    reason = q.get("reason") or "Quality check failed"
+                    if reason not in issues:
+                        issues.append(reason)
+                if score < MIN_DET_SCORE:
+                    issues.append(f"Low confidence ({score:.2f})")
+                if face_w < MIN_FACE_SIZE or face_h < MIN_FACE_SIZE:
+                    issues.append(f"Face too small ({int(face_w)}x{int(face_h)}px)")
+                if len(faces) > 1:
+                    issues.append(f"Multiple faces detected ({len(faces)})")
+                return {
+                    "valid": len(issues) == 0 and bool(q.get("ok")),
+                    "face_count": len(faces),
+                    "confidence": round(score, 3),
+                    "face_size": [int(face_w), int(face_h)],
+                    "issues": issues,
+                    "provider": "ai-core",
+                }
+    except Exception:
+        logger.exception("ai-core face validate path crashed; falling back to local")
+
     recognizer = _recognizer()
     if recognizer is None:
         return {
