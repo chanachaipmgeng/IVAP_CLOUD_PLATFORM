@@ -13,7 +13,7 @@ existing ``ai_model_versions`` table — no parallel registry table.
 | Service | ``app/services/model_registry_service.py`` |
 | Bootstrap local weights | ``python -m scripts.register_local_models [--models-dir …] [--dry-run]`` |
 | Model card template | [`docs/model-cards/TEMPLATE.md`](./model-cards/TEMPLATE.md) |
-| Optional shared registry | ``AI_CORE_REGISTRY_URL`` + ``AI_CORE_API_KEY`` → dual-write to ai-core ``apps/registry`` (:8091); see ``app/services/ai_core_registry.py``. Tenant Postgres stays catalog SoT. |
+| Optional shared registry | ``AI_CORE_REGISTRY_URL`` (or ``AI_CORE_MGMT_URL`` → ``/v1/core/registry``) + ``AI_CORE_API_KEY`` → dual-write to ai-core ``apps/registry`` (:8091); see ``app/services/ai_core_registry.py``. Tenant Postgres stays catalog SoT. See also [`docs/ai-core-cutover.md`](./ai-core-cutover.md). |
 
 ### Register a local weight (no S3)
 

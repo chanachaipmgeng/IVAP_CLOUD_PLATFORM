@@ -8,6 +8,7 @@ from typing import Any
 import httpx
 
 from app.core.config import get_settings
+from ivap_vision.ai_core_urls import ai_core_api_key, resolve_ai_core_process_url
 
 logger = logging.getLogger(__name__)
 
@@ -15,10 +16,7 @@ _client: httpx.Client | None = None
 
 
 def ai_core_face_enabled() -> bool:
-    settings = get_settings()
-    return bool(
-        (settings.AI_CORE_FACE_URL or "").strip() and (settings.AI_CORE_API_KEY or "").strip()
-    )
+    return bool(resolve_ai_core_process_url("face") and ai_core_api_key())
 
 
 def reset_ai_core_face_client() -> None:
@@ -35,10 +33,12 @@ def reset_ai_core_face_client() -> None:
 def _client_or_raise() -> httpx.Client:
     global _client
     settings = get_settings()
-    url = (settings.AI_CORE_FACE_URL or "").strip().rstrip("/")
-    key = (settings.AI_CORE_API_KEY or "").strip()
+    url = resolve_ai_core_process_url("face")
+    key = ai_core_api_key()
     if not url or not key:
-        raise RuntimeError("AI_CORE_FACE_URL / AI_CORE_API_KEY not configured")
+        raise RuntimeError(
+            "AI_CORE_FACE_URL (or AI_CORE_MGMT_URL) / AI_CORE_API_KEY not configured"
+        )
     if _client is None:
         timeout = float(settings.AI_CORE_FACE_TIMEOUT_SECONDS or 30.0)
         _client = httpx.Client(

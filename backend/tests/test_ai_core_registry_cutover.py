@@ -28,6 +28,7 @@ from app.services import ai_core_registry
 def _reset(monkeypatch: pytest.MonkeyPatch):
     ai_core_registry.reset_ai_core_registry_client()
     monkeypatch.setenv("AI_CORE_REGISTRY_URL", "")
+    monkeypatch.setenv("AI_CORE_MGMT_URL", "")
     monkeypatch.setenv("AI_CORE_API_KEY", "")
     get_settings.cache_clear()
     yield

@@ -3,8 +3,9 @@ Ultralytics YOLO wrapper (PyTorch). When the installed Torch wheel lacks the hos
 compute capability, ``model_cache.acquire_yolo`` resolves the device via ``torch_device.effective_yolo_device``.
 For GPU inference without compatible Torch, a future option is ONNX + onnxruntime-gpu.
 
-Optional cutover: when ``AI_CORE_VISION_URL`` + ``AI_CORE_API_KEY`` are set and tracking is
-off, ``predict`` / ``predict_batch`` call ai-core ``apps/vision`` and fall back locally on error.
+Optional cutover: when ``AI_CORE_VISION_URL`` (or ``AI_CORE_MGMT_URL``) + ``AI_CORE_API_KEY``
+are set and tracking is off, ``predict`` / ``predict_batch`` call ai-core ``apps/vision``
+and fall back locally on error.
 """
 
 import logging

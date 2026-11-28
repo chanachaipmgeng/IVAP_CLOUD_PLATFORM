@@ -2,23 +2,13 @@
 
 from __future__ import annotations
 
-import sys
+import os
 from unittest.mock import MagicMock, patch
 
 import numpy as np
 import pytest
 
-# Keep collection light when optional ML deps are absent in the host venv.
-sys.modules.setdefault("PIL", MagicMock())
-sys.modules.setdefault("PIL.Image", MagicMock())
-sys.modules.setdefault("ivap_vision", MagicMock())
-sys.modules.setdefault("ivap_vision.models", MagicMock())
-sys.modules.setdefault("ivap_vision.models.face_recognizer", MagicMock())
-sys.modules.setdefault("ivap_vision.model_cache", MagicMock())
-
 # Required Settings fields before importing app.core.config consumers.
-import os
-
 os.environ.setdefault("DATABASE_URL", "sqlite+aiosqlite:///:memory:")
 os.environ.setdefault("SECRET_KEY", "test-secret-key-for-unit-tests-32chars")
 os.environ.setdefault("RATELIMIT_STORAGE_URI", "memory://")
@@ -32,6 +22,7 @@ from app.services import embedding_service
 def _reset(monkeypatch: pytest.MonkeyPatch):
     ai_core_face.reset_ai_core_face_client()
     monkeypatch.setenv("AI_CORE_FACE_URL", "")
+    monkeypatch.setenv("AI_CORE_MGMT_URL", "")
     monkeypatch.setenv("AI_CORE_API_KEY", "")
     get_settings.cache_clear()
     yield
