@@ -42,11 +42,46 @@ def process_face_enroll_sync(task: dict, database_url: str, device: str) -> None
             _safe_unlink(path)
             return
 
-        fr, rel = acquire_face(device, None, (640, 640))
-        try:
-            emb = fr.get_embedding(frame)
-        finally:
-            rel()
+        # Prefer shared ai-core face embed when configured (AI_CORE_FACE_URL + key).
+        ws = get_worker_settings()
+        face_url = (getattr(ws, "AI_CORE_FACE_URL", "") or "").strip()
+        face_key = (getattr(ws, "AI_CORE_API_KEY", "") or "").strip()
+        if face_url and face_key:
+            try:
+                import httpx
+
+                ok, buf = cv2.imencode(".jpg", frame)
+                if ok:
+                    timeout = float(getattr(ws, "AI_CORE_FACE_TIMEOUT_SECONDS", 30.0) or 30.0)
+                    with httpx.Client(
+                        base_url=face_url.rstrip("/"),
+                        timeout=httpx.Timeout(timeout, connect=10.0),
+                        headers={"X-API-Key": face_key},
+                    ) as client:
+                        resp = client.post(
+                            "/v1/vision/face/embed",
+                            data={"maxFaces": "1", "preCropped": "false"},
+                            files={"file": ("enroll.jpg", buf.tobytes(), "image/jpeg")},
+                        )
+                        resp.raise_for_status()
+                        faces = (resp.json() or {}).get("faces") or []
+                        if faces and len(faces[0].get("embedding") or []) == 512:
+                            import numpy as np
+
+                            emb = np.asarray(faces[0]["embedding"], dtype=np.float32)
+            except Exception:
+                logger.warning(
+                    "ai-core face embed failed for enroll job=%s; falling back to local",
+                    job_id,
+                    exc_info=True,
+                )
+
+        if emb is None:
+            fr, rel = acquire_face(device, None, (640, 640))
+            try:
+                emb = fr.get_embedding(frame)
+            finally:
+                rel()
     except Exception:
         logger.exception("Face enroll extraction failed job=%s", job_id)
 

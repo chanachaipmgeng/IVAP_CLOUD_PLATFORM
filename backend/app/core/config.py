@@ -98,6 +98,11 @@ class Settings(BaseSettings):
     SMTP_PASSWORD: str | None = None
     SMTP_FROM: str | None = None
 
+    # Shared ai-core-service face-inference (apps/face :8089). Both must be set.
+    AI_CORE_FACE_URL: str = ""
+    AI_CORE_API_KEY: str = ""
+    AI_CORE_FACE_TIMEOUT_SECONDS: float = 30.0
+
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",
