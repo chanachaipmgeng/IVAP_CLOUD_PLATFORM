@@ -2,16 +2,19 @@
 
 Postgres ``ai_models`` / ``ai_model_versions`` remain the tenant catalog SoT.
 When ``AI_CORE_REGISTRY_URL`` + ``AI_CORE_API_KEY`` are both set, register /
-activate also dual-write weight metadata (+ artifact bytes when on disk) to the
-shared registry. Remote failures are logged and ignored so tenant ops stay up.
+activate also dual-write weight metadata (+ artifact bytes when on disk under
+``MODELS_DIR``) to the shared registry. Remote failures are logged and ignored
+so tenant ops stay up.
 """
 
 from __future__ import annotations
 
 import logging
 import os
+import re
 from pathlib import Path
 from typing import Any
+from urllib.parse import unquote, urlparse
 from uuid import UUID
 
 import httpx
@@ -21,6 +24,12 @@ from app.core.config import get_settings
 logger = logging.getLogger(__name__)
 
 _client: httpx.AsyncClient | None = None
+
+# Path-segment charset (same as model-key sanitizer; no slashes / ``..``).
+# Versions stay ≤80 (API schema); model keys need headroom for ``ivap_{uuid}_{name}``.
+_SAFE_PATH_CHARSET = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
+_VERSION_MAX_LEN = 80
+_MODEL_KEY_MAX_LEN = 200
 
 
 def ai_core_registry_enabled() -> bool:
@@ -44,6 +53,92 @@ def ai_core_model_key(company_id: UUID | str, name: str) -> str:
         c if (c.isalnum() or c in "-_.") else "_" for c in (name or "").strip()
     )[:120] or "model"
     return f"ivap_{company_id}_{safe}"
+
+
+def sanitize_registry_label(
+    value: str | None,
+    *,
+    field: str = "label",
+    max_len: int | None = None,
+) -> str | None:
+    """Allowlist a registry path segment (version / model_key).
+
+    Rejects empty values, overlong labels, path separators, and ``..`` traversal.
+    Returns ``None`` when unsafe so callers can skip privileged remote calls.
+    """
+    raw = (value or "").strip()
+    if not raw:
+        return None
+    limit = max_len
+    if limit is None:
+        limit = _MODEL_KEY_MAX_LEN if field == "model_key" else _VERSION_MAX_LEN
+    if len(raw) > limit:
+        logger.warning("rejecting unsafe ai-core registry %s (length)", field)
+        return None
+    if ".." in raw or "/" in raw or "\\" in raw or "\x00" in raw:
+        logger.warning(
+            "rejecting unsafe ai-core registry %s (traversal/separator)", field
+        )
+        return None
+    if not _SAFE_PATH_CHARSET.match(raw):
+        logger.warning("rejecting unsafe ai-core registry %s (charset)", field)
+        return None
+    return raw
+
+
+def _models_dir_root() -> Path | None:
+    root = (get_settings().MODELS_DIR or "").strip()
+    if not root:
+        return None
+    try:
+        return Path(root).expanduser().resolve()
+    except OSError:
+        return Path(os.path.abspath(root))
+
+
+def _coerce_local_path(file_path: str | None) -> str | None:
+    """Normalize ``file_path`` or a ``file://`` URI to a local filesystem path."""
+    raw = (file_path or "").strip()
+    if not raw:
+        return None
+    if raw.startswith("file:"):
+        parsed = urlparse(raw)
+        path = unquote(parsed.path or "")
+        if os.name == "nt" and path.startswith("/") and len(path) > 2 and path[2] == ":":
+            path = path[1:]
+        return path or None
+    return raw
+
+
+def confined_weight_path(file_path: str | None) -> Path | None:
+    """Return a readable weight path only when it resolves under ``MODELS_DIR``.
+
+    Prevents dual-write from POSTing arbitrary host files the API process can
+    read (cross-tenant weights, env material, etc.) to the shared registry.
+    """
+    local = _coerce_local_path(file_path)
+    if not local:
+        return None
+    root = _models_dir_root()
+    if root is None:
+        logger.warning("MODELS_DIR unset; refusing ai-core weight upload")
+        return None
+    try:
+        resolved = Path(local).expanduser().resolve()
+    except OSError:
+        return None
+    if not resolved.is_file():
+        return None
+    try:
+        resolved.relative_to(root)
+    except ValueError:
+        logger.warning(
+            "refusing ai-core weight upload outside MODELS_DIR (%s not under %s)",
+            resolved,
+            root,
+        )
+        return None
+    return resolved
 
 
 async def _client_or_raise() -> httpx.AsyncClient:
@@ -79,15 +174,18 @@ async def list_models() -> dict[str, Any] | None:
 async def get_model(model_key: str) -> dict[str, Any] | None:
     if not ai_core_registry_enabled():
         return None
+    safe_key = sanitize_registry_label(model_key, field="model_key")
+    if safe_key is None:
+        return None
     try:
         client = await _client_or_raise()
-        resp = await client.get(f"/v1/models/{model_key}")
+        resp = await client.get(f"/v1/models/{safe_key}")
         if resp.status_code == 404:
             return None
         resp.raise_for_status()
         return resp.json()
     except Exception as exc:  # noqa: BLE001
-        logger.warning("ai-core registry get(%s) failed: %s", model_key, exc)
+        logger.warning("ai-core registry get(%s) failed: %s", safe_key, exc)
         return None
 
 
@@ -102,20 +200,25 @@ async def register_model(
     metrics: dict[str, Any] | None = None,
     activate: bool = False,
 ) -> dict[str, Any] | None:
-    """POST /v1/models/register (multipart when a local weight exists, else JSON)."""
+    """POST /v1/models/register (multipart when a confined local weight exists, else JSON)."""
     if not ai_core_registry_enabled():
+        return None
+    safe_key = sanitize_registry_label(model_key, field="model_key")
+    safe_version = sanitize_registry_label(version, field="version")
+    if safe_key is None or safe_version is None:
         return None
     try:
         client = await _client_or_raise()
-        path = (file_path or "").strip()
-        use_multipart = bool(path and os.path.isfile(path) and metrics is None)
+        weight = confined_weight_path(file_path)
+        use_multipart = bool(weight is not None and metrics is None)
 
         if use_multipart:
             import json
 
+            assert weight is not None
             data: dict[str, str] = {
-                "modelKey": model_key,
-                "version": version,
+                "modelKey": safe_key,
+                "version": safe_version,
                 "activate": "true" if activate else "false",
             }
             if storage_uri:
@@ -124,15 +227,15 @@ async def register_model(
                 data["sha256"] = sha256
             if class_list is not None:
                 data["classList"] = json.dumps(list(class_list))
-            raw = Path(path).read_bytes()
+            raw = weight.read_bytes()
             files = {
-                "file": (Path(path).name, raw, "application/octet-stream"),
+                "file": (weight.name, raw, "application/octet-stream"),
             }
             resp = await client.post("/v1/models/register", data=data, files=files)
         else:
             body: dict[str, Any] = {
-                "modelKey": model_key,
-                "version": version,
+                "modelKey": safe_key,
+                "version": safe_version,
                 "activate": bool(activate),
             }
             if storage_uri:
@@ -143,11 +246,11 @@ async def register_model(
                 body["classList"] = list(class_list)
             if metrics is not None:
                 body["metrics"] = metrics
-            if path and os.path.isfile(path):
+            if weight is not None:
                 import base64
 
                 body["artifactBase64"] = base64.b64encode(
-                    Path(path).read_bytes()
+                    weight.read_bytes()
                 ).decode("ascii")
             resp = await client.post("/v1/models/register", json=body)
 
@@ -156,8 +259,8 @@ async def register_model(
     except Exception as exc:  # noqa: BLE001
         logger.warning(
             "ai-core registry register(%s@%s) failed; keeping local SoT: %s",
-            model_key,
-            version,
+            safe_key,
+            safe_version,
             exc,
         )
         return None
@@ -166,10 +269,14 @@ async def register_model(
 async def activate_model_version(model_key: str, version: str) -> dict[str, Any] | None:
     if not ai_core_registry_enabled():
         return None
+    safe_key = sanitize_registry_label(model_key, field="model_key")
+    safe_version = sanitize_registry_label(version, field="version")
+    if safe_key is None or safe_version is None:
+        return None
     try:
         client = await _client_or_raise()
         resp = await client.post(
-            f"/v1/models/{model_key}/versions/{version}/activate"
+            f"/v1/models/{safe_key}/versions/{safe_version}/activate"
         )
         if resp.status_code == 404:
             return None
@@ -177,7 +284,10 @@ async def activate_model_version(model_key: str, version: str) -> dict[str, Any]
         return resp.json()
     except Exception as exc:  # noqa: BLE001
         logger.warning(
-            "ai-core registry activate(%s@%s) failed: %s", model_key, version, exc
+            "ai-core registry activate(%s@%s) failed: %s",
+            safe_key,
+            safe_version,
+            exc,
         )
         return None
 
@@ -185,10 +295,14 @@ async def activate_model_version(model_key: str, version: str) -> dict[str, Any]
 async def download_artifact(model_key: str, version: str) -> bytes | None:
     if not ai_core_registry_enabled():
         return None
+    safe_key = sanitize_registry_label(model_key, field="model_key")
+    safe_version = sanitize_registry_label(version, field="version")
+    if safe_key is None or safe_version is None:
+        return None
     try:
         client = await _client_or_raise()
         resp = await client.get(
-            f"/v1/models/{model_key}/versions/{version}/artifact"
+            f"/v1/models/{safe_key}/versions/{safe_version}/artifact"
         )
         if resp.status_code == 404:
             return None
@@ -196,7 +310,10 @@ async def download_artifact(model_key: str, version: str) -> bytes | None:
         return resp.content
     except Exception as exc:  # noqa: BLE001
         logger.warning(
-            "ai-core registry artifact(%s@%s) failed: %s", model_key, version, exc
+            "ai-core registry artifact(%s@%s) failed: %s",
+            safe_key,
+            safe_version,
+            exc,
         )
         return None
 
