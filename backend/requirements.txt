@@ -1,20 +1,20 @@
 # FastAPI & Server
-fastapi==0.115.6
-uvicorn[standard]==0.34.0
-python-multipart==0.0.20
+fastapi==0.165.0
+uvicorn[standard]==0.54.0
+python-multipart==0.0.34
 
 # Database
-sqlalchemy[asyncio]==2.0.36
-asyncpg==0.30.0
-alembic==1.14.1
-pgvector==0.3.6
+sqlalchemy[asyncio]==2.1.9
+asyncpg==0.32.0
+alembic==1.20.1
+pgvector==0.5.1
 
 # Pydantic
-pydantic[email]==2.10.4
-pydantic-settings==2.7.1
+pydantic[email]==2.14.4
+pydantic-settings==2.16.3
 
 # Auth & Security
-PyJWT==2.10.1
+PyJWT==2.15.1
 bcrypt==4.2.1
 cryptography>=42.0.0
 
@@ -23,20 +23,20 @@ redis[hiredis]>=4.2.0
 
 # Kafka durable broker (Phase 5 plan) — opt-in via ENABLE_KAFKA_BROKER=1.
 # ถ้า broker ไม่พร้อม ระบบจะ fallback ไป Redis Pub/Sub ตามเดิม.
-aiokafka==0.12.0
+aiokafka==0.15.0
 
 # ClickHouse OLAP analytics (Phase 6 plan) — opt-in via ENABLE_CLICKHOUSE_ANALYTICS=1
 clickhouse-connect==0.8.10
 
 # Rate Limiting & Caching
-slowapi==0.1.9
+slowapi==0.1.10
 fastapi-cache2[redis]>=0.2.2
 
 # Monitoring
 prometheus-fastapi-instrumentator==7.0.0
 
 # Image Processing
-numpy==2.2.1
+numpy==2.5.5
 pillow==11.1.0
 # AI Studio Playground decodes uploads with cv2; headless = no GUI deps in slim Docker image
 opencv-python-headless==4.10.0.84
@@ -45,17 +45,17 @@ opencv-python-headless==4.10.0.84
 # Face enrollment: InsightFace runs on the inference worker; API queues via Redis (see face_enroll_queue).
 
 # HTTP Client
-httpx==0.28.1
+httpx==0.29.0
 
 # Event-envelope JSON Schema validation (Schema Registry integration)
-jsonschema==4.23.0
+jsonschema==4.26.0
 
 # Integration S3 media delivery — opt-in via ENABLE_INTEGRATION_S3_MEDIA=1
-boto3==1.35.99
+boto3==1.44.12
 
 # TOTP enrollment QR codes (pure-python, no C deps, no image libs — emits
 # inline SVG so the API returns a self-contained QR with no extra asset route)
-segno==1.6.1
+segno==1.6.6
 
 # WebSocket
 websockets==14.1
@@ -64,7 +64,7 @@ websockets==14.1
 pytest==8.3.4
 pytest-asyncio==0.25.0
 pytest-cov==6.0.0
-aiosqlite==0.20.0
+aiosqlite==0.22.1
 # Contract tests (property-based against the OpenAPI schema). Pinned <4 because
 # schemathesis 4.x requires pytest 9, which collides with pytest-asyncio.
 schemathesis>=3.39,<4
