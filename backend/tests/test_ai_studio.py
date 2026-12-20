@@ -652,6 +652,133 @@ async def test_playground_model_preview_default(
     )
 
 
+async def _create_yolo_model(
+    db_session: AsyncSession, company: Company, name: str, classes: list[str]
+):
+    from app.models.vision import AIModel
+
+    model = AIModel(
+        id=uuid4(),
+        company_id=company.id,
+        name=name,
+        model_type="yolov8",
+        file_path=f"/app/models_store/{name}.pt",
+        version="1",
+        config={"classes": classes},
+        is_active=True,
+    )
+    db_session.add(model)
+    await db_session.commit()
+    await db_session.refresh(model)
+    return model
+
+
+@pytest.mark.asyncio
+async def test_compare_models_returns_latest_completed_evaluation(
+    client: AsyncClient,
+    company_admin_user: User,
+    db_session: AsyncSession,
+    test_company: Company,
+):
+    from datetime import UTC, datetime, timedelta
+
+    from app.models.model_evaluation import ModelEvaluation
+
+    left = await _create_yolo_model(db_session, test_company, "LeftCam", ["box"])
+    right = await _create_yolo_model(db_session, test_company, "RightCam", ["helmet"])
+    now = datetime.now(UTC)
+    db_session.add_all(
+        [
+            ModelEvaluation(
+                id=uuid4(),
+                company_id=test_company.id,
+                ai_model_id=left.id,
+                split="val",
+                status="completed",
+                metrics={"mAP50": 0.4, "precision": 0.5, "recall": 0.6},
+                per_class={"box": {"AP50": 0.4}},
+                class_names={"names": ["box"]},
+                completed_at=now - timedelta(hours=2),
+                created_at=now - timedelta(hours=2),
+            ),
+            ModelEvaluation(
+                id=uuid4(),
+                company_id=test_company.id,
+                ai_model_id=left.id,
+                split="val",
+                status="completed",
+                metrics={"mAP50": 0.91, "precision": 0.88, "recall": 0.8},
+                per_class={"box": {"AP50": 0.91}},
+                class_names={"names": ["box"]},
+                completed_at=now,
+                created_at=now,
+            ),
+            ModelEvaluation(
+                id=uuid4(),
+                company_id=test_company.id,
+                ai_model_id=left.id,
+                split="val",
+                status="failed",
+                metrics={"mAP50": 0.1},
+                created_at=now + timedelta(minutes=1),
+            ),
+        ]
+    )
+    await db_session.commit()
+
+    headers = get_auth_headers(company_admin_user)
+    response = await client.get(
+        "/api/v1/ai-studio/models/compare",
+        headers=headers,
+        params={"left_id": str(left.id), "right_id": str(right.id)},
+    )
+    assert response.status_code == 200
+    body = response.json()
+    assert body["left"]["name"] == "LeftCam"
+    assert body["left"]["class_list"] == ["box"]
+    assert body["left"]["evaluation"]["metrics"]["mAP50"] == 0.91
+    assert body["left"]["evaluation"]["class_names"] == ["box"]
+    assert body["right"]["name"] == "RightCam"
+    assert body["right"]["evaluation"] is None
+
+
+@pytest.mark.asyncio
+async def test_playground_image_accepts_camera_source_kind(
+    client: AsyncClient,
+    company_admin_user: User,
+    monkeypatch: pytest.MonkeyPatch,
+):
+    seen: dict[str, str] = {}
+
+    async def fake_infer(*_args, **kwargs):
+        seen["source_kind"] = kwargs.get("source_kind")
+        return {
+            "detections": [],
+            "annotated_image_url": None,
+            "processing_time_ms": 1.0,
+            "input_meta": {"source_kind": kwargs.get("source_kind")},
+        }
+
+    monkeypatch.setattr(
+        "app.api.v1.endpoints.ai_studio.ai_studio_service.run_playground_inference_via_worker",
+        fake_infer,
+    )
+    headers = get_auth_headers(company_admin_user)
+    response = await client.post(
+        "/api/v1/ai-studio/playground/image",
+        headers=headers,
+        data={
+            "algorithm_code": "yolov8",
+            "confidence": "0.5",
+            "source_kind": "camera",
+        },
+        files={"file": ("camera-frame.jpg", b"\xff\xd8\xff\xd9", "image/jpeg")},
+    )
+    assert response.status_code == 200
+    assert seen["source_kind"] == "camera"
+    assert response.json()["input_meta"]["source_kind"] == "camera"
+
+
 def test_sanitize_train_extras_whitelist():
     from worker.yolo_train_runner import sanitize_train_extras
 

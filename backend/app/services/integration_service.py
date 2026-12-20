@@ -18,6 +18,7 @@ from app.core.exceptions import NotFoundException
 from app.models.event import Event
 from app.models.integration import IntegrationDelivery, IntegrationEndpoint
 from app.services import integration_mapper
+from app.services.integration_facts import extract_event_facts, facts_match_filter
 from app.services.integration_media import (
     normalize_media_delivery_mode,
     validate_media_delivery_for_transport,
@@ -347,6 +348,8 @@ def endpoint_matches_event(
     event_type: str,
     severity: str | None,
     pipeline_id: UUID | None = None,
+    facts: dict | None = None,
+    payload: dict | None = None,
 ) -> bool:
     filter_cfg = (
         endpoint.event_filter if isinstance(endpoint.event_filter, dict) else {}
@@ -372,6 +375,15 @@ def endpoint_matches_event(
             and str(severity or "info").strip().casefold() not in allowed_sev
         ):
             return False
+    needs_facts = (
+        str(filter_cfg.get("identity") or "").strip()
+        or isinstance(filter_cfg.get("person_ids"), list)
+        or filter_cfg.get("min_box_count") is not None
+    )
+    if needs_facts:
+        resolved = facts if isinstance(facts, dict) else extract_event_facts(payload)
+        if not facts_match_filter(filter_cfg, resolved):
+            return False
     return True
 
 
@@ -390,12 +402,15 @@ async def schedule_deliveries_for_event(
     )
     endpoints = list(result.scalars().all())
     deliveries: list[IntegrationDelivery] = []
+    facts = extract_event_facts(getattr(event, "payload", None))
     for endpoint in endpoints:
         if not endpoint_matches_event(
             endpoint,
             event_type=event.event_type,
             severity=getattr(event, "severity", None),
             pipeline_id=getattr(event, "pipeline_id", None),
+            facts=facts,
+            payload=getattr(event, "payload", None),
         ):
             continue
         delivery = IntegrationDelivery(
@@ -504,6 +519,7 @@ def build_canonical_payload(event: Event) -> dict:
             "clip_url": _resolve_outbound_media_url(event.clip_url),
         },
         "payload": event.payload or {},
+        "facts": extract_event_facts(event.payload or {}),
     }
 
 

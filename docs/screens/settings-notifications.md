@@ -1,6 +1,6 @@
 # Settings — แจ้งเตือน — `settings-notifications`
 
-**อัปเดต:** 2026-06-19  
+**อัปเดต:** 2026-12-20  
 **Product Hub:** [`settings-notifications`](../product-hub/ivap-product-overview.html#screens) · Snapshot: `docs/product-hub/screenshots/settings-notifications.png`  
 **Route:** `/app/settings/notifications` · **PPE P0:** ขั้นที่ 6
 
@@ -41,6 +41,12 @@ ivap-panel form:
   ปุ่ม Save
 test channels section:
   ปุ่มทดสอบ line | webhook | telegram | discord | email
+per-device sound panel:
+  enable + volume (localStorage ของเบราว์เซอร์นี้)
+tenant sound registry panel:
+  default sound + custom upload
+  default toast duration (วินาที, 3–30)
+  แถวต่อชนิดอีเวนต์: เสียง + ระยะเวลา toast (ว่าง = ใช้ค่าเริ่มต้น)
 Settings nav rail (ซ้าย) — รายการอื่นตาม RBAC
 ```
 
@@ -55,6 +61,9 @@ Settings nav rail (ซ้าย) — รายการอื่นตาม RBA
 | Test LINE | คลิก | `POST /settings/test-notification` channel=line |
 | Test Email | คลิก | ต้องเปิด email + recipients |
 | Email toggle | ปิด | recipients readonly + hint |
+| Default / per-type sound | เลือก | PUT `/settings/sound-registry` |
+| Default toast seconds | blur / Enter | PUT `toast_seconds` (3–30) |
+| Per-type toast seconds | blur / Enter | PUT `toast_by_type`; ว่างส่ง `null` เพื่อลบ override |
 
 ---
 
@@ -104,6 +113,10 @@ Save สร้าง `notification_channels` จากฟอร์ม — **ไ�
 | Load settings | GET `/api/v1/settings` | `SettingsPageService.load` |
 | Save | PUT `/api/v1/settings/notifications` | `SettingsPageService.saveNotifications` |
 | Test send | POST `/api/v1/settings/test-notification` | `SettingService.testNotification` |
+| Load sound registry | GET `/api/v1/settings/sound-registry` | `AlertSoundService.loadRegistry` — ผู้ใช้ที่ล็อกอินอ่านได้ |
+| Save sound / toast | PUT `/api/v1/settings/sound-registry` | ต้องมี `settings:write`; ส่งเฉพาะฟิลด์ที่เปลี่ยน |
+
+GET คืน `toast_seconds` (ค่าเริ่ม 9) และ `toast_by_type`. Toast ตรวจจับใช้ override ของชนิดอีเวนต์ แล้วค่าเริ่มของ tenant แล้ว 9 วินาที. Toast อื่น เช่น error / login ไม่ใช้ค่านี้.
 
 Body test: `{ channel: 'line' | 'webhook' | 'email' | ... }`
 
@@ -124,7 +137,7 @@ Default: `/app/settings` → `notifications`
 
 ## 10. i18n
 
-`SETTINGS.*` — `NOTIFICATIONS`, `LINE_TOKEN`, `TEST_CHANNELS`, `NOTIF_CHANNEL_REQUIRED_*`
+`SETTINGS.*` — `NOTIFICATIONS`, `LINE_TOKEN`, `TEST_CHANNELS`, `NOTIF_CHANNEL_REQUIRED_*`, `SOUND_*`, `TOAST_*`
 
 ---
 

@@ -1,6 +1,6 @@
 # Algorithm Store — `algorithms`
 
-**อัปเดต:** 2026-06-16  
+**อัปเดต:** 2026-12-20  
 **Product Hub:** [`algorithms`](../product-hub/ivap-product-overview.html#screens) · Snapshot: `docs/product-hub/screenshots/algorithms.png`  
 **Priority:** **P1**
 
@@ -34,7 +34,8 @@ search field (ivapField toolbar)
 category chips (toggle filter)
 algorithm cards grid:
   name, category, ready model count badge
-  actions: detail dialog, apply to pipeline
+  custom_logic: badge worker รันได้ / ยังรันไม่ได้ ตาม `runtime_ready`
+  actions: detail dialog, apply to pipeline (ปิดเมื่อ custom_logic ยังรันไม่ได้)
 ```
 
 ---
@@ -46,7 +47,8 @@ algorithm cards grid:
 | Category chip | toggle | reload list |
 | Search | enter/blur | `loadAlgorithms` |
 | Detail | ปุ่ม | `AlgorithmDetailDialogComponent` — config schema |
-| Apply | ปุ่ม | `/app/pipelines?prefill_algorithm={code}` |
+| Apply | ปุ่ม | `/app/pipelines?prefill_algorithm={code}` — ปิดเมื่อ `model_type=custom_logic` และ `runtime_ready=false` |
+| Runtime badge | การ์ด `custom_logic` | `worker รันได้` เมื่อมีปลั๊กอินใน worker; `ยังรันไม่ได้` เมื่อยังไม่มีปลั๊กอิน |
 | AI models link | routerLink | `/app/ai-models` (+ company_id) |
 
 ---
@@ -71,7 +73,7 @@ Search input only
 | การกระทำ | Endpoint | Service |
 |----------|----------|---------|
 | Categories | GET `/algorithms/categories` | `AlgorithmService.getCategories` |
-| List | GET `/algorithms` | `AlgorithmService.list` |
+| List | GET `/algorithms` | `AlgorithmService.list` — แต่ละแถวมี `runtime_ready` (`custom_logic` เป็นจริงเฉพาะรหัสที่มีปลั๊กอิน เช่น `people_counting`, `smoking_identity`, `line_crossing`) |
 | Tenant models | GET company models | `AIModelService.listForCompany` (ready count) |
 
 Superadmin: `?company_id=` สำหรับ model scope
@@ -120,7 +122,8 @@ Chip wrap; card grid 1→2→3 cols
 |--------|:----:|----------|
 | Search + category | ☑ | |
 | Detail dialog | ☑ | |
-| Apply → pipelines | ☑ | deep-link |
+| Apply → pipelines | ☑ | deep-link; ปิดเมื่อกฎยังรันไม่ได้ |
+| Runtime badge | ☑ | `runtime_ready` บนการ์ด `custom_logic` |
 | Ready model badge | ☐ | ต้องมี weights |
 
 ---

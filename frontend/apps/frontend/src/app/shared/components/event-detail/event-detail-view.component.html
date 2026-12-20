@@ -158,6 +158,18 @@
       </div>
     }
 
+    @if (smokingIdentityLine()) {
+      <div
+        class="rounded-2xl px-4 py-3.5 border shadow-md"
+        style="background: rgba(139, 92, 246, 0.1); border-color: rgba(139, 92, 246, 0.28);"
+      >
+        <p class="text-[10px] uppercase font-semibold tracking-wider m-0" style="color: var(--text-muted);">
+          {{ 'EVENTS.DETAIL_SMOKING_IDENTITY' | translate }}
+        </p>
+        <p class="text-sm font-medium leading-relaxed m-0" style="color: var(--text-primary);">{{ smokingIdentityLine() }}</p>
+      </div>
+    }
+
     @if (faceSummaryLine() !== '—') {
       <div
         class="rounded-2xl px-4 py-3.5 border shadow-md"

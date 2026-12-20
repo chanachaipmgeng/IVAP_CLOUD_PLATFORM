@@ -44,6 +44,7 @@ class AlgorithmResponse(BaseModel):
     icon: str | None
     is_builtin: bool
     is_active: bool
+    runtime_ready: bool = True
     created_at: datetime
     updated_at: datetime
 

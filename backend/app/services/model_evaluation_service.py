@@ -26,7 +26,7 @@ from sqlalchemy import desc, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
-from app.models.ai_studio import Dataset, TrainingJob
+from app.models.ai_studio import Dataset, DatasetVersion, TrainingJob
 from app.models.model_evaluation import ModelEvaluation
 from app.models.vision import AIModel
 
@@ -176,6 +176,18 @@ async def create_evaluation(
     if dataset is None:
         raise ValueError("dataset_not_found_in_tenant")
 
+    storage_path = dataset.storage_path
+    if dataset_version_id is not None:
+        version = await db.scalar(
+            select(DatasetVersion).where(
+                DatasetVersion.id == dataset_version_id,
+                DatasetVersion.dataset_id == dataset.id,
+            )
+        )
+        if version is None:
+            raise ValueError("dataset_version_not_found")
+        storage_path = version.storage_path
+
     row = ModelEvaluation(
         company_id=company_id,
         ai_model_id=ai_model_id,
@@ -205,7 +217,7 @@ async def create_evaluation(
             else None,
             "model_path": model.file_path,
             "model_type": model.model_type,
-            "dataset_storage_path": dataset.storage_path,
+            "dataset_storage_path": storage_path,
             "split": split,
         }
         try:

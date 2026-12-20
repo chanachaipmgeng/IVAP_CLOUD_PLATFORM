@@ -19,6 +19,7 @@ import {
   IntegrationDeliveryResponse,
   IntegrationEndpointResponse,
   IntegrationEndpointUpsert,
+  IntegrationTemplateResponse,
   PipelineResponse,
 } from '@app/core/models';
 import { EnterpriseService } from '@app/core/services/enterprise.service';
@@ -121,6 +122,31 @@ import {
         <div class="text-sm font-medium text-primary">
           {{ editingId() ? ('INTEGRATION.EDIT_TITLE' | translate) : ('INTEGRATION.CREATE_TITLE' | translate) }}
         </div>
+
+        <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
+          <mat-label>{{ 'INTEGRATION.TEMPLATE' | translate }}</mat-label>
+          <mat-select [value]="selectedTemplate()" (valueChange)="applyTemplate($event)">
+            <mat-option value="">{{ 'INTEGRATION.TEMPLATE_NONE' | translate }}</mat-option>
+            @for (tpl of templates(); track tpl.code) {
+              <mat-option [value]="tpl.code">{{ templateLabel(tpl.code) }}</mat-option>
+            }
+          </mat-select>
+          <mat-hint>{{ 'INTEGRATION.TEMPLATE_HINT' | translate }}</mat-hint>
+        </mat-form-field>
+        @if (selectedTemplate() === 'gate_open') {
+          <p class="text-xs text-secondary m-0">{{ 'INTEGRATION.TEMPLATE_GATE_HINT' | translate }}</p>
+        }
+        @if (showBlacklistIds()) {
+          <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
+            <mat-label>{{ 'INTEGRATION.BLACKLIST_PERSON_IDS' | translate }}</mat-label>
+            <input
+              matInput
+              [value]="blacklistPersonIds()"
+              (input)="blacklistPersonIds.set($any($event.target).value)"
+            />
+            <mat-hint>{{ 'INTEGRATION.BLACKLIST_PERSON_IDS_HINT' | translate }}</mat-hint>
+          </mat-form-field>
+        }
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
@@ -535,6 +561,11 @@ export class IntegrationRoutingPanelComponent implements OnInit {
 
   columns = ['name', 'pipelines', 'status', 'updated_at', 'actions'];
   integrations = signal<IntegrationEndpointResponse[]>([]);
+  templates = signal<IntegrationTemplateResponse[]>([]);
+  selectedTemplate = signal('');
+  filterIdentity = signal('');
+  filterMinBoxCount = signal<number | null>(null);
+  blacklistPersonIds = signal('');
   pipelines = signal<PipelineResponse[]>([]);
   deliveries = signal<IntegrationDeliveryResponse[]>([]);
   editingId = signal<string | null>(null);
@@ -620,6 +651,10 @@ export class IntegrationRoutingPanelComponent implements OnInit {
       },
       error: (err) => this.toastApiError(err),
     });
+    this.enterprise.listIntegrationTemplates().subscribe({
+      next: (rows) => this.templates.set(rows),
+      error: () => this.templates.set([]),
+    });
     this.pipelinesApi.list().subscribe({
       next: (rows) => this.pipelines.set(rows),
       error: () => this.pipelines.set([]),
@@ -664,6 +699,14 @@ export class IntegrationRoutingPanelComponent implements OnInit {
     const eventTypes = Array.isArray(eventFilter['event_types']) ? (eventFilter['event_types'] as string[]).join(', ') : '';
     const severities = Array.isArray(eventFilter['severities']) ? (eventFilter['severities'] as string[]).join(', ') : '';
     const pipelineIds = Array.isArray(eventFilter['pipeline_ids']) ? (eventFilter['pipeline_ids'] as string[]) : [];
+    this.selectedTemplate.set('');
+    this.filterIdentity.set(typeof eventFilter['identity'] === 'string' ? String(eventFilter['identity']) : '');
+    this.filterMinBoxCount.set(
+      typeof eventFilter['min_box_count'] === 'number' ? eventFilter['min_box_count'] : null,
+    );
+    this.blacklistPersonIds.set(
+      Array.isArray(eventFilter['person_ids']) ? (eventFilter['person_ids'] as string[]).join(', ') : '',
+    );
     this.form.patchValue({
       name: row.name,
       transport_type: row.transport_type || 'http_webhook',
@@ -723,6 +766,10 @@ export class IntegrationRoutingPanelComponent implements OnInit {
     });
     this.mappingTargets.set({});
     this.previewResult.set(null);
+    this.selectedTemplate.set('');
+    this.filterIdentity.set('');
+    this.filterMinBoxCount.set(null);
+    this.blacklistPersonIds.set('');
   }
 
   save(): void {
@@ -766,6 +813,20 @@ export class IntegrationRoutingPanelComponent implements OnInit {
     }
     if (severities.length) {
       eventFilter['severities'] = severities;
+    }
+    const identity = this.filterIdentity().trim();
+    if (identity === 'known' || identity === 'unknown') {
+      eventFilter['identity'] = identity;
+    }
+    const personIds = this.blacklistPersonIds()
+      .split(/[,;\s]+/)
+      .map((v) => v.trim())
+      .filter(Boolean);
+    if (personIds.length) {
+      eventFilter['person_ids'] = personIds;
+    }
+    if (this.filterMinBoxCount() != null) {
+      eventFilter['min_box_count'] = this.filterMinBoxCount();
     }
 
     let customHeaders: Record<string, unknown> | null = null;
@@ -952,6 +1013,41 @@ export class IntegrationRoutingPanelComponent implements OnInit {
       canonical_json: JSON.stringify(canonical, null, 2),
       outbound_json: JSON.stringify(outbound, null, 2),
     });
+  }
+
+  templateLabel(code: string): string {
+    const key = `INTEGRATION.TEMPLATE_${code.toUpperCase()}`;
+    const translated = this.translate.instant(key);
+    return translated === key ? code : translated;
+  }
+
+  showBlacklistIds(): boolean {
+    return this.selectedTemplate() === 'blacklist' || this.filterIdentity() === 'unknown';
+  }
+
+  applyTemplate(code: string): void {
+    const selected = String(code || '');
+    this.selectedTemplate.set(selected);
+    if (!selected) {
+      return;
+    }
+    const template = this.templates().find((row) => row.code === selected);
+    if (!template) {
+      return;
+    }
+    const filter = template.event_filter ?? {};
+    const eventTypes = Array.isArray(filter['event_types']) ? (filter['event_types'] as string[]).join(', ') : '';
+    this.filterIdentity.set(typeof filter['identity'] === 'string' ? String(filter['identity']) : '');
+    this.filterMinBoxCount.set(typeof filter['min_box_count'] === 'number' ? filter['min_box_count'] : null);
+    if (selected !== 'blacklist') {
+      this.blacklistPersonIds.set('');
+    }
+    this.form.patchValue({
+      name: this.templateLabel(template.code),
+      payload_mode: template.payload_mode || 'mapped_v1',
+      event_types: eventTypes,
+    });
+    this.loadMappingTargetsFromProfile(template.mapping_profile);
   }
 
   mappingTarget(sourcePath: string): string {

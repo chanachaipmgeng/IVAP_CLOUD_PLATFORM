@@ -71,6 +71,56 @@ describe('buildPipelineAiConfig', () => {
     expect(aiConfig['notify']).toEqual({ enabled: true });
   });
 
+  it('keeps plugin config and tracker on cascade rows', () => {
+    const { aiConfig } = buildPipelineAiConfig({
+      existingCfg: {},
+      raw: baseRaw,
+      cascadeRows: [
+        {
+          algorithm_code: 'person_detection',
+          model_type: 'yolov8',
+          confidence: 0.45,
+          model_path: '',
+          interval_frames: '',
+          model_event_threshold: '',
+          condition: '',
+          crop_from_previous: false,
+          tracker: 'bytetrack',
+          plugin_config: {},
+        },
+        {
+          algorithm_code: 'people_counting',
+          model_type: 'custom_logic',
+          confidence: 0.5,
+          model_path: '',
+          interval_frames: '',
+          model_event_threshold: '',
+          condition: '',
+          crop_from_previous: false,
+          tracker: '',
+          plugin_config: { line: [[10, 20], [30, 40]], labels: ['person'] },
+        },
+      ],
+      annotationRows: [],
+      roiPolygonPoints: [],
+    });
+    expect(aiConfig['models']).toEqual([
+      {
+        algorithm_code: 'person_detection',
+        model_type: 'yolov8',
+        confidence: 0.45,
+        tracker: 'bytetrack',
+      },
+      {
+        algorithm_code: 'people_counting',
+        model_type: 'custom_logic',
+        confidence: 0.5,
+        line: [[10, 20], [30, 40]],
+        labels: ['person'],
+      },
+    ]);
+  });
+
   it('returns validation error when polygon ROI has too few points', () => {
     const result = buildPipelineAiConfig({
       existingCfg: {},

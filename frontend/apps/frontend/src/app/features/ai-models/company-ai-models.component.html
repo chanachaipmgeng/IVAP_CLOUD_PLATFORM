@@ -18,6 +18,15 @@
         <mat-icon class="!text-lg" aria-hidden="true">model_training</mat-icon>
         {{ 'AI_STUDIO.LINK_TRAINING' | translate }}
       </a>
+      <a
+        mat-stroked-button
+        routerLink="/app/ai-studio/compare"
+        [queryParams]="resolvedCompanyId() ? { company_id: resolvedCompanyId() } : {}"
+        class="!justify-center shrink-0"
+      >
+        <mat-icon class="!text-lg" aria-hidden="true">compare_arrows</mat-icon>
+        {{ 'COMPANY_AI_MODELS.OPEN_COMPARE' | translate }}
+      </a>
     </div>
   </app-page-header>
 

@@ -17,6 +17,7 @@ import {
   eventListPrimaryLabel,
   eventListSecondaryHint,
   eventPipelineLabel,
+  smokingIdentityNames,
 } from '@app/core/utils/event-display';
 import { translateEventStatus, translateEventType } from '@app/core/utils/event-type-label';
 import { MediaPlayerComponent } from '@app/shared/components/media-player/media-player.component';
@@ -127,6 +128,7 @@ export class EventDetailViewComponent implements OnInit {
   hasClip = computed(() => Boolean(this.clipResolved()));
   showMediaToggle = computed(() => this.hasSnapshot() && this.hasClip());
   faceSummaryLine = computed(() => faceMatchesSummary(this.event().payload));
+  smokingIdentityLine = computed(() => smokingIdentityNames(this.event().payload));
 
   private lastSyncedEventId = '';
 

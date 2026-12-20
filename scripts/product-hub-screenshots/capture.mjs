@@ -87,6 +87,7 @@ const TENANT_SCREENS = [
   { id: 'ai-studio-annotation-editor', dynamic: 'annotationEditor' },
   { id: 'ai-studio-training', path: '/app/ai-studio/training' },
   { id: 'ai-studio-training-detail', dynamic: 'trainingDetail' },
+  { id: 'ai-studio-compare', path: '/app/ai-studio/compare' },
   { id: 'ai-studio-drift-alerts', path: '/app/ai-studio/drift-alerts' },
   { id: 'settings-notifications', path: '/app/settings/notifications' },
   { id: 'settings-ai', path: '/app/settings/ai' },

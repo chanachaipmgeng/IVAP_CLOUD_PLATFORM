@@ -105,7 +105,7 @@ const PAGES = [
   // —— AI Studio ——
   { id: 'ai-studio-playground', title: 'AI Studio — Playground', route: '/app/ai-studio/playground', role: 'tenant', group: 'ai', parentId: null,
     purpose: 'ทดลองโมเดลก่อนนำขึ้น production — ไม่ต้องสร้าง pipeline',
-    usage: ['อัปโหลดภาพหรือคลิปสั้น', 'เลือกโมเดล YOLO / InsightFace — คิว worker', 'ดูผล annotate บน volume playground'] },
+    usage: ['อัปโหลดภาพหรือคลิปสั้น', 'เลือกโมเดล YOLO / InsightFace — คิว worker', 'แท็บกล้องเปิด preview แล้วตรวจจับจากเฟรมสด', 'ดูผล annotate บน volume playground'] },
   { id: 'ai-studio-datasets', title: 'AI Studio — Datasets', route: '/app/ai-studio/datasets', role: 'tenant', group: 'ai', parentId: null,
     purpose: 'จัดการชุดภาพสำหรับเทรน — เวอร์ชันและ annotation',
     usage: ['สร้าง dataset และอัปโหลดภาพ', 'เข้า annotate editor ต่อภาพ', 'ผูกกับงาน Training'] },
@@ -121,6 +121,9 @@ const PAGES = [
   { id: 'ai-studio-training-detail', title: 'AI Studio — Training Detail', route: '/app/ai-studio/training/:id', role: 'tenant', group: 'ai', parentId: 'ai-studio-training',
     purpose: 'ติดตาม training job แบบเรียลไทม์ — progress, loss, log, cancel/resume, promote',
     usage: ['ดู status + progress bar + loss/mAP curve', 'Cancel / Resume / Download artifacts', 'Promote weights เป็น AIModel หลังจบ', 'Live log ผ่าน WebSocket'] },
+  { id: 'ai-studio-compare', title: 'AI Studio — Compare', route: '/app/ai-studio/compare', role: 'tenant', group: 'ai', parentId: null,
+    purpose: 'เทียบโมเดล YOLO สองตัวจากผลประเมินล่าสุดที่เสร็จแล้ว',
+    usage: ['เลือกโมเดลซ้ายและขวา', 'สั่งประเมินบนชุดข้อมูลถ้ายังไม่มีผล', 'ดู mAP และ AP50 ต่อคลาส'] },
   { id: 'ai-studio-drift-alerts', title: 'AI Studio — Drift Alerts', route: '/app/ai-studio/drift-alerts', role: 'tenant', group: 'ai', parentId: null,
     purpose: 'ติดตาม anomaly/drift ต่อ pipeline — acknowledge และ resolve',
     usage: ['ดู alert open/acknowledged', 'Acknowledge แล้ว Resolve หลังตรวจสอบ', 'ใช้คู่ enterprise MLOps'] },

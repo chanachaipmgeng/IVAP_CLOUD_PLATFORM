@@ -481,6 +481,7 @@ Toolbar alignment: `shared/styles/material-alignment.scss` (`.ivap-filter-toolba
 
 - **Position:** top-right under the app header (`toast-top-right` + `#toast-container` in `styles.scss`; requires `@import 'ngx-toastr/toastr'`).
 - **API:** `DetectionAlertService.showDetectionToast()` with `EVENT_DETECTION_TOAST_CONFIG` (`core/config/event-toast.config.ts`) — class `m3-toast--event` (+ `m3-toast--event-media` when `snapshot_url` is present), HTML body from `buildDetectionToastHtml()` (`core/utils/event-toast-message.ts`) with list thumbnail + full-image fallback, slide-in animation, primary accent, tap opens event detail.
+- **Duration:** default 9 seconds. Tenant admins set `toast_seconds` and optional `toast_by_type` on `/app/settings/notifications` (`GET/PUT /settings/sound-registry`). Resolution: per-type override → tenant default → 9s. `extendedTimeOut` stays one third of `timeOut`. Other toasts (login, errors, save confirmations, video-wall stream timeout) keep their own durations.
 - **Global defaults:** `provideToastr` in `app.config.ts` spreads **`APP_M3_TOASTR_DEFAULTS`** (`toast-top-right`, `m3-toast` skin for success/error/warning/info).
 - **Skipped routes (toast only):** `/app/dashboard`, `/app/command-center/wall`, legacy `/app/live/wall` / `/app/video-wall` — Wall มี event sidebar ของตัวเอง (เสียง + a11y ยังเล่น); อย่า toast ซ้ำ
 
@@ -621,9 +622,10 @@ Shared state: `SettingsPageService`; **`UnsavedChangesGuard`** on layout. Rail +
 | `/app/ai-studio/datasets/:id/annotate/:imageIndex` | Annotation editor |
 | `/app/ai-studio/training` | Training jobs list |
 | `/app/ai-studio/training/:id` | Job detail |
+| `/app/ai-studio/compare` | Compare latest completed evaluations |
 | `/app/ai-studio/drift-alerts` | Drift alerts |
 
-**Files:** `ai-studio.routes.ts`, `ai-studio-layout.component.*`, `ai-studio-nav.component.*`, `ai-studio-section-header.component.ts`, section lazy components under `playground/`, `datasets/`, `training/`, `drift-alerts/`. Rail + shell: **`ivap-section-rail`** (purple header tile) / **`ivap-section-shell`**. Breadcrumb: `AppBreadcrumbComponent` → `aiStudioSubSeg`.
+**Files:** `ai-studio.routes.ts`, `ai-studio-layout.component.*`, `ai-studio-nav.component.*`, `ai-studio-section-header.component.ts`, section lazy components under `playground/`, `datasets/`, `training/`, `compare/`, `drift-alerts/`. Rail + shell: **`ivap-section-rail`** (purple header tile) / **`ivap-section-shell`**. Breadcrumb: `AppBreadcrumbComponent` → `aiStudioSubSeg`.
 
 ## Shared section rail (DRY)
 

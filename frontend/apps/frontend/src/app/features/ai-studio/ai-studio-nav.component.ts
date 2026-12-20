@@ -20,6 +20,7 @@ export class AiStudioNavComponent {
     { segment: 'playground', icon: 'science', labelKey: 'NAV.AI_STUDIO_PLAYGROUND' },
     { segment: 'datasets', icon: 'folder_open', labelKey: 'NAV.AI_STUDIO_DATASETS' },
     { segment: 'training', icon: 'model_training', labelKey: 'NAV.AI_STUDIO_TRAINING' },
+    { segment: 'compare', icon: 'compare_arrows', labelKey: 'NAV.AI_STUDIO_COMPARE' },
     { segment: 'drift-alerts', icon: 'trending_down', labelKey: 'NAV.DRIFT_ALERTS' },
   ];
 }

@@ -1,6 +1,6 @@
 # Pipelines — `pipelines`
 
-**อัปเดต:** 2026-08-09  
+**อัปเดต:** 2026-12-20  
 **Product Hub:** [`pipelines`](../product-hub/ivap-product-overview.html#screens) · Snapshot: `docs/product-hub/screenshots/pipelines.png`  
 **PPE P0:** ขั้นที่ 3 — **หัวใจ PPE**
 
@@ -43,7 +43,7 @@ table | grid (live thumb สูงสุด 4 running ต่อหน้า — 
 
 **Pipeline dialog 3 ขั้น:**
 
-1. กล้อง + โมเดล + cascade `ai_config.models[]`
+1. กล้อง + โมเดล + cascade `ai_config.models[]` — ขั้นตรวจจับตั้ง `tracker` ได้; ขั้น `custom_logic` แก้ค่าตาม `config_schema` (เช่น `line`, `polygon`, `labels`) แล้วบันทึกกลับ `models[]`
 2. Alerts — `event_label_mode`, `event_labels`, schedule
 3. ROI — rect/polygon บน snapshot (ตั้งที่นี่เท่านั้น)
 
@@ -113,6 +113,8 @@ Preset API body: `{ preset_code, camera_id, name? }`
 
 **Preset PPE:** `th_ppe_core` — person_detection → safety_helmet + `run_only_if_person_detected`
 
+**Preset กฎอีเวนต์:** `people_counting` — person + `tracker: bytetrack` + กฎนับคน (ตั้งเส้นใน dialog หลังสร้าง). `smoking_identity` — person + smoking + face + กฎระบุคน; ถ้าไฟล์ `smoking_detection.pt` ยังไม่มี แถวยังถูกสร้างและน้ำหนักขั้นนั้นยังไม่พร้อม
+
 ---
 
 ## 8. Guards / Redirects
@@ -172,3 +174,4 @@ Tenant auth; sidebar highlight Pipelines เมื่ออยู่ `/app/live/
 - Excel export — มีแล้ว นอก CSV
 - Product Hub snapshot อาจ stale จนกว่าจะรัน capture script
 - เอกสาร ROI เต็ม: [ไปป์ไลน์-UX-และ-ROI.md](../ไปป์ไลน์-UX-และ-ROI.md)
+- ขั้น cascade ที่เป็น `custom_logic` แสดงฟอร์มตาม `config_schema` และบันทึก `line` / `polygon` / `min_count` / `labels` รวม `tracker` ของขั้นตรวจจับ

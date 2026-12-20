@@ -11,6 +11,7 @@ import { EventDetailLauncherService } from './event-detail-launcher.service';
 import {
   EVENT_DETECTION_TOAST_CONFIG,
   EVENT_DETECTION_TOAST_MEDIA_CLASS,
+  eventDetectionToastDurations,
 } from '../config/event-toast.config';
 import {
   buildDetectionToastHtml,
@@ -99,6 +100,7 @@ export class DetectionAlertService {
 
     const toastRef = this.toastr.warning(buildDetectionToastHtml(messageParts), title, {
       ...EVENT_DETECTION_TOAST_CONFIG,
+      ...eventDetectionToastDurations(this.alertSound.resolveToastSeconds(eventType)),
       toastClass: hasMedia ? EVENT_DETECTION_TOAST_MEDIA_CLASS : EVENT_DETECTION_TOAST_CONFIG.toastClass,
     });
     toastRef.onTap.subscribe(() => {

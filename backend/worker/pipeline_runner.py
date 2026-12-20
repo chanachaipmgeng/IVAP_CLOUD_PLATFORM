@@ -16,6 +16,12 @@ from app.utils.browser_feed import parse_browser_feed_id
 from worker import kafka_publisher
 from worker import metrics as worker_metrics
 from worker.config import get_worker_settings
+from worker.event_rules import (
+    associate_smoking_identity,
+    cascade_has_algorithm,
+    event_cooldown_key,
+    resolve_pipeline_event_type,
+)
 from worker.face_matcher import match_face_async
 from worker.inference_batcher import global_batcher
 from worker.mediamtx_publisher import MediaMTXPublisher
@@ -451,6 +457,9 @@ async def _run_cascading_inference(
             except Exception:
                 logger.exception("Face matching failed for detection")
 
+        if cascade_has_algorithm(task.get("ai_config") or {}, "smoking_identity"):
+            associate_smoking_identity(all_detections)
+
     return all_detections
 
 
@@ -648,12 +657,9 @@ async def run_pipeline(
         now = time.monotonic()
         identity_keys: set[str] = set()
         for d in last_dets:
-            label = str(d.get("label") or "event").strip() or "event"
-            if label.startswith("face"):
-                identity_keys.add(f"face:{d.get('matched_user_id') or 'unknown'}")
-            else:
-                # Per-label cooldown — PPE classes must not suppress each other.
-                identity_keys.add(f"label:{label}")
+            # Per-label cooldown — PPE classes must not suppress each other.
+            # Smoking identity uses the matched person so one smoker does not hide another.
+            identity_keys.add(event_cooldown_key(d))
         if not identity_keys:
             identity_keys.add("label:_general")
 
@@ -748,16 +754,12 @@ async def run_pipeline(
                     clip_filename,
                 )
 
-        has_face = any(
-            d.get("algorithm_code") in ("insightface", "face_recognition", "face")
-            or (d.get("label") or "").startswith("face")
-            for d in last_dets
-        )
         triggering = detections_triggering_event(last_dets, ai_config)
-        evt_type = (
-            "face_recognition"
-            if has_face
-            else derive_non_face_event_type(triggering or last_dets, model_type)
+        evt_type = resolve_pipeline_event_type(
+            last_dets,
+            triggering,
+            model_type,
+            derive_non_face_event_type,
         )
 
         clean_dets = [

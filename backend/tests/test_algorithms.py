@@ -49,6 +49,58 @@ async def test_list_algorithms(client: AsyncClient, superadmin_user: User):
     data = response.json()
     assert isinstance(data, list)
     assert len(data) >= 1
+    assert "runtime_ready" in data[0]
+
+
+@pytest.mark.asyncio
+async def test_runtime_ready_for_plugins_and_missing_custom_logic(
+    client: AsyncClient, superadmin_user: User, db_session
+):
+    from app.models.algorithm import AlgorithmDefinition
+
+    headers = get_auth_headers(superadmin_user)
+    db_session.add_all(
+        [
+            AlgorithmDefinition(
+                code="people_counting",
+                name="Personnel Counting",
+                category="crowd_counting",
+                description="",
+                model_type="custom_logic",
+                is_builtin=True,
+                is_active=True,
+            ),
+            AlgorithmDefinition(
+                code="smoking_identity",
+                name="Smoking Identity",
+                category="behavior_analysis",
+                description="",
+                model_type="custom_logic",
+                is_builtin=True,
+                is_active=True,
+            ),
+            AlgorithmDefinition(
+                code="no_plugin_rule",
+                name="No Plugin",
+                category="behavior_analysis",
+                description="",
+                model_type="custom_logic",
+                is_builtin=False,
+                is_active=True,
+            ),
+        ]
+    )
+    await db_session.commit()
+
+    ready = await client.get("/api/v1/algorithms/people_counting", headers=headers)
+    identity = await client.get("/api/v1/algorithms/smoking_identity", headers=headers)
+    missing = await client.get("/api/v1/algorithms/no_plugin_rule", headers=headers)
+    assert ready.status_code == 200
+    assert identity.status_code == 200
+    assert missing.status_code == 200
+    assert ready.json()["runtime_ready"] is True
+    assert identity.json()["runtime_ready"] is True
+    assert missing.json()["runtime_ready"] is False
 
 
 @pytest.mark.asyncio

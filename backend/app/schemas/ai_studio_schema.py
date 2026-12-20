@@ -4,6 +4,8 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field
 
+from app.schemas.model_evaluation_schema import EvaluationResponse
+
 
 class DatasetCreate(BaseModel):
     name: str = Field(min_length=1, max_length=200)
@@ -209,7 +211,7 @@ class PlaygroundInputMeta(BaseModel):
     width: int | None = None
     height: int | None = None
     source_kind: str = Field(
-        description="image | video_first_frame | webcam",
+        description="image | video_first_frame | webcam | camera",
     )
     file_size_bytes: int | None = None
     original_filename: str | None = None
@@ -362,3 +364,20 @@ class SaveToDatasetResponse(BaseModel):
     dataset_id: UUID
     image_id: UUID
     file_path: str
+
+
+# ── Model compare (latest completed tenant evaluations) ───────────────────
+
+
+class ModelCompareSide(BaseModel):
+    id: UUID
+    name: str
+    version: str | None = None
+    model_type: str | None = None
+    class_list: list[str] | None = None
+    evaluation: EvaluationResponse | None = None
+
+
+class ModelCompareResponse(BaseModel):
+    left: ModelCompareSide
+    right: ModelCompareSide

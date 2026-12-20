@@ -110,6 +110,7 @@ Smoke อัตโนมัติ: `docker compose exec api python -m scripts.sm
 | `ai-studio-playground` | `/app/ai-studio/playground` | [ai-studio-playground.md](./ai-studio-playground.md) | P2 |
 | `ai-studio-datasets` | `/app/ai-studio/datasets` | [ai-studio-datasets.md](./ai-studio-datasets.md) | P2 |
 | `ai-studio-training` | `/app/ai-studio/training` | [ai-studio-training.md](./ai-studio-training.md) | P2 |
+| `ai-studio-compare` | `/app/ai-studio/compare` | [ai-studio-compare.md](./ai-studio-compare.md) | P2 |
 | `settings-notifications` | `/app/settings/notifications` | [settings-notifications.md](./settings-notifications.md) | **P0** | (PPE #6) |
 | `settings-integration` | `/app/settings/integration` | [settings-integration.md](./settings-integration.md) | P2 |
 | `settings-enterprise` | `/app/settings/enterprise` | [settings-enterprise.md](./settings-enterprise.md) | P2 |

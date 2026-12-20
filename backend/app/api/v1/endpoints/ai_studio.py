@@ -33,6 +33,7 @@ from app.schemas.ai_studio_schema import (
     DatasetVersionCreate,
     DatasetVersionResponse,
     DatasetZipUploadResponse,
+    ModelCompareResponse,
     PlaygroundHistoryResponse,
     PlaygroundModelPreviewResponse,
     PlaygroundResult,
@@ -52,6 +53,7 @@ from app.services import (
     ai_studio_service,
     dataset_format_converters,
     dataset_service,
+    model_compare_service,
     playground_service,
     training_run_artifacts_service,
 )
@@ -124,7 +126,7 @@ async def playground_image(
     source_kind: str = Form(default="image"),
 ):
     image_bytes = await validate_image_upload(file)
-    sk = source_kind if source_kind in ("image", "webcam") else "image"
+    sk = source_kind if source_kind in ("image", "webcam", "camera") else "image"
     raw = await ai_studio_service.run_playground_inference_via_worker(
         redis,
         image_bytes,
@@ -167,6 +169,24 @@ async def playground_video(
         content_type=file.content_type,
     )
     return PlaygroundResult.model_validate(out)
+
+
+# ── Model compare ──
+
+
+@router.get("/models/compare", response_model=ModelCompareResponse)
+async def compare_models(
+    db: DBSession,
+    left_id: UUID = Query(...),
+    right_id: UUID = Query(...),
+    current_user: User = Depends(require_permission("ai_studio:read")),
+    company_id: UUID | None = Query(default=None),
+):
+    """Side-by-side latest completed evaluations for two tenant models."""
+    resolved = _resolve(current_user, company_id)
+    return await model_compare_service.compare_models(
+        db, company_id=resolved, left_id=left_id, right_id=right_id
+    )
 
 
 # ── Datasets ──

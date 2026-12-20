@@ -1,5 +1,6 @@
 import { Injectable } from '@angular/core';
-import { HttpParams } from '@angular/common/http';
+import { HttpContext, HttpParams } from '@angular/common/http';
+import { BYPASS_CACHE } from '../interceptors/cache.interceptor';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 
@@ -109,7 +110,7 @@ export class CameraService extends BaseCrudService<CameraResponse, CameraCreate,
     const params = buildCompanyParams(companyId);
     return this.http.get<{ preview_session_id: string; status: string; preview_error?: string | null }>(
       `${this.baseUrl}${this.endpoint}/preview/${sessionId}/status`,
-      { params },
+      { params, context: new HttpContext().set(BYPASS_CACHE, true) },
     );
   }
 

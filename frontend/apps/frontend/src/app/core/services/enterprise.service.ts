@@ -7,6 +7,7 @@ import {
   DataExportJobResponse,
   IntegrationEndpointResponse,
   IntegrationEndpointUpsert,
+  IntegrationTemplateResponse,
   IntegrationDeliveryResponse,
   IntegrationBulkRetryResponse,
   IntegrationPreviewResponse,
@@ -57,6 +58,11 @@ export class EnterpriseService {
   createExportJob(body: DataExportJobCreate, companyId?: string): Observable<DataExportJobResponse> {
     const params = buildCompanyParams(companyId);
     return this.http.post<DataExportJobResponse>(`${this.baseUrl}/export-jobs`, body, { params });
+  }
+
+  listIntegrationTemplates(companyId?: string): Observable<IntegrationTemplateResponse[]> {
+    const params = buildCompanyParams(companyId);
+    return this.http.get<IntegrationTemplateResponse[]>(`${this.baseUrl}/integrations/templates`, { params });
   }
 
   listIntegrations(includeDisabled = true, companyId?: string): Observable<IntegrationEndpointResponse[]> {

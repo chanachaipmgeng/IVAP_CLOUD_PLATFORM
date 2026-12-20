@@ -85,8 +85,8 @@
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
           <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
             <mat-label>{{ 'PIPELINES.DIALOG.LABEL_ALGORITHM' | translate }}</mat-label>
-            <mat-select formControlName="algorithm_code">
-              @for (a of algorithms(); track a.code) {
+            <mat-select formControlName="algorithm_code" (selectionChange)="onAlgorithmPicked(row)">
+              @for (a of selectableAlgorithms(row); track a.code) {
                 <mat-option [value]="a.code">
                   <span class="font-medium">{{ a.name }}</span>
                   <span class="text-xs opacity-60 font-mono"> {{ a.code }}</span>
@@ -111,10 +111,26 @@
           </mat-form-field>
         </div>
 
+        @if (pluginSchema(row); as schema) {
+          <div class="rounded-lg border p-3 space-y-2" style="border-color: var(--border-color);">
+            <p class="text-xs m-0" style="color: var(--text-secondary);">{{ 'PIPELINES.DIALOG.PLUGIN_CONFIG' | translate }}</p>
+            <app-json-schema-form
+              [schema]="schema"
+              [value]="pluginValue(row)"
+              (valueChange)="onPluginConfig(row, $event)"
+            />
+          </div>
+        }
+
         <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
           <mat-label>{{ 'PIPELINES.DIALOG.LABEL_WEIGHTS' | translate }}</mat-label>
           <mat-select formControlName="model_path">
             <mat-option value="">{{ 'PIPELINES.DIALOG.WEIGHTS_PRIMARY' | translate }}</mat-option>
+            @if (orphanModelPath(row); as path) {
+              <mat-option [value]="path">
+                <span class="font-medium">{{ path }}</span>
+              </mat-option>
+            }
             @for (m of models(); track m.id) {
               @if (m.file_path) {
                 <mat-option [value]="m.file_path">
@@ -163,6 +179,17 @@
             </mat-select>
           </mat-form-field>
         </div>
+
+        @if (row.get('model_type')?.value !== 'custom_logic') {
+          <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
+            <mat-label>{{ 'PIPELINES.DIALOG.LABEL_TRACKER' | translate }}</mat-label>
+            <mat-select formControlName="tracker">
+              <mat-option value="">{{ 'PIPELINES.DIALOG.TRACKER_NONE' | translate }}</mat-option>
+              <mat-option value="bytetrack">{{ 'PIPELINES.DIALOG.TRACKER_BYTETRACK' | translate }}</mat-option>
+            </mat-select>
+            <mat-hint>{{ 'PIPELINES.DIALOG.HINT_TRACKER' | translate }}</mat-hint>
+          </mat-form-field>
+        }
 
         @if (i > 0) {
           <div class="mt-2 p-3 rounded-lg border space-y-3 bg-surface-muted" style="border-color: var(--mat-sys-outline-variant);">

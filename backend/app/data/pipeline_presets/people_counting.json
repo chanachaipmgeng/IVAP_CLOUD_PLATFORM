@@ -1,0 +1,30 @@
+{
+  "preset_code": "people_counting",
+  "name": "People Counting",
+  "description": "Count people crossing a line. Set the line in the pipeline cascade after creation.",
+  "models_required": [
+    {
+      "catalog_key": "yolov8n",
+      "cascade_role": "person_detection",
+      "tracker": "bytetrack"
+    }
+  ],
+  "ai_config": {
+    "fps": 5,
+    "event_threshold": 0.35,
+    "cascade": {
+      "enabled": true,
+      "primary": "person",
+      "secondary": ["people_counting"]
+    },
+    "extra_models": [
+      {
+        "algorithm_code": "people_counting",
+        "model_type": "custom_logic",
+        "confidence": 0.5,
+        "line": [],
+        "labels": ["person"]
+      }
+    ]
+  }
+}

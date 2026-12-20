@@ -3,7 +3,43 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import ConflictException, NotFoundException
 from app.models.algorithm import AlgorithmDefinition
-from app.schemas.algorithm_schema import AlgorithmCreate, AlgorithmUpdate
+from app.schemas.algorithm_schema import AlgorithmCreate, AlgorithmResponse, AlgorithmUpdate
+
+# Used when the API process cannot import the worker plug-in registry.
+_FALLBACK_CUSTOM_LOGIC = frozenset(
+    {
+        "line_crossing",
+        "loitering",
+        "dwell_time",
+        "crowd_count_zone",
+        "people_counting",
+        "smoking_identity",
+    }
+)
+
+
+def custom_logic_plugin_codes() -> frozenset[str]:
+    codes = set(_FALLBACK_CUSTOM_LOGIC)
+    try:
+        from worker.custom_logic import list_handlers
+
+        codes.update(sig.code for sig in list_handlers())
+    except Exception:
+        pass
+    return frozenset(codes)
+
+
+def algorithm_runtime_ready(model_type: str, code: str) -> bool:
+    if (model_type or "").strip() != "custom_logic":
+        return True
+    return code in custom_logic_plugin_codes()
+
+
+def algorithm_to_response(row: AlgorithmDefinition) -> AlgorithmResponse:
+    data = AlgorithmResponse.model_validate(row)
+    return data.model_copy(
+        update={"runtime_ready": algorithm_runtime_ready(row.model_type, row.code)}
+    )
 
 
 async def list_algorithms(

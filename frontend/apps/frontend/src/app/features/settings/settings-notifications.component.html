@@ -229,6 +229,27 @@
       </button>
     </div>
 
+    <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full sm:max-w-xs">
+      <mat-label>{{ 'SETTINGS.TOAST_DEFAULT' | translate }}</mat-label>
+      <mat-icon matPrefix>timer</mat-icon>
+      <input
+        matInput
+        type="number"
+        inputmode="numeric"
+        name="toast_seconds"
+        [min]="toastMin"
+        [max]="toastMax"
+        step="1"
+        [value]="sound.toastSeconds()"
+        (blur)="saveDefaultToast($event)"
+        (keydown.enter)="saveDefaultToast($event)"
+        [disabled]="!canEditRegistry() || savingRegistry()"
+        [attr.aria-describedby]="'toast-default-hint'"
+      />
+      <span matTextSuffix>{{ 'SETTINGS.TOAST_SECONDS_SUFFIX' | translate }}</span>
+      <mat-hint id="toast-default-hint">{{ 'SETTINGS.TOAST_DEFAULT_HINT' | translate }}</mat-hint>
+    </mat-form-field>
+
     <!-- Custom uploaded sounds -->
     <div class="rounded-xl p-4 glass-inset-row">
       <div class="flex items-center justify-between gap-3 mb-1">
@@ -297,7 +318,7 @@
       <p class="text-xs m-0 mb-3" style="color: var(--text-muted);">{{ 'SETTINGS.SOUND_PER_TYPE_HINT' | translate }}</p>
       <div class="flex flex-col gap-2">
         @for (et of soundEventTypes; track et) {
-          <div class="grid grid-cols-1 sm:grid-cols-[1fr_1.2fr_auto] gap-2 items-center">
+          <div class="grid grid-cols-1 sm:grid-cols-[1fr_1.2fr_8rem_auto] gap-2 items-center">
             <span class="text-sm truncate" style="color: var(--text-primary);">{{ ('EVENT_TYPES.' + et) | translate }}</span>
             <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic">
               <mat-label>{{ 'SETTINGS.SOUND_LABEL' | translate }}</mat-label>
@@ -315,6 +336,23 @@
                   <mat-option [value]="c.id">{{ c.label }}</mat-option>
                 }
               </mat-select>
+            </mat-form-field>
+            <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic">
+              <mat-label>{{ 'SETTINGS.TOAST_LABEL' | translate }}</mat-label>
+              <input
+                matInput
+                type="number"
+                inputmode="numeric"
+                [name]="'toast_' + et"
+                [min]="toastMin"
+                [max]="toastMax"
+                step="1"
+                [value]="toastForType(et)"
+                [placeholder]="'SETTINGS.TOAST_INHERIT' | translate"
+                (blur)="saveTypeToast(et, $event)"
+                (keydown.enter)="saveTypeToast(et, $event)"
+                [disabled]="!canEditRegistry() || savingRegistry()"
+              />
             </mat-form-field>
             <button
               mat-icon-button

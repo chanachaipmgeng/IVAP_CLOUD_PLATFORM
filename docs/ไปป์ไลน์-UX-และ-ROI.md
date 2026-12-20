@@ -109,6 +109,8 @@ Pipeline dialog (3 ขั้น) → ตั้ง ROI บน snapshot / เฟ�
 - เมนู preset → **`PresetCameraSelectDialogComponent`** (`APP_M3_DIALOG_DEFAULTS`, host `ivap-m3-native`)
 - Dialog: ค้นหากล้อง, แสดง protocol/connectivity, **กล้อง `is_active=false` เลือกไม่ได้**, ชื่อ pipeline optional
 - `GET /pipelines/presets` คืน **`catalog_ready`** — ถ้า `false` (เช่น `th_ppe_plus` จนกว่า weights เข้า `PLATFORM_MODEL_CATALOG`) เมนู disable + tooltip; `POST /from-preset` ตอบ 400
+- Preset `people_counting` สร้างขั้น person พร้อม `tracker: bytetrack` และกฎนับคน เส้นนับตั้งใน dialog หลังสร้าง
+- Preset `smoking_identity` สร้างขั้น person, smoking, face และกฎระบุคนที่สูบบุหรี่
 - หลัง **`POST /from-preset`** → toast → **`openDialog(created, { focusRoi: true })`** เปิดขั้น ROI ทันที
 - **ไม่ใช้** `prompt()` เลือก camera อีกต่อไป
 

@@ -261,6 +261,7 @@ canonical string (example):
 ### 9.1 Integration management
 
 - `GET /enterprise/integrations` (list endpoints)
+- `GET /enterprise/integrations/templates` (attendance, gate, blacklist, people count, box count)
 - `POST /enterprise/integrations` (create)
 - `GET /enterprise/integrations/{id}` (get)
 - `PATCH /enterprise/integrations/{id}` (update partial)
@@ -353,6 +354,8 @@ Settings UI แสดงแท็บเมื่อ `data_integration` flag ON �
 - [x] Phase 4: computed fields, redact paths, batch envelope, contract version
 - [x] Phase 5: transport registry (`http_webhook`, `kafka_topic`), idempotency per endpoint
 - [x] Phase 6: `media_delivery_mode` (`url`, `http_multipart`, `s3_presigned`), `integration_media.py`
+- [x] Webhook templates: attendance, gate open, blacklist, people count, box count
+- [x] Canonical `facts` สำหรับแมปคน ทะเบียน จำนวนคน และจำนวนกล่อง โดยไม่ต้องอ่าน `payload.detections[]`
 
 ## 14) Current implementation notes (Jun 2026)
 
@@ -390,4 +393,11 @@ Settings UI แสดงแท็บเมื่อ `data_integration` flag ON �
   - DB `media_delivery_mode` (migration 036)
   - Settings media delivery selector; `integration_s3_media` runtime flag
   - Env: `ENABLE_INTEGRATION_S3_MEDIA`, `INTEGRATION_S3_BUCKET`, optional MinIO `INTEGRATION_S3_ENDPOINT`
+- Webhook templates (ธ.ค. 2026):
+  - `GET /enterprise/integrations/templates` คืน attendance, gate_open, blacklist, people_count, box_count
+  - Canonical payload มี `facts`: `person_id`, `person_name`, `known`, `reason`, `plate`, `count_in`, `count_out`, `count_total`, `box_count`, `labels`
+  - `event_filter` รับ `identity` (`known` / `unknown`), `person_ids`, `min_box_count` นอกจาก `event_types`, `severities`, `pipeline_ids`
+  - Blacklist ส่งเมื่อใบหน้าไม่รู้จัก หรือ `person_id` อยู่ในรายการ ถ้ารายการว่างจะส่งเฉพาะคนที่ไม่รู้จัก
+  - เทมเพลตเปิดประตูใส่เลขทะเบียนเมื่อ detection มี `plate` หรือ `text` ถ้ายังไม่มีจะส่งป้ายจากตัวตรวจจับ
+  - ไฟล์เทมเพลตอยู่ที่ `backend/app/data/integration_templates/` UI เติม map ให้แล้วผู้ใช้ใส่ URL เอง
 

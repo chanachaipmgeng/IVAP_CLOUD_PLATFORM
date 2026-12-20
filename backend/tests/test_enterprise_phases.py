@@ -374,7 +374,14 @@ def test_custom_logic_registry_has_builtins():
     from worker.custom_logic import CUSTOM_LOGIC_REGISTRY, list_handlers  # noqa: F401
 
     codes = {h.code for h in list_handlers()}
-    for must_have in ("line_crossing", "loitering", "dwell_time", "crowd_count_zone"):
+    for must_have in (
+        "line_crossing",
+        "loitering",
+        "dwell_time",
+        "crowd_count_zone",
+        "people_counting",
+        "smoking_identity",
+    ):
         assert must_have in codes, f"missing custom_logic plug-in {must_have}"
 
 
@@ -442,6 +449,98 @@ def test_crowd_count_zone_triggers_above_threshold():
         config=cfg,
     )
     assert out_low == []
+
+
+def test_people_counting_counts_once_per_crossing():
+    import numpy as np
+
+    from worker.custom_logic import evaluate
+
+    frame = np.zeros((480, 640, 3), dtype=np.uint8)
+    cfg = {"line": [[320, 0], [320, 480]], "labels": ["person"]}
+    state: dict = {}
+
+    first = evaluate(
+        "people_counting",
+        frame=frame,
+        previous_detections=[
+            {"bbox": [180, 220, 220, 260], "label": "person", "track_id": 7}
+        ],
+        state=state,
+        config=cfg,
+    )
+    assert first == []
+
+    crossed = evaluate(
+        "people_counting",
+        frame=frame,
+        previous_detections=[
+            {"bbox": [420, 220, 460, 260], "label": "person", "track_id": 7}
+        ],
+        state=state,
+        config=cfg,
+    )
+    assert len(crossed) == 1
+    assert crossed[0]["label"] == "people_counting"
+    assert crossed[0]["count_total"] == 1
+
+    stayed = evaluate(
+        "people_counting",
+        frame=frame,
+        previous_detections=[
+            {"bbox": [440, 220, 480, 260], "label": "person", "track_id": 7}
+        ],
+        state=state,
+        config=cfg,
+    )
+    assert stayed == []
+    assert state["count_in"] + state["count_out"] == 1
+
+
+def test_smoking_identity_attaches_nearest_face_or_unknown():
+    from worker.event_rules import associate_smoking_identity, resolve_pipeline_event_type
+    from worker.utils import derive_non_face_event_type
+
+    matched = associate_smoking_identity(
+        [
+            {
+                "bbox": [100, 80, 140, 120],
+                "label": "face:Ann",
+                "matched_user": "Ann",
+                "matched_user_id": "u1",
+                "algorithm_code": "face",
+            },
+            {
+                "bbox": [108, 130, 128, 150],
+                "label": "cigarette",
+                "algorithm_code": "smoking",
+                "confidence": 0.9,
+            },
+        ]
+    )
+    smoke = next(d for d in matched if d["label"] == "cigarette")
+    assert smoke["matched_user"] == "Ann"
+    assert smoke["matched_user_id"] == "u1"
+
+    unknown = associate_smoking_identity(
+        [
+            {
+                "bbox": [108, 130, 128, 150],
+                "label": "smoking",
+                "algorithm_code": "smoking",
+            }
+        ]
+    )
+    assert unknown[0]["identity"] == "Unknown"
+    assert unknown[0]["matched_user"] is None
+
+    event_type = resolve_pipeline_event_type(
+        matched,
+        matched,
+        "yolov8",
+        derive_non_face_event_type,
+    )
+    assert event_type == "smoking_detected"
 
 
 def test_dwell_time_annotates_long_lived_tracks():

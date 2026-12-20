@@ -5,6 +5,10 @@ import {
   DEFAULT_ALERT_SOUND_ID,
   alertSoundFile,
 } from '../config/alert-sound-catalog';
+import {
+  DEFAULT_EVENT_TOAST_SECONDS,
+  clampEventToastSeconds,
+} from '../config/event-toast.config';
 import { SettingService } from './setting.service';
 import { PipelineService } from './pipeline.service';
 import { CustomSound, PipelineResponse, SoundRegistryResponse } from '../models';
@@ -61,6 +65,8 @@ export class AlertSoundService {
   private readonly _defaultSound = signal<string>(DEFAULT_ALERT_SOUND_ID);
   private readonly _byType = signal<Record<string, string>>({});
   private readonly _customSounds = signal<CustomSound[]>([]);
+  private readonly _toastSeconds = signal<number>(DEFAULT_EVENT_TOAST_SECONDS);
+  private readonly _toastByType = signal<Record<string, number>>({});
   private readonly _registryLoaded = signal<boolean>(false);
   /** pipeline id -> override, sourced from each pipeline's ai_config.alert_sound. */
   private readonly _pipelineOverrides = signal<Record<string, PipelineSoundOverride>>({});
@@ -70,6 +76,8 @@ export class AlertSoundService {
   readonly defaultSound = this._defaultSound.asReadonly();
   readonly byType = this._byType.asReadonly();
   readonly customSounds = this._customSounds.asReadonly();
+  readonly toastSeconds = this._toastSeconds.asReadonly();
+  readonly toastByType = this._toastByType.asReadonly();
   readonly registryLoaded = this._registryLoaded.asReadonly();
 
   /** Cached <audio> elements keyed by sound id, reused across plays. */
@@ -133,6 +141,13 @@ export class AlertSoundService {
     if (!reg) return;
     this._defaultSound.set(reg.default_sound || DEFAULT_ALERT_SOUND_ID);
     this._byType.set({ ...(reg.by_type ?? {}) });
+    this._toastSeconds.set(clampEventToastSeconds(reg.toast_seconds ?? DEFAULT_EVENT_TOAST_SECONDS));
+    const toastByType: Record<string, number> = {};
+    for (const [eventType, seconds] of Object.entries(reg.toast_by_type ?? {})) {
+      const clamped = clampEventToastSeconds(seconds);
+      if (clamped === seconds) toastByType[eventType] = clamped;
+    }
+    this._toastByType.set(toastByType);
     const customs = reg.custom_sounds ?? [];
     this._customSounds.set([...customs]);
     // Custom sound files may have changed URL — drop stale cache entries.
@@ -167,6 +182,16 @@ export class AlertSoundService {
     }
     const override = t ? this._byType()[t] : undefined;
     return override ?? this._defaultSound();
+  }
+
+  /**
+   * Resolve detection-toast duration in seconds.
+   * Per-type override wins over the tenant default, then the built-in 9 seconds.
+   */
+  resolveToastSeconds(eventType: string | null | undefined): number {
+    const t = String(eventType ?? '').trim();
+    const override = t ? this._toastByType()[t] : undefined;
+    return override ?? this._toastSeconds();
   }
 
   /** Play the resolved sound for the given event (no-op when disabled). */

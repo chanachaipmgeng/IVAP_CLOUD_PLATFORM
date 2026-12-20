@@ -131,6 +131,17 @@
                 style="background: color-mix(in srgb, var(--accent-cyan) 10%, transparent); color: var(--accent-cyan); border: 1px solid color-mix(in srgb, var(--accent-cyan) 20%, transparent);">
             {{ getCategoryLabel(algo.category) }}
           </span>
+          @if (algo.model_type === 'custom_logic' && algo.runtime_ready === false) {
+            <span class="px-2 py-0.5 rounded-full text-[10px]"
+                  style="background: color-mix(in srgb, var(--accent-orange) 12%, transparent); color: var(--accent-orange); border: 1px solid color-mix(in srgb, var(--accent-orange) 25%, transparent);">
+              {{ 'ALGORITHMS.RUNTIME_NOT_READY' | translate }}
+            </span>
+          } @else if (algo.model_type === 'custom_logic') {
+            <span class="px-2 py-0.5 rounded-full text-[10px]"
+                  style="background: color-mix(in srgb, var(--accent-green) 12%, transparent); color: var(--accent-green); border: 1px solid color-mix(in srgb, var(--accent-green) 25%, transparent);">
+              {{ 'ALGORITHMS.RUNTIME_READY' | translate }}
+            </span>
+          }
           <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px]"
                 [class]="algo.is_active ? 'status-live' : 'status-offline'">
             <span class="w-1 h-1 rounded-full" [class]="algo.is_active ? 'animate-pulse-glow' : ''"
@@ -143,6 +154,7 @@
             mat-stroked-button
             type="button"
             class="!rounded-lg !min-h-8 !text-xs"
+            [disabled]="algo.model_type === 'custom_logic' && algo.runtime_ready === false"
             (click)="applyToPipeline(algo); $event.stopPropagation()"
           >
             <mat-icon class="!text-base">play_arrow</mat-icon>

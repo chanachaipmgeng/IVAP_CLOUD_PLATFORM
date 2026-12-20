@@ -29,9 +29,12 @@ import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { AIStudioService } from '@app/core/services/ai-studio.service';
 import { AIModelService } from '@app/core/services/ai-model.service';
 import { AuthService } from '@app/core/services/auth.service';
+import { CameraService } from '@app/core/services/camera.service';
+import { WebSocketService } from '@app/core/services/websocket.service';
 import {
   AIModelResponse,
   BBoxAnnotation,
+  CameraResponse,
   PlaygroundDetection,
   PlaygroundHistoryItem,
   PlaygroundMetricsPreview,
@@ -52,7 +55,7 @@ import { FileDropZoneDirective } from '@app/shared/directives/file-drop-zone.dir
 import { AiStudioSectionHeaderComponent } from '@app/features/ai-studio/ai-studio-section-header.component';
 import { IvapFormFieldDirective } from '@app/shared/components/ivap-form-field/ivap-form-field.directive';
 
-type PlaygroundInputTab = 'image' | 'video' | 'webcam';
+type PlaygroundInputTab = 'image' | 'video' | 'webcam' | 'camera';
 
 @Component({
   selector: 'app-playground',
@@ -92,8 +95,17 @@ export class PlaygroundComponent implements OnInit, OnDestroy {
   private toastr = inject(ToastrService);
   private translate = inject(TranslateService);
   private dialog = inject(MatDialog);
+  private cameraService = inject(CameraService);
+  private websocket = inject(WebSocketService);
 
   private statusPoll?: Subscription;
+  private previewWs?: Subscription;
+  private previewStatusPoll?: Subscription;
+  private detectTimer?: ReturnType<typeof setInterval>;
+  private previewSessionId: string | null = null;
+  private latestCameraBlob: Blob | null = null;
+  private cameraInferBusy = false;
+  private cameraPreviewUrl: string | null = null;
 
   inputTab = signal<PlaygroundInputTab>('image');
   selectedFile = signal<File | null>(null);
@@ -110,6 +122,13 @@ export class PlaygroundComponent implements OnInit, OnDestroy {
   history = signal<PlaygroundHistoryItem[]>([]);
   modelPreview = signal<PlaygroundModelPreview | null>(null);
   modelPreviewLoading = signal(false);
+
+  cameras = signal<CameraResponse[]>([]);
+  selectedCameraId = signal('');
+  cameraPreviewUrlSignal = signal<string | null>(null);
+  cameraPreviewError = signal<string | null>(null);
+  cameraPreviewConnecting = signal(false);
+  cameraDetecting = signal(false);
 
   webcamImage = signal<WebcamImage | null>(null);
   private webcamTrigger = new Subject<void>();
@@ -227,6 +246,10 @@ export class PlaygroundComponent implements OnInit, OnDestroy {
     this.authService.getMe().subscribe({
       next: (me) => {
         const cid = this.queryCompanyId() ?? me.company_id ?? undefined;
+        this.cameraService.list(cid).subscribe({
+          next: (rows) => this.cameras.set((rows ?? []).filter((c) => c.is_active)),
+          error: () => this.cameras.set([]),
+        });
         this.aiModelService.listForCompany(cid).subscribe({
           next: (m) => {
             this.aiModels.set(m ?? []);
@@ -261,6 +284,7 @@ export class PlaygroundComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.statusPoll?.unsubscribe();
+    this.stopCameraSession();
   }
 
   refreshAuxiliary(): void {
@@ -316,9 +340,46 @@ export class PlaygroundComponent implements OnInit, OnDestroy {
   }
 
   onTabChange(ev: MatTabChangeEvent): void {
-    const tabs: PlaygroundInputTab[] = ['image', 'video', 'webcam'];
-    this.inputTab.set(tabs[ev.index] ?? 'image');
+    const tabs: PlaygroundInputTab[] = ['image', 'video', 'webcam', 'camera'];
+    const next = tabs[ev.index] ?? 'image';
+    if (this.inputTab() === 'camera' && next !== 'camera') {
+      this.stopCameraSession();
+    }
+    this.inputTab.set(next);
     this.clearInput();
+    if (next === 'camera' && this.selectedCameraId()) {
+      this.onCameraSelected(this.selectedCameraId());
+    }
+  }
+
+  onCameraSelected(cameraId: string): void {
+    this.selectedCameraId.set(cameraId);
+    this.stopCameraSession();
+    const camera = this.cameras().find((c) => c.id === cameraId);
+    if (!camera) return;
+    this.startCameraPreview(camera);
+  }
+
+  startCameraDetection(): void {
+    if (!this.latestCameraBlob) {
+      this.toastr.warning(this.translate.instant('PLAYGROUND.CAMERA_NEED_FRAME'));
+      return;
+    }
+    if (!this.workerOnline()) {
+      this.toastr.warning(this.translate.instant('PLAYGROUND.WORKER_OFFLINE'));
+      return;
+    }
+    this.cameraDetecting.set(true);
+    this.queueCameraInference();
+    this.detectTimer = setInterval(() => this.queueCameraInference(), 3000);
+  }
+
+  stopCameraDetection(): void {
+    this.cameraDetecting.set(false);
+    if (this.detectTimer) {
+      clearInterval(this.detectTimer);
+      this.detectTimer = undefined;
+    }
   }
 
   clearInput(): void {
@@ -461,7 +522,9 @@ export class PlaygroundComponent implements OnInit, OnDestroy {
         ? 'PLAYGROUND.SOURCE_VIDEO'
         : item.source_kind === 'webcam'
           ? 'PLAYGROUND.SOURCE_WEBCAM'
-          : 'PLAYGROUND.SOURCE_IMAGE';
+          : item.source_kind === 'camera'
+            ? 'PLAYGROUND.SOURCE_CAMERA'
+            : 'PLAYGROUND.SOURCE_IMAGE';
     return this.translate.instant(key);
   }
 
@@ -506,6 +569,112 @@ export class PlaygroundComponent implements OnInit, OnDestroy {
 
   detectionLabel(det: PlaygroundDetection): string {
     return String(det.label ?? this.translate.instant('PLAYGROUND.DET_UNKNOWN'));
+  }
+
+  private startCameraPreview(camera: CameraResponse): void {
+    this.cameraPreviewConnecting.set(true);
+    this.cameraPreviewError.set(null);
+    const companyId = this.queryCompanyId() ?? undefined;
+    this.cameraService
+      .startPreview(
+        { stream_url: camera.stream_url, protocol: camera.protocol, camera_id: camera.id },
+        companyId,
+      )
+      .subscribe({
+        next: (res) => {
+          this.previewSessionId = res.preview_session_id;
+          this.previewWs = this.websocket.connectCameraPreview(res.preview_session_id).subscribe({
+            next: (blob) => this.onCameraFrame(blob),
+            error: () => {
+              this.cameraPreviewConnecting.set(false);
+              if (!this.cameraPreviewError()) {
+                this.cameraPreviewError.set(this.translate.instant('PLAYGROUND.CAMERA_STREAM_ERROR'));
+              }
+            },
+          });
+          this.previewStatusPoll = interval(2000).subscribe(() => this.pollCameraPreviewStatus());
+        },
+        error: (err) => {
+          this.cameraPreviewConnecting.set(false);
+          this.cameraPreviewError.set(
+            err.error?.detail || this.translate.instant('PLAYGROUND.CAMERA_STREAM_ERROR'),
+          );
+        },
+      });
+  }
+
+  private onCameraFrame(blob: Blob): void {
+    this.latestCameraBlob = blob;
+    this.cameraPreviewConnecting.set(false);
+    this.cameraPreviewError.set(null);
+    if (this.cameraPreviewUrl) URL.revokeObjectURL(this.cameraPreviewUrl);
+    this.cameraPreviewUrl = URL.createObjectURL(blob);
+    this.cameraPreviewUrlSignal.set(this.cameraPreviewUrl);
+  }
+
+  private pollCameraPreviewStatus(): void {
+    if (!this.previewSessionId) return;
+    this.cameraService.getPreviewStatus(this.previewSessionId, this.queryCompanyId() ?? undefined).subscribe({
+      next: (status) => {
+        if (status.status === 'error' || status.preview_error) {
+          this.cameraPreviewConnecting.set(false);
+          this.cameraPreviewError.set(
+            status.preview_error || this.translate.instant('PLAYGROUND.CAMERA_STREAM_ERROR'),
+          );
+        }
+      },
+      error: () => undefined,
+    });
+  }
+
+  private queueCameraInference(): void {
+    if (!this.cameraDetecting() || this.cameraInferBusy || !this.latestCameraBlob) return;
+    this.cameraInferBusy = true;
+    this.loading.set(true);
+    const file = new File([this.latestCameraBlob], 'camera-frame.jpg', {
+      type: this.latestCameraBlob.type || 'image/jpeg',
+    });
+    const path = this.modelPath().trim();
+    this.studioService
+      .playgroundImage(file, this.algorithm(), this.confidence(), path || null, 'camera')
+      .subscribe({
+        next: (res) => {
+          this.result.set(res);
+          this.loading.set(false);
+          this.cameraInferBusy = false;
+          this.resultView.set('annotated');
+          this.refreshAuxiliary();
+        },
+        error: (err) => {
+          this.loading.set(false);
+          this.cameraInferBusy = false;
+          this.stopCameraDetection();
+          this.toastErr(err);
+        },
+      });
+  }
+
+  private stopCameraSession(): void {
+    this.stopCameraDetection();
+    this.previewWs?.unsubscribe();
+    this.previewWs = undefined;
+    this.previewStatusPoll?.unsubscribe();
+    this.previewStatusPoll = undefined;
+    const sessionId = this.previewSessionId;
+    this.previewSessionId = null;
+    this.latestCameraBlob = null;
+    this.cameraInferBusy = false;
+    this.cameraPreviewConnecting.set(false);
+    if (this.cameraPreviewUrl) {
+      URL.revokeObjectURL(this.cameraPreviewUrl);
+      this.cameraPreviewUrl = null;
+    }
+    this.cameraPreviewUrlSignal.set(null);
+    if (sessionId) {
+      this.cameraService.stopPreview(sessionId, this.queryCompanyId() ?? undefined).subscribe({
+        error: () => undefined,
+      });
+    }
   }
 
   private toastErr(err: { error?: { detail?: string } }): void {

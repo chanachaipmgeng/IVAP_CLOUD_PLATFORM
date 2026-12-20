@@ -11,6 +11,7 @@ export const INTEGRATION_CANONICAL_FIELD_GROUPS = [
   'INTEGRATION.FIELD_GROUP_EVENT',
   'INTEGRATION.FIELD_GROUP_CONTEXT',
   'INTEGRATION.FIELD_GROUP_MEDIA',
+  'INTEGRATION.FIELD_GROUP_FACTS',
   'INTEGRATION.FIELD_GROUP_PAYLOAD',
 ] as const;
 
@@ -49,6 +50,16 @@ export const INTEGRATION_CANONICAL_FIELDS: IntegrationCanonicalField[] = [
     groupKey: 'INTEGRATION.FIELD_GROUP_MEDIA',
     hintKey: 'INTEGRATION.FIELD_CLIP_HINT',
   },
+  { path: 'facts.person_id', labelKey: 'INTEGRATION.FIELD_PERSON_ID', groupKey: 'INTEGRATION.FIELD_GROUP_FACTS' },
+  { path: 'facts.person_name', labelKey: 'INTEGRATION.FIELD_PERSON_NAME', groupKey: 'INTEGRATION.FIELD_GROUP_FACTS' },
+  { path: 'facts.known', labelKey: 'INTEGRATION.FIELD_KNOWN', groupKey: 'INTEGRATION.FIELD_GROUP_FACTS' },
+  { path: 'facts.reason', labelKey: 'INTEGRATION.FIELD_REASON', groupKey: 'INTEGRATION.FIELD_GROUP_FACTS' },
+  { path: 'facts.plate', labelKey: 'INTEGRATION.FIELD_PLATE', groupKey: 'INTEGRATION.FIELD_GROUP_FACTS' },
+  { path: 'facts.count_in', labelKey: 'INTEGRATION.FIELD_COUNT_IN', groupKey: 'INTEGRATION.FIELD_GROUP_FACTS' },
+  { path: 'facts.count_out', labelKey: 'INTEGRATION.FIELD_COUNT_OUT', groupKey: 'INTEGRATION.FIELD_GROUP_FACTS' },
+  { path: 'facts.count_total', labelKey: 'INTEGRATION.FIELD_COUNT_TOTAL', groupKey: 'INTEGRATION.FIELD_GROUP_FACTS' },
+  { path: 'facts.box_count', labelKey: 'INTEGRATION.FIELD_BOX_COUNT', groupKey: 'INTEGRATION.FIELD_GROUP_FACTS' },
+  { path: 'facts.labels', labelKey: 'INTEGRATION.FIELD_LABELS', groupKey: 'INTEGRATION.FIELD_GROUP_FACTS' },
   {
     path: 'payload',
     labelKey: 'INTEGRATION.FIELD_PAYLOAD',

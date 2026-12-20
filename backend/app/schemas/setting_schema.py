@@ -2,7 +2,7 @@ from datetime import datetime
 from typing import Any, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 
 class NotificationSettingsUpdate(BaseModel):
@@ -31,6 +31,34 @@ class SoundRegistryUpdate(BaseModel):
         default=None,
         description="Map of event_type -> sound id; null value clears the override",
     )
+    toast_seconds: int | None = Field(
+        default=None,
+        ge=3,
+        le=30,
+        description="Default detection-toast duration in seconds (3–30)",
+    )
+    toast_by_type: dict[str, int | None] | None = Field(
+        default=None,
+        description="Map of event_type -> toast seconds; null value clears the override",
+    )
+
+    @field_validator("toast_by_type")
+    @classmethod
+    def validate_toast_by_type(
+        cls, value: dict[str, int | None] | None
+    ) -> dict[str, int | None] | None:
+        if value is None:
+            return value
+        for event_type, seconds in value.items():
+            if seconds is None:
+                continue
+            if isinstance(seconds, bool) or not isinstance(seconds, int):
+                raise ValueError(f"Toast seconds for {event_type} must be an integer")
+            if seconds < 3 or seconds > 30:
+                raise ValueError(
+                    f"Toast seconds for {event_type} must be between 3 and 30"
+                )
+        return value
 
 
 class CustomSound(BaseModel):
@@ -48,6 +76,14 @@ class SoundRegistryResponse(BaseModel):
     custom_sounds: list[CustomSound] = Field(
         default_factory=list,
         description="Tenant-uploaded custom sounds",
+    )
+    toast_seconds: int = Field(
+        default=9,
+        description="Default detection-toast duration in seconds",
+    )
+    toast_by_type: dict[str, int] = Field(
+        default_factory=dict,
+        description="Per-event-type toast duration overrides in seconds",
     )
 
 

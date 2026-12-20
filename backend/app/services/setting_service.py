@@ -23,6 +23,10 @@ from app.services.session_policy_service import merge_session_policy_update
 
 #: Fallback when a tenant has never configured a sound registry.
 DEFAULT_SOUND_ID = "alert"
+#: Detection toast duration when the tenant has never set one.
+DEFAULT_TOAST_SECONDS = 9
+MIN_TOAST_SECONDS = 3
+MAX_TOAST_SECONDS = 30
 #: Built-in sound ids shipped with the frontend (assets/sounds/). "none" = silent.
 BUILTIN_SOUND_IDS = frozenset({"alert", "chime", "beep", "siren", "none"})
 #: Tenant custom-sound upload limits.
@@ -56,8 +60,28 @@ def _normalize_custom_sounds(raw: object) -> list[dict]:
     return out
 
 
+def _toast_seconds_or_none(value: object) -> int | None:
+    if isinstance(value, bool) or not isinstance(value, int):
+        return None
+    if value < MIN_TOAST_SECONDS or value > MAX_TOAST_SECONDS:
+        return None
+    return value
+
+
+def _normalize_toast_by_type(raw: object) -> dict[str, int]:
+    if not isinstance(raw, dict):
+        return {}
+    out: dict[str, int] = {}
+    for key, value in raw.items():
+        seconds = _toast_seconds_or_none(value)
+        if seconds is None:
+            continue
+        out[str(key)] = seconds
+    return out
+
+
 def normalize_sound_registry(raw: dict | None) -> dict:
-    """Return a well-formed registry: default_sound, by_type, and custom_sounds."""
+    """Return a well-formed registry, including toast duration defaults."""
     raw = raw or {}
     default_sound = raw.get("default_sound") or DEFAULT_SOUND_ID
     by_type = raw.get("by_type")
@@ -66,10 +90,13 @@ def normalize_sound_registry(raw: dict | None) -> dict:
     else:
         by_type = {str(k): str(v) for k, v in by_type.items() if v}
     custom_sounds = _normalize_custom_sounds(raw.get("custom_sounds"))
+    toast_seconds = _toast_seconds_or_none(raw.get("toast_seconds"))
     return {
         "default_sound": str(default_sound),
         "by_type": by_type,
         "custom_sounds": custom_sounds,
+        "toast_seconds": toast_seconds or DEFAULT_TOAST_SECONDS,
+        "toast_by_type": _normalize_toast_by_type(raw.get("toast_by_type")),
     }
 
 
@@ -176,7 +203,7 @@ async def update_sound_registry(
     data: SoundRegistryUpdate,
 ) -> dict:
     """Merge a sound-registry update. Only sent fields change; a ``null`` entry
-    in ``by_type`` removes that event-type override."""
+    in ``by_type`` or ``toast_by_type`` removes that event-type override."""
     settings = await get_settings(db, company_id)
     current = normalize_sound_registry(settings.sound_registry)
     valid_ids = _valid_sound_ids(current)
@@ -201,6 +228,18 @@ async def update_sound_registry(
                     )
                 by_type[key] = value
         current["by_type"] = by_type
+
+    if "toast_seconds" in update_data and update_data["toast_seconds"] is not None:
+        current["toast_seconds"] = update_data["toast_seconds"]
+
+    if "toast_by_type" in update_data and update_data["toast_by_type"] is not None:
+        toast_by_type = dict(current["toast_by_type"])
+        for key, value in update_data["toast_by_type"].items():
+            if value is None:
+                toast_by_type.pop(key, None)
+            else:
+                toast_by_type[key] = value
+        current["toast_by_type"] = toast_by_type
 
     settings.sound_registry = current
     await db.flush()

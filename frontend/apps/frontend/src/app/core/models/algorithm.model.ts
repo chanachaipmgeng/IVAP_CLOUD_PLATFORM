@@ -13,6 +13,8 @@ export interface AlgorithmDefinition {
   icon: string | null;
   is_builtin: boolean;
   is_active: boolean;
+  /** False when a custom_logic algorithm has no worker plug-in. */
+  runtime_ready?: boolean;
   created_at: string;
   updated_at: string;
 }

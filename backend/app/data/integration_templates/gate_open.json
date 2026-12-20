@@ -1,0 +1,17 @@
+{
+  "code": "gate_open",
+  "name": "Gate open",
+  "description": "Send a plate event so a gate controller can open. Plate text is included when the detection has plate or text.",
+  "event_filter": {
+    "event_types": ["plate_recognized", "license_plate"]
+  },
+  "payload_mode": "mapped_v1",
+  "mapping_profile": {
+    "field_map": {
+      "plate": "facts.plate",
+      "camera_id": "context.camera_id",
+      "occurred_at": "event.occurred_at",
+      "snapshot_url": "media.snapshot_url"
+    }
+  }
+}

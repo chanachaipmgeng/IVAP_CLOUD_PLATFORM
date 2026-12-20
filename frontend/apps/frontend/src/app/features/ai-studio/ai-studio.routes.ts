@@ -40,6 +40,11 @@ export const AI_STUDIO_ROUTES: Routes = [
           import('./training/training-detail.component').then((m) => m.TrainingDetailComponent),
       },
       {
+        path: 'compare',
+        loadComponent: () =>
+          import('./compare/model-compare.component').then((m) => m.ModelCompareComponent),
+      },
+      {
         path: 'drift-alerts',
         loadComponent: () =>
           import('./drift-alerts/drift-alerts.component').then((m) => m.DriftAlertsComponent),

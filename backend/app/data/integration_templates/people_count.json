@@ -1,0 +1,18 @@
+{
+  "code": "people_count",
+  "name": "People count",
+  "description": "Send line-crossing counts when a people-counting event is updated.",
+  "event_filter": {
+    "event_types": ["count_updated"]
+  },
+  "payload_mode": "mapped_v1",
+  "mapping_profile": {
+    "field_map": {
+      "count_in": "facts.count_in",
+      "count_out": "facts.count_out",
+      "count_total": "facts.count_total",
+      "camera_id": "context.camera_id",
+      "occurred_at": "event.occurred_at"
+    }
+  }
+}

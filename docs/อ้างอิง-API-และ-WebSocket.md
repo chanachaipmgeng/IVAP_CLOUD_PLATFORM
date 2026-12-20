@@ -68,6 +68,8 @@
 | PUT | `/ai-models/{model_id}` | company_admin / superadmin | แก้ไขโมเดลของบริษัท — superadmin ต้องมี **`company_id`**; การเปลี่ยนน้ำหนักใช้ versioning ไม่ทับไฟล์เดิม |
 | POST | `/ai-models/upload-weight` | company_admin / superadmin | อัปโหลดน้ำหนัก (multipart) + อัปเดต `file_path` — superadmin ต้องมี **`company_id`** |
 | GET | `/ai-models/{model_id}/versions` | company_admin / superadmin | เวอร์ชันน้ำหนักย้อนหลัง — superadmin ต้องมี **`company_id`** |
+| POST | `/ai-models/{model_id}/evaluate` | `models:write` | คิวประเมินบนชุดข้อมูล; ถ้าส่ง **`dataset_version_id`** worker อ่าน `storage_path` ของสแนปช็อตนั้น |
+| GET | `/ai-models/{model_id}/evaluations` | `models:read` | รายการผลประเมิน รวม `metrics`, `per_class`, `class_names` |
 
 โมเดลสำหรับ superadmin: **`GET /superadmin/models`** คือ global list — แต่ละแถวยังผูก `company_id` ตาม schema; **`POST`** อาจสร้างหลายแถวเมื่อสร้าง “ทุกบริษัท” — หน้า tenant **`/app/ai-models?company_id=`** ใช้ชุด API เดียวกับ company admin (รวมอัปโหลด / เวอร์ชัน)
 
@@ -121,7 +123,7 @@
 | POST | `/pipelines/{pipeline_id}/start` | ตรวจทรัพยากรแล้ว enqueue ไป worker |
 | POST | `/pipelines/{pipeline_id}/stop` |
 
-**`ai_config` ตอนสร้าง/อัปเดต (สรุป):** ตรวจโดย `validate_pipeline_ai_config` — รวม `models[]` (cascade), `roi_rect` / `roi_polygon`, `schedule`, **`event_label_mode`** (`any` / `include` / `exclude`) + **`event_labels`** (array, กรอง class วัตถุ/PPE ก่อน `should_trigger_event` ฝั่ง worker; ใบหน้าใช้ `face_alert_mode` แยก; จับคู่แบบ case-insensitive)
+**`ai_config` ตอนสร้าง/อัปเดต (สรุป):** ตรวจโดย `validate_pipeline_ai_config` — รวม `models[]` (cascade), `roi_rect` / `roi_polygon`, `schedule`, **`event_label_mode`** (`any` / `include` / `exclude`) + **`event_labels`** (array, กรอง class วัตถุ/PPE ก่อน `should_trigger_event` ฝั่ง worker; ใบหน้าใช้ `face_alert_mode` แยก; จับคู่แบบ case-insensitive). แถว cascade เก็บค่ากฎได้ เช่น `tracker` (`bytetrack`), `line`, `polygon`, `min_count`, `min_seconds`, `labels`. Worker นับคนข้ามเส้นด้วยปลั๊กอิน `people_counting` แล้วส่ง `event_type=count_updated`. กฎ `smoking_identity` ผูกกล่อง `smoking`/`cigarette` กับใบหน้าที่จับคู่แล้วในเฟรมเดียวกันหลัง identity; อีเวนต์นั้นเป็น `smoking_detected` และ detection มี `matched_user` / `identity` (`Unknown` เมื่อไม่มีใบหน้า) แม้เฟรมมีใบหน้าด้วย
 
 ---
 
@@ -129,7 +131,7 @@
 
 | Method | Path | คำอธิบาย |
 |--------|------|-----------|
-| GET | `/events` | รายการอีเวนต์ — query: `company_id` (superadmin), `pipeline_id`, **`camera_id`** (UUID), `event_type`, `status`, `start_date`, `end_date`, **`q`** (คำค้น — `ilike` กับ `event_type` และคอลัมน์ **`payload_text`** แบบ persisted; migration **007** + ดัชนี `pg_trgm`), `skip`, `limit`. ตอบกลับ **`EventListResponse`**: `items`, `total`, **`summary`** (`total` / `pending` / `handled` / `dismissed` ตามตัวกรองเดียวกัน — ไม่จำกัดแค่หน้า pagination) |
+| GET | `/events` | รายการอีเวนต์ — query: `company_id` (superadmin), `pipeline_id`, **`camera_id`** (UUID), `event_type`, `status`, `start_date`, `end_date`, **`q`** (คำค้น — `ilike` กับ `event_type` และคอลัมน์ **`payload_text`** แบบ persisted; migration **007** + ดัชนี `pg_trgm`), `skip`, `limit`. ตอบกลับ **`EventListResponse`**: `items`, `total`, **`summary`** (`total` / `pending` / `handled` / `dismissed` ตามตัวกรองเดียวกัน — ไม่จำกัดแค่หน้า pagination). `event_type` ของกฎรวม `count_updated` และ `smoking_detected`; payload detection สูบบุหรี่อาจมี `matched_user` แม้ `event_type` ไม่ใช่ `face_recognition` |
 | GET | `/events/faces` | อีเวนต์ `face_recognition` เท่านั้น — query และ **`summary`** เหมือน `/events` |
 | GET | `/events/pending-count` | จำนวนอีเวนต์ `pending` ทั้ง tenant (ไม่รวม `PIPELINE_*`) — badge แดชบอร์ด |
 | GET | `/events/{event_id}` | รายละเอียด — ฟิลด์ enriched เหมือนรายการใน list |
@@ -154,9 +156,9 @@
 
 | Method | Path |
 |--------|------|
-| GET | `/algorithms` | รายการ — มักมี cache |
+| GET | `/algorithms` | รายการ — มักมี cache. แต่ละแถวมี **`runtime_ready`**: ชนิด YOLO/ใบหน้าเป็นจริง; `custom_logic` เป็นจริงเฉพาะรหัสที่มีปลั๊กอินใน worker |
 | GET | `/algorithms/categories` |
-| GET | `/algorithms/{code}` |
+| GET | `/algorithms/{code}` | รวม `runtime_ready` และ `config_schema` |
 | POST | `/algorithms` | มักจำกัด superadmin (ดู OpenAPI) |
 | PUT | `/algorithms/{code}` |
 
@@ -169,6 +171,8 @@
 | GET | `/settings` | ตั้งค่าบริษัทรวม (รวม `notification_channels` JSONB — เช่น `telegram`, `email`, `discord_webhook_url`) |
 | PUT | `/settings/notifications` | เปิด/ปิดการแจ้งเตือน, LINE token, Webhook URL, และ **`notification_channels`** — merge key ที่ส่งมา; ค่า **`null` ลบ key** ใน JSONB (เคลียร์ telegram/discord ได้) — อีเมล: `email: { "enabled": true, "recipients": ["a@x.com"] }` + SMTP ระดับแพลตฟอร์ม (`SMTP_*` ใน env ของ API — ดู `backend/.env.example`) |
 | PUT | `/settings/ai-config` | ค่า default AI / JSONB |
+| GET | `/settings/sound-registry` | ทะเบียนเสียงอีเวนต์ของ tenant — ผู้ใช้ที่ล็อกอินอ่านได้ คืน `default_sound`, `by_type`, `custom_sounds`, `toast_seconds` (ค่าเริ่ม 9), `toast_by_type` |
+| PUT | `/settings/sound-registry` | `settings:write` — merge เฉพาะฟิลด์ที่ส่ง; `by_type` / `toast_by_type` ค่า `null` ลบ override; `toast_seconds` และค่ารายประเภทต้องอยู่ช่วง 3–30 มิฉะนั้น 422 |
 
 รายละเอียด **API Keys** (รวมแท็บใน `/app/settings`) ดู **§13** เท่านั้น
 
@@ -178,8 +182,9 @@
 
 | Method | Path | สิทธิ์โดยสรุป |
 |--------|------|----------------|
-| POST | `/ai-studio/playground/image` | ล็อกอิน — **API** เขียนเฟรมลง volume **`playground/pending/`** แล้ว **`RPUSH`** คิว Redis **`ai_vision:playground_queue`**; **Inference Worker** (`worker.playground_consumer`) รัน YOLO/InsightFace แล้วเขียนภาพ annotate + **`SET`** ผลที่ **`ai_vision:playground_result:{job_id}`**; API รอผล (timeout ตั้งจาก **`PLAYGROUND_JOB_TIMEOUT_SEC`** ใน env — ดู [ตัวแปรสภาพแวดล้อม-Redis-และ-Worker.md](./ตัวแปรสภาพแวดล้อม-Redis-และ-Worker.md)) — ถ้าไม่มี worker หรือ volume ไม่แชร์ → **504**; inference error → **400** + `detail` |
+| POST | `/ai-studio/playground/image` | ล็อกอิน — **API** เขียนเฟรมลง volume **`playground/pending/`** แล้ว **`RPUSH`** คิว Redis **`ai_vision:playground_queue`**; **Inference Worker** (`worker.playground_consumer`) รัน YOLO/InsightFace แล้วเขียนภาพ annotate + **`SET`** ผลที่ **`ai_vision:playground_result:{job_id}`**; API รอผล (timeout ตั้งจาก **`PLAYGROUND_JOB_TIMEOUT_SEC`** ใน env — ดู [ตัวแปรสภาพแวดล้อม-Redis-และ-Worker.md](./ตัวแปรสภาพแวดล้อม-Redis-และ-Worker.md)) — ถ้าไม่มี worker หรือ volume ไม่แชร์ → **504**; inference error → **400** + `detail`. `source_kind` รับ `image`, `webcam`, หรือ `camera` |
 | POST | `/ai-studio/playground/video` | ล็อกอิน — API ถอดเฟรมแรกด้วย OpenCV แล้วใช้คิวเดียวกับ `/playground/image` |
+| GET | `/ai-studio/models/compare` | `ai_studio:read` — query `left_id`, `right_id` คืนชื่อ เวอร์ชัน `class_list` และ evaluation ล่าสุดที่ `status=completed` ของแต่ละโมเดล; ถ้ายังไม่มีผล `evaluation` เป็น `null`; โมเดลเดียวกันทั้งสองฝั่งได้ **400** `compare_models_must_differ`; superadmin ส่ง query **`company_id`** เพื่อระบุบริษัท |
 | POST | `/ai-studio/datasets` | admin+ |
 | GET | `/ai-studio/datasets` |
 | GET | `/ai-studio/datasets/{dataset_id}` |
@@ -274,6 +279,8 @@ Prefix รวม RBAC, export, SSO, saved views, worker nodes — ส่วน�
 | GET/POST/DELETE | `/enterprise/saved-views` | `events:read` / `pipelines:read` / `cameras:read` (ตาม `page_key`; shared ต้อง `:write` คู่กัน) | preset ตัวกรอง — UI บน Events, Pipelines, Cameras |
 | GET | `/enterprise/worker-nodes` | `settings:write` | fleet registry sync Redis |
 | GET/POST | `/enterprise/sso-providers` | `settings:write` | OIDC/SAML config (`ENABLE_SSO_LOGIN`) |
+| GET | `/enterprise/integrations/templates` | `integrations:read` หรือ `settings:read` | เทมเพลต webhook: attendance, gate_open, blacklist, people_count, box_count — ต้องลงทะเบียนก่อน `/integrations/{id}` |
+| GET/POST/PATCH/DELETE | `/enterprise/integrations` | `integrations:read` / `integrations:write` | ปลายทางส่งออก; `event_filter` รับ `identity` (`known`/`unknown`), `person_ids`, `min_box_count`; canonical มี `facts` สำหรับแมป |
 
 **หน้า UI:** Settings → แท็บ **Enterprise** (`EnterpriseAdminPanelComponent`, `RbacRoleDialogComponent`); Events → dropdown saved views
 

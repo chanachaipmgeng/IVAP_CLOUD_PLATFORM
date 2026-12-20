@@ -139,6 +139,15 @@ export interface NotificationDeliveryResponse {
   created_at: string;
 }
 
+export interface IntegrationTemplateResponse {
+  code: string;
+  name: string;
+  description: string;
+  event_filter: Record<string, unknown>;
+  payload_mode: string;
+  mapping_profile: Record<string, unknown>;
+}
+
 export interface IntegrationEndpointResponse {
   id: string;
   company_id: string;
