@@ -123,9 +123,29 @@ def test_tracking_skips_remote(monkeypatch: pytest.MonkeyPatch):
     model.track.assert_called_once()
 
 
-def test_predict_falls_back_when_remote_none(monkeypatch: pytest.MonkeyPatch):
+def test_predict_fails_closed_when_remote_none(monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setenv("AI_CORE_VISION_URL", "http://127.0.0.1:8090")
     monkeypatch.setenv("AI_CORE_API_KEY", "dev-key")
+    monkeypatch.setenv("AI_CORE_DIRECT_FALLBACK", "false")
+
+    det = YOLODetector(model_path="yolov8n.pt", device="cpu")
+    model = MagicMock()
+    det._model = model
+
+    with patch("ivap_vision.ai_core_vision.ai_core_vision_enabled", return_value=True):
+        with patch("ivap_vision.ai_core_vision.vision_detect", return_value=None):
+            with patch.object(det, "_encode_jpeg", return_value=b"jpeg"):
+                frame = np.zeros((16, 16, 3), dtype=np.uint8)
+                out = det.predict(frame)
+
+    assert out == []
+    model.predict.assert_not_called()
+
+
+def test_predict_falls_back_when_direct_fallback_opted_in(monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setenv("AI_CORE_VISION_URL", "http://127.0.0.1:8090")
+    monkeypatch.setenv("AI_CORE_API_KEY", "dev-key")
+    monkeypatch.setenv("AI_CORE_DIRECT_FALLBACK", "true")
 
     det = YOLODetector(model_path="yolov8n.pt", device="cpu")
 

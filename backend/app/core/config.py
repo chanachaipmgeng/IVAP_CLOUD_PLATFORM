@@ -115,6 +115,11 @@ class Settings(BaseSettings):
     # Tenant Postgres remains catalog SoT; flag enables dual-write of weights.
     AI_CORE_REGISTRY_URL: str = ""
     AI_CORE_REGISTRY_TIMEOUT_SECONDS: float = 120.0
+    # Fail closed while core is on. true = local-dev InsightFace / YOLO fallback.
+    AI_CORE_DIRECT_FALLBACK: bool = False
+    # When registry cutover is on, hand YOLO train jobs to core. false = local-dev.
+    AI_CORE_TRAIN: bool = True
+    AI_CORE_TRAIN_TIMEOUT_SECONDS: float = 7200.0
 
     model_config = SettingsConfigDict(
         env_file=".env",

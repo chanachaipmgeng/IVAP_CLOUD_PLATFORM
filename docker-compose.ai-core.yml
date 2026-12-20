@@ -1,0 +1,45 @@
+services:
+  api:
+    env_file:
+      - path: ./.env.ai-core
+        required: false
+    environment:
+      AI_CORE_MGMT_URL: ${AI_CORE_MGMT_URL:-http://ai-core-mgmt:8093}
+      AI_CORE_DIRECT_FALLBACK: ${AI_CORE_DIRECT_FALLBACK:-false}
+      AI_CORE_TRAIN: ${AI_CORE_TRAIN:-true}
+    networks:
+      - default
+      - ai-core-net
+
+  worker:
+    env_file:
+      - path: ./.env.ai-core
+        required: false
+    environment:
+      AI_CORE_MGMT_URL: ${AI_CORE_MGMT_URL:-http://ai-core-mgmt:8093}
+      AI_CORE_DIRECT_FALLBACK: ${AI_CORE_DIRECT_FALLBACK:-false}
+      AI_CORE_TRAIN: ${AI_CORE_TRAIN:-true}
+    networks:
+      - default
+      - ai-core-net
+
+  training-worker:
+    env_file:
+      - path: ./.env.ai-core
+        required: false
+    environment:
+      AI_CORE_MGMT_URL: ${AI_CORE_MGMT_URL:-http://ai-core-mgmt:8093}
+      AI_CORE_DIRECT_FALLBACK: ${AI_CORE_DIRECT_FALLBACK:-false}
+      AI_CORE_TRAIN: ${AI_CORE_TRAIN:-true}
+    networks:
+      - default
+      - ai-core-net
+
+  grafana:
+    ports: !override
+      - "${GRAFANA_PORT:-3002}:3000"
+
+networks:
+  ai-core-net:
+    external: true
+    name: ai-core-net

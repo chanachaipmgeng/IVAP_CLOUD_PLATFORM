@@ -162,7 +162,16 @@ def acquire_face(
             return ent.wrapper, (lambda k=key: _release_face(k))
 
         fr = FaceRecognizer(model_path=bundle, det_size=det_size, device=device)
-        fr.load()
+        skip_local = False
+        try:
+            from ivap_vision.ai_core_cutover import ai_core_direct_fallback
+            from ivap_vision.ai_core_face import ai_core_face_enabled
+
+            skip_local = ai_core_face_enabled() and not ai_core_direct_fallback()
+        except Exception:  # noqa: BLE001
+            skip_local = False
+        if not skip_local:
+            fr.load()
         wrapper = ThreadSafeFaceWrapper(fr)
         _face_entries[key] = _FaceRefEntry(raw=fr, wrapper=wrapper, ref=1)
         logger.info("model_cache face created key=%s", key)

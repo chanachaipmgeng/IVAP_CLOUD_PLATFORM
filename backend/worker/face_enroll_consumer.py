@@ -74,12 +74,18 @@ def process_face_enroll_sync(task: dict, database_url: str, device: str) -> None
                             emb = np.asarray(faces[0]["embedding"], dtype=np.float32)
             except Exception:
                 logger.warning(
-                    "ai-core face embed failed for enroll job=%s; falling back to local",
+                    "ai-core face embed failed for enroll job=%s",
                     job_id,
                     exc_info=True,
                 )
 
         if emb is None:
+            from ivap_vision.ai_core_cutover import ai_core_direct_fallback
+
+            if face_url and face_key and not ai_core_direct_fallback():
+                logger.error("ai-core face embed produced no embedding for enroll job=%s", job_id)
+                _safe_unlink(path)
+                return
             fr, rel = acquire_face(device, None, (640, 640))
             try:
                 emb = fr.get_embedding(frame)

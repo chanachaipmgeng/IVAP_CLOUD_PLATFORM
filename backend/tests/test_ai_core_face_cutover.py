@@ -78,9 +78,27 @@ def test_extract_embedding_via_ai_core(monkeypatch: pytest.MonkeyPatch):
     assert len(out) == 512
 
 
-def test_extract_falls_back_when_remote_none(monkeypatch: pytest.MonkeyPatch):
+def test_extract_fails_closed_when_remote_none(monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setenv("AI_CORE_FACE_URL", "http://127.0.0.1:8089")
     monkeypatch.setenv("AI_CORE_API_KEY", "dev-key")
+    monkeypatch.setenv("AI_CORE_DIRECT_FALLBACK", "false")
+    get_settings.cache_clear()
+
+    fake_rec = MagicMock()
+    fake_rec.get_embedding.return_value = np.asarray(_unit512(0.3), dtype=np.float32)
+
+    with patch("app.services.ai_core_face.ai_core_face_enabled", return_value=True):
+        with patch("app.services.ai_core_face.face_embed", return_value=None):
+            with patch.object(embedding_service, "_recognizer", return_value=fake_rec):
+                out = embedding_service.extract_embedding(b"abc")
+    assert out is None
+    fake_rec.get_embedding.assert_not_called()
+
+
+def test_extract_falls_back_when_direct_fallback_opted_in(monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setenv("AI_CORE_FACE_URL", "http://127.0.0.1:8089")
+    monkeypatch.setenv("AI_CORE_API_KEY", "dev-key")
+    monkeypatch.setenv("AI_CORE_DIRECT_FALLBACK", "true")
     get_settings.cache_clear()
 
     fake_rec = MagicMock()

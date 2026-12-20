@@ -95,7 +95,50 @@ class FaceRecognizer:
             )
         logger.info("InsightFace model loaded successfully")
 
+    def _encode_jpeg(self, frame: np.ndarray) -> bytes | None:
+        import cv2
+
+        ok, buf = cv2.imencode(".jpg", frame)
+        if not ok:
+            return None
+        return buf.tobytes()
+
+    def _try_core(self, frame: np.ndarray, *, max_faces: int = 16) -> list[dict[str, Any]] | None:
+        try:
+            from ivap_vision.ai_core_face import (
+                ai_core_face_enabled,
+                face_embed,
+                map_embed_faces,
+            )
+        except Exception:  # noqa: BLE001
+            return None
+        if not ai_core_face_enabled():
+            return None
+        encoded = self._encode_jpeg(frame)
+        if encoded is None:
+            return None
+        payload = face_embed(encoded, max_faces=max_faces)
+        if payload is None:
+            return None
+        return map_embed_faces(payload)
+
+    def _local_face_allowed(self) -> bool:
+        try:
+            from ivap_vision.ai_core_cutover import ai_core_direct_fallback
+            from ivap_vision.ai_core_face import ai_core_face_enabled
+
+            if ai_core_face_enabled() and not ai_core_direct_fallback():
+                return False
+        except Exception:  # noqa: BLE001
+            pass
+        return True
+
     def predict(self, frame: np.ndarray) -> list[dict[str, Any]]:
+        remote = self._try_core(frame)
+        if remote is not None:
+            return remote
+        if not self._local_face_allowed():
+            return []
         if self._app is None:
             raise RuntimeError("Model not loaded. Call load() first.")
 
@@ -120,10 +163,12 @@ class FaceRecognizer:
           * แชร์ GIL/CUDA context ภายใน call เดียว
           * ลด overhead ของ event loop scheduling เมื่อมีหลาย pipeline ใบหน้า
         """
-        if self._app is None:
-            raise RuntimeError("Model not loaded. Call load() first.")
         if not frames:
             return []
+        if self._try_core(frames[0]) is not None or not self._local_face_allowed():
+            return [self.predict(f) for f in frames]
+        if self._app is None:
+            raise RuntimeError("Model not loaded. Call load() first.")
         triton = self._predict_frames_triton(frames)
         if triton is not None:
             return triton
@@ -217,6 +262,17 @@ class FaceRecognizer:
         return detections
 
     def get_embedding(self, frame: np.ndarray) -> np.ndarray | None:
+        remote = self._try_core(frame, max_faces=1)
+        if remote is not None:
+            candidates = [d for d in remote if "embedding" in d]
+            if not candidates:
+                return None
+            best_det = max(candidates, key=lambda d: d["confidence"])
+            return _enrollment_embedding(
+                best_det["bbox"], best_det["confidence"], best_det["embedding"]
+            )
+        if not self._local_face_allowed():
+            return None
         if self._app is None:
             raise RuntimeError("Model not loaded. Call load() first.")
 

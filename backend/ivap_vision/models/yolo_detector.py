@@ -5,7 +5,8 @@ For GPU inference without compatible Torch, a future option is ONNX + onnxruntim
 
 Optional cutover: when ``AI_CORE_VISION_URL`` (or ``AI_CORE_MGMT_URL``) + ``AI_CORE_API_KEY``
 are set and tracking is off, ``predict`` / ``predict_batch`` call ai-core ``apps/vision``
-and fall back locally on error.
+and fail closed on error unless AI_CORE_DIRECT_FALLBACK=true. Tracking
+(``model.track``) stays local because core detect has no track ids.
 """
 
 import logging
@@ -205,6 +206,15 @@ class YOLODetector:
         remote = self._try_remote([frame], conf=conf, iou=iou)
         if remote is not None:
             return remote[0]
+        if not self._tracker_yaml:
+            try:
+                from ivap_vision.ai_core_cutover import ai_core_direct_fallback
+                from ivap_vision.ai_core_vision import ai_core_vision_enabled
+
+                if ai_core_vision_enabled() and not ai_core_direct_fallback():
+                    return []
+            except Exception:  # noqa: BLE001
+                pass
         return self._predict_local(frame, conf=conf, iou=iou)
 
     def predict_batch(
@@ -225,6 +235,14 @@ class YOLODetector:
         remote = self._try_remote(frames, conf=conf, iou=iou)
         if remote is not None:
             return remote
+        try:
+            from ivap_vision.ai_core_cutover import ai_core_direct_fallback
+            from ivap_vision.ai_core_vision import ai_core_vision_enabled
+
+            if ai_core_vision_enabled() and not ai_core_direct_fallback():
+                return [[] for _ in frames]
+        except Exception:  # noqa: BLE001
+            pass
 
         if self._model is None:
             raise RuntimeError("Model not loaded. Call load() first.")

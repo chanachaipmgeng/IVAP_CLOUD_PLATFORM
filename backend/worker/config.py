@@ -49,6 +49,9 @@ class WorkerSettings(BaseSettings):
     # Shared ai-core-service model-registry (dual-write from API; worker may pull).
     AI_CORE_REGISTRY_URL: str = ""
     AI_CORE_REGISTRY_TIMEOUT_SECONDS: float = 120.0
+    AI_CORE_DIRECT_FALLBACK: bool = False
+    AI_CORE_TRAIN: bool = True
+    AI_CORE_TRAIN_TIMEOUT_SECONDS: float = 7200.0
 
     model_config = SettingsConfigDict(
         env_file=".env",

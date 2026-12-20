@@ -74,8 +74,20 @@ def extract_embedding(image_bytes: bytes) -> list[float] | None:
                     logger.warning("ai-core face embed dim %s != 512; ignoring", len(emb))
                 else:
                     return [float(v) for v in emb]
+            from ivap_vision.ai_core_cutover import ai_core_direct_fallback
+
+            if not ai_core_direct_fallback():
+                return None
     except Exception:
-        logger.exception("ai-core face embed path crashed; falling back to local")
+        logger.exception("ai-core face embed path crashed")
+        try:
+            from app.services.ai_core_face import ai_core_face_enabled
+            from ivap_vision.ai_core_cutover import ai_core_direct_fallback
+
+            if ai_core_face_enabled() and not ai_core_direct_fallback():
+                return None
+        except Exception:
+            pass
 
     recognizer = _recognizer()
     if recognizer is None:
@@ -122,8 +134,28 @@ def validate_face_image(image_bytes: bytes) -> dict:
                     "issues": issues,
                     "provider": "ai-core",
                 }
+            from ivap_vision.ai_core_cutover import ai_core_direct_fallback
+
+            if not ai_core_direct_fallback():
+                return {
+                    "valid": False,
+                    "error": "AI core face quality/detect failed",
+                    "face_count": 0,
+                }
     except Exception:
-        logger.exception("ai-core face validate path crashed; falling back to local")
+        logger.exception("ai-core face validate path crashed")
+        try:
+            from app.services.ai_core_face import ai_core_face_enabled
+            from ivap_vision.ai_core_cutover import ai_core_direct_fallback
+
+            if ai_core_face_enabled() and not ai_core_direct_fallback():
+                return {
+                    "valid": False,
+                    "error": "AI core face quality/detect failed",
+                    "face_count": 0,
+                }
+        except Exception:
+            pass
 
     recognizer = _recognizer()
     if recognizer is None:

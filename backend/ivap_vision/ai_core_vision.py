@@ -136,7 +136,7 @@ def vision_detect(
             "detections": _map_detections(payload.get("detections")),
         }
     except Exception as exc:  # noqa: BLE001
-        logger.warning("ai-core vision detect failed; falling back to local: %s", exc)
+        logger.warning("ai-core vision detect failed: %s", exc)
         return None
 
 
@@ -174,7 +174,7 @@ def vision_detect_batch(
         results = payload.get("results") or []
         return [_map_detections(r.get("detections")) for r in results]
     except Exception as exc:  # noqa: BLE001
-        logger.warning("ai-core vision detect/batch failed; falling back to local: %s", exc)
+        logger.warning("ai-core vision detect/batch failed: %s", exc)
         return None
 
 
