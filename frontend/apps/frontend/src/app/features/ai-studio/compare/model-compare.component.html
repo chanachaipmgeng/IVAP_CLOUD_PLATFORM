@@ -1,0 +1,123 @@
+<div class="ivap-page-stack">
+  <app-ai-studio-section-header
+    titleKey="MODEL_COMPARE.TITLE"
+    [subtitleKey]="'MODEL_COMPARE.SUBTITLE'"
+  />
+
+  <div class="ivap-panel ivap-panel-body space-y-4">
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <mat-form-field ivapField="form" subscriptSizing="dynamic" appearance="outline" class="w-full !mb-0">
+        <mat-label>{{ 'MODEL_COMPARE.LEFT' | translate }}</mat-label>
+        <mat-select [value]="leftId()" (selectionChange)="leftId.set($event.value)">
+          @for (m of yoloModels(); track m.id) {
+            <mat-option [value]="m.id">{{ m.name }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field ivapField="form" subscriptSizing="dynamic" appearance="outline" class="w-full !mb-0">
+        <mat-label>{{ 'MODEL_COMPARE.RIGHT' | translate }}</mat-label>
+        <mat-select [value]="rightId()" (selectionChange)="rightId.set($event.value)">
+          @for (m of yoloModels(); track m.id) {
+            <mat-option [value]="m.id">{{ m.name }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field ivapField="form" subscriptSizing="dynamic" appearance="outline" class="w-full !mb-0">
+        <mat-label>{{ 'MODEL_COMPARE.DATASET' | translate }}</mat-label>
+        <mat-select [value]="datasetId()" (selectionChange)="onDatasetChange($event.value)">
+          <mat-option value="">{{ 'MODEL_COMPARE.DATASET_NONE' | translate }}</mat-option>
+          @for (d of datasets(); track d.id) {
+            <mat-option [value]="d.id">{{ d.name }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field ivapField="form" subscriptSizing="dynamic" appearance="outline" class="w-full !mb-0">
+        <mat-label>{{ 'MODEL_COMPARE.VERSION' | translate }}</mat-label>
+        <mat-select [value]="versionId()" (selectionChange)="versionId.set($event.value)" [disabled]="!datasetId()">
+          <mat-option value="">{{ 'MODEL_COMPARE.VERSION_WORKING' | translate }}</mat-option>
+          @for (v of versions(); track v.id) {
+            <mat-option [value]="v.id">{{ v.version_label }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+    </div>
+
+    <div class="flex flex-wrap gap-2">
+      <button mat-flat-button color="primary" type="button" [disabled]="loading()" (click)="runCompare()">
+        <mat-icon>compare_arrows</mat-icon>
+        {{ 'MODEL_COMPARE.RUN' | translate }}
+      </button>
+      <button mat-stroked-button type="button" [disabled]="!!evaluating()" (click)="evaluate('left')">
+        {{ (evaluating() === 'left' ? 'MODEL_COMPARE.EVALUATING' : 'MODEL_COMPARE.EVALUATE_LEFT') | translate }}
+      </button>
+      <button mat-stroked-button type="button" [disabled]="!!evaluating()" (click)="evaluate('right')">
+        {{ (evaluating() === 'right' ? 'MODEL_COMPARE.EVALUATING' : 'MODEL_COMPARE.EVALUATE_RIGHT') | translate }}
+      </button>
+    </div>
+  </div>
+
+  @if (compare(); as data) {
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      @for (side of [data.left, data.right]; track side.id) {
+        <section class="ivap-panel ivap-panel-body space-y-2">
+          <h3 class="text-sm font-semibold m-0" style="color: var(--text-primary);">{{ side.name }}</h3>
+          <p class="text-xs m-0" style="color: var(--text-secondary);">
+            {{ 'MODEL_COMPARE.VERSION_LABEL' | translate }}: {{ side.version || '—' }}
+          </p>
+          <p class="text-xs m-0" style="color: var(--text-secondary);">
+            {{ 'MODEL_COMPARE.CLASSES' | translate }}:
+            {{ side.class_list?.length ? side.class_list!.join(', ') : '—' }}
+          </p>
+          @if (side.evaluation; as ev) {
+            <dl class="grid grid-cols-2 gap-2 text-xs m-0">
+              <div><dt class="m-0" style="color: var(--text-muted);">mAP@0.5</dt><dd class="m-0 font-semibold">{{ metric(side, ['mAP50', 'metrics/mAP50(B)']) }}</dd></div>
+              <div><dt class="m-0" style="color: var(--text-muted);">mAP@0.5:0.95</dt><dd class="m-0 font-semibold">{{ metric(side, ['mAP50-95', 'metrics/mAP50-95(B)']) }}</dd></div>
+              <div><dt class="m-0" style="color: var(--text-muted);">{{ 'MODEL_COMPARE.PRECISION' | translate }}</dt><dd class="m-0 font-semibold">{{ metric(side, ['precision', 'metrics/precision(B)']) }}</dd></div>
+              <div><dt class="m-0" style="color: var(--text-muted);">{{ 'MODEL_COMPARE.RECALL' | translate }}</dt><dd class="m-0 font-semibold">{{ metric(side, ['recall', 'metrics/recall(B)']) }}</dd></div>
+            </dl>
+            <p class="text-[11px] m-0" style="color: var(--text-muted);">{{ ev.completed_at }}</p>
+          } @else {
+            <p class="text-xs m-0" style="color: var(--accent-orange);">{{ 'MODEL_COMPARE.NO_EVAL' | translate }}</p>
+          }
+        </section>
+      }
+    </div>
+
+    <div
+      class="compare-table-wrap"
+      tabindex="0"
+      role="region"
+      [attr.aria-label]="'MODEL_COMPARE.PER_CLASS' | translate"
+    >
+      <table class="compare-table">
+        <caption class="sr-only">{{ 'MODEL_COMPARE.PER_CLASS' | translate }}</caption>
+        <thead>
+          <tr>
+            <th scope="col">{{ 'MODEL_COMPARE.CLASS' | translate }}</th>
+            <th scope="col">{{ data.left.name }} AP50</th>
+            <th scope="col">{{ data.right.name }} AP50</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of classRows(); track row.name) {
+            <tr>
+              <th scope="row">{{ row.name }}</th>
+              <td>{{ row.left }}</td>
+              <td>{{ row.right }}</td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="3">{{ 'MODEL_COMPARE.NO_CLASSES' | translate }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  } @else if (!loading()) {
+    <app-empty-state
+      icon="compare_arrows"
+      [title]="'MODEL_COMPARE.EMPTY_TITLE' | translate"
+      [subtitle]="'MODEL_COMPARE.EMPTY_SUBTITLE' | translate"
+    />
+  }
+</div>

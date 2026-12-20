@@ -185,6 +185,42 @@ export interface PlaygroundHistoryResponse {
   items: PlaygroundHistoryItem[];
 }
 
+export interface ModelEvaluation {
+  id: string;
+  company_id: string;
+  ai_model_id: string;
+  training_job_id?: string | null;
+  dataset_id?: string | null;
+  dataset_version_id?: string | null;
+  split: string;
+  status: string;
+  metrics?: Record<string, number | string | boolean> | null;
+  per_class?: Record<string, { AP50?: number | null; AP50_95?: number | null; precision?: number | null; recall?: number | null; support?: number | null }> | null;
+  class_names?: string[] | null;
+  error_message?: string | null;
+  completed_at?: string | null;
+  created_at: string;
+}
+
+export interface ModelEvaluationList {
+  items: ModelEvaluation[];
+  total: number;
+}
+
+export interface ModelCompareSide {
+  id: string;
+  name: string;
+  version?: string | null;
+  model_type?: string | null;
+  class_list?: string[] | null;
+  evaluation?: ModelEvaluation | null;
+}
+
+export interface ModelCompareResponse {
+  left: ModelCompareSide;
+  right: ModelCompareSide;
+}
+
 export interface PlaygroundModelPreview {
   model_used: PlaygroundModelUsed;
   metrics_preview?: PlaygroundMetricsPreview | null;

@@ -295,9 +295,10 @@ pytest -v
 | `/app/users`                  | auth + tenant      | User management (superadmin needs `?company_id=`) |
 | `/app/users/:id/face`         | auth + tenant      | Face enrollment (page; superadmin: add `?company_id=`) |
 | `/app/face-monitor`           | auth + tenant      | Face monitor (stream+log)|
-| `/app/ai-studio/playground`   | auth + tenant      | Model Playground (API queues inference to **GPU worker**; shared **`playground`** volume) |
+| `/app/ai-studio/playground`   | auth + tenant      | Model Playground (image, video, webcam, or tenant camera preview; API queues inference to **GPU worker**; shared **`playground`** volume) |
 | `/app/ai-studio/datasets`     | auth + tenant      | Dataset Manager          |
 | `/app/ai-studio/training`     | auth + tenant      | Training Center          |
+| `/app/ai-studio/compare`      | auth + tenant      | Compare two YOLO models from each model's latest completed evaluation |
 | `/app/settings`               | auth + tenant      | Company settings + API Keys tab |
 | `/app/live/:pipelineId`       | auth + tenant      | Live video stream        |
 
@@ -375,8 +376,11 @@ Full CRUD endpoints -- see `http://localhost:8000/docs` for interactive API docs
 
 | Method | Endpoint                                  | Access     | Description                   |
 |--------|-------------------------------------------|------------|-------------------------------|
-| POST   | `/api/v1/ai-studio/playground/image`      | Any auth   | Queue image to **inference worker** (`ai_vision:playground_queue`); API polls Redis `ai_vision:playground_result:{id}` (timeout **`PLAYGROUND_JOB_TIMEOUT_SEC`**) |
+| POST   | `/api/v1/ai-studio/playground/image`      | Any auth   | Queue image to **inference worker** (`ai_vision:playground_queue`); API polls Redis `ai_vision:playground_result:{id}` (timeout **`PLAYGROUND_JOB_TIMEOUT_SEC`**). `source_kind` accepts `image`, `webcam`, or `camera` |
 | POST   | `/api/v1/ai-studio/playground/video`     | Any auth   | Decode first video frame on API, then same worker queue as `/playground/image` |
+| GET    | `/api/v1/ai-studio/models/compare`        | `ai_studio:read` | Latest completed evaluation for two tenant models (`left_id`, `right_id`); missing evaluation is `null` |
+| POST   | `/api/v1/ai-models/{id}/evaluate`         | `models:write` | Queue evaluation on a dataset; optional `dataset_version_id` reads that snapshot |
+| GET    | `/api/v1/ai-models/{id}/evaluations`      | `models:read` | Evaluation history, including `metrics`, `per_class`, and `class_names` |
 | POST   | `/api/v1/ai-studio/datasets`              | Admin+     | Create dataset                |
 | GET    | `/api/v1/ai-studio/datasets`              | Any auth   | List datasets                 |
 | GET    | `/api/v1/ai-studio/datasets/{id}`         | Any auth   | Dataset detail + images       |

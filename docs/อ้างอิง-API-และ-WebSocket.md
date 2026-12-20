@@ -68,6 +68,8 @@
 | PUT | `/ai-models/{model_id}` | company_admin / superadmin | แก้ไขโมเดลของบริษัท — superadmin ต้องมี **`company_id`**; การเปลี่ยนน้ำหนักใช้ versioning ไม่ทับไฟล์เดิม |
 | POST | `/ai-models/upload-weight` | company_admin / superadmin | อัปโหลดน้ำหนัก (multipart) + อัปเดต `file_path` — superadmin ต้องมี **`company_id`** |
 | GET | `/ai-models/{model_id}/versions` | company_admin / superadmin | เวอร์ชันน้ำหนักย้อนหลัง — superadmin ต้องมี **`company_id`** |
+| POST | `/ai-models/{model_id}/evaluate` | `models:write` | คิวประเมินบนชุดข้อมูล; ถ้าส่ง **`dataset_version_id`** worker อ่าน `storage_path` ของสแนปช็อตนั้น |
+| GET | `/ai-models/{model_id}/evaluations` | `models:read` | รายการผลประเมิน รวม `metrics`, `per_class`, `class_names` |
 
 โมเดลสำหรับ superadmin: **`GET /superadmin/models`** คือ global list — แต่ละแถวยังผูก `company_id` ตาม schema; **`POST`** อาจสร้างหลายแถวเมื่อสร้าง “ทุกบริษัท” — หน้า tenant **`/app/ai-models?company_id=`** ใช้ชุด API เดียวกับ company admin (รวมอัปโหลด / เวอร์ชัน)
 
@@ -178,8 +180,9 @@
 
 | Method | Path | สิทธิ์โดยสรุป |
 |--------|------|----------------|
-| POST | `/ai-studio/playground/image` | ล็อกอิน — **API** เขียนเฟรมลง volume **`playground/pending/`** แล้ว **`RPUSH`** คิว Redis **`ai_vision:playground_queue`**; **Inference Worker** (`worker.playground_consumer`) รัน YOLO/InsightFace แล้วเขียนภาพ annotate + **`SET`** ผลที่ **`ai_vision:playground_result:{job_id}`**; API รอผล (timeout ตั้งจาก **`PLAYGROUND_JOB_TIMEOUT_SEC`** ใน env — ดู [ตัวแปรสภาพแวดล้อม-Redis-และ-Worker.md](./ตัวแปรสภาพแวดล้อม-Redis-และ-Worker.md)) — ถ้าไม่มี worker หรือ volume ไม่แชร์ → **504**; inference error → **400** + `detail` |
+| POST | `/ai-studio/playground/image` | ล็อกอิน — **API** เขียนเฟรมลง volume **`playground/pending/`** แล้ว **`RPUSH`** คิว Redis **`ai_vision:playground_queue`**; **Inference Worker** (`worker.playground_consumer`) รัน YOLO/InsightFace แล้วเขียนภาพ annotate + **`SET`** ผลที่ **`ai_vision:playground_result:{job_id}`**; API รอผล (timeout ตั้งจาก **`PLAYGROUND_JOB_TIMEOUT_SEC`** ใน env — ดู [ตัวแปรสภาพแวดล้อม-Redis-และ-Worker.md](./ตัวแปรสภาพแวดล้อม-Redis-และ-Worker.md)) — ถ้าไม่มี worker หรือ volume ไม่แชร์ → **504**; inference error → **400** + `detail`. `source_kind` รับ `image`, `webcam`, หรือ `camera` |
 | POST | `/ai-studio/playground/video` | ล็อกอิน — API ถอดเฟรมแรกด้วย OpenCV แล้วใช้คิวเดียวกับ `/playground/image` |
+| GET | `/ai-studio/models/compare` | `ai_studio:read` — query `left_id`, `right_id` คืนชื่อ เวอร์ชัน `class_list` และ evaluation ล่าสุดที่ `status=completed` ของแต่ละโมเดล; ถ้ายังไม่มีผล `evaluation` เป็น `null`; โมเดลเดียวกันทั้งสองฝั่งได้ **400** `compare_models_must_differ`; superadmin ส่ง query **`company_id`** เพื่อระบุบริษัท |
 | POST | `/ai-studio/datasets` | admin+ |
 | GET | `/ai-studio/datasets` |
 | GET | `/ai-studio/datasets/{dataset_id}` |

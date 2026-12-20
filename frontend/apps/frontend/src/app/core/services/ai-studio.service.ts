@@ -1,5 +1,6 @@
 import { Injectable, inject } from '@angular/core';
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpContext, HttpParams } from '@angular/common/http';
+import { BYPASS_CACHE } from '../interceptors/cache.interceptor';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
@@ -9,7 +10,7 @@ import {
   DatasetVersionResponse,
   SaveToDatasetRequest, SaveToDatasetResponse,
   TrainingJobCreate, TrainingJobResponse, TrainingRunArtifactsResponse, PlaygroundResult,
-  PlaygroundStatus, PlaygroundHistoryResponse, PlaygroundModelPreview,
+  PlaygroundStatus,   PlaygroundHistoryResponse, PlaygroundModelPreview, ModelCompareResponse,
 } from '../models';
 
 @Injectable({ providedIn: 'root' })
@@ -23,7 +24,7 @@ export class AIStudioService {
     algorithmCode = 'yolov8',
     confidence = 0.5,
     modelPath?: string | null,
-    sourceKind: 'image' | 'webcam' = 'image',
+    sourceKind: 'image' | 'webcam' | 'camera' = 'image',
   ): Observable<PlaygroundResult> {
     const formData = new FormData();
     formData.append('file', file);
@@ -74,6 +75,19 @@ export class AIStudioService {
     }
     return this.http.get<PlaygroundModelPreview>(`${this.baseUrl}/playground/model-preview`, {
       params,
+    });
+  }
+
+  compareModels(
+    leftId: string,
+    rightId: string,
+    companyId?: string,
+  ): Observable<ModelCompareResponse> {
+    let params = new HttpParams().set('left_id', leftId).set('right_id', rightId);
+    if (companyId) params = params.set('company_id', companyId);
+    return this.http.get<ModelCompareResponse>(`${this.baseUrl}/models/compare`, {
+      params,
+      context: new HttpContext().set(BYPASS_CACHE, true),
     });
   }
 

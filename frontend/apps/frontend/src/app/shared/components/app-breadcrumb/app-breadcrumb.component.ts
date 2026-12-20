@@ -78,6 +78,7 @@ export class AppBreadcrumbComponent {
     playground: 'NAV.AI_STUDIO_PLAYGROUND',
     datasets: 'NAV.AI_STUDIO_DATASETS',
     training: 'NAV.AI_STUDIO_TRAINING',
+    compare: 'NAV.AI_STUDIO_COMPARE',
     'drift-alerts': 'NAV.DRIFT_ALERTS',
     annotate: 'BREADCRUMB.ANNOTATE',
   };

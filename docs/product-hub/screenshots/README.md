@@ -76,6 +76,7 @@ node retry-screens.mjs
 | ai-studio-playground | `/app/ai-studio/playground` |
 | ai-studio-datasets | `/app/ai-studio/datasets` |
 | ai-studio-training | `/app/ai-studio/training` |
+| ai-studio-compare | `/app/ai-studio/compare` |
 | ai-studio-drift-alerts | `/app/ai-studio/drift-alerts` |
 | settings-notifications | `/app/settings/notifications` |
 | settings-ai | `/app/settings/ai` |

@@ -1,5 +1,6 @@
 import { Injectable, inject } from '@angular/core';
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpContext, HttpParams } from '@angular/common/http';
+import { BYPASS_CACHE } from '../interceptors/cache.interceptor';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
@@ -11,6 +12,8 @@ import {
   AIModelUpdate,
   AIModelUploadWeightResponse,
   AIModelVersionsResponse,
+  ModelEvaluation,
+  ModelEvaluationList,
 } from '../models';
 
 /** เรียก API ภายใต้ ``/ai-models`` พร้อม ``company_id`` เมื่อเป็น superadmin */
@@ -104,6 +107,25 @@ export class AIModelService {
   }
 
   /** Event aggregates for pipelines using this model (tenant ``company_id`` required for superadmin). */
+  evaluate(
+    modelId: string,
+    body: { dataset_id: string; dataset_version_id?: string | null; split?: string },
+    companyId?: string,
+  ): Observable<ModelEvaluation> {
+    let params = new HttpParams();
+    if (companyId) params = params.set('company_id', companyId);
+    return this.http.post<ModelEvaluation>(`${this.tenantBase}/${modelId}/evaluate`, body, { params });
+  }
+
+  listEvaluations(modelId: string, companyId?: string): Observable<ModelEvaluationList> {
+    let params = new HttpParams();
+    if (companyId) params = params.set('company_id', companyId);
+    return this.http.get<ModelEvaluationList>(`${this.tenantBase}/${modelId}/evaluations`, {
+      params,
+      context: new HttpContext().set(BYPASS_CACHE, true),
+    });
+  }
+
   getStats(modelId: string, companyId: string, days = 30): Observable<AIModelStatsResponse> {
     const params = new HttpParams()
       .set('company_id', companyId)

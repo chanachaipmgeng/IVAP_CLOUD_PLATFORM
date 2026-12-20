@@ -37,7 +37,7 @@ filters: search, status (all/active/inactive), type (yolo/face/custom)
 app-view-toggle cards | table
 app-kpi-grid: total, active, with metrics, in pipelines
 cards/table rows: name, type, map50, pipelines count, version, class list, status badge
-actions: edit dialog, test in playground
+actions: edit dialog, test in playground, compare models
 ```
 
 ---
@@ -48,6 +48,7 @@ actions: edit dialog, test in playground
 |------------|----------|---------|
 | Upload / Edit | dialog | upload ไม่ทับเดิม; version history; rollback |
 | Test playground | ปุ่ม | `/app/ai-studio/playground?model_id&model_path&algorithm` |
+| Compare models | ปุ่มหัวหน้า | `/app/ai-studio/compare` |
 | Filters | change | client-side `filteredModels` |
 | View toggle | cards/table | local |
 

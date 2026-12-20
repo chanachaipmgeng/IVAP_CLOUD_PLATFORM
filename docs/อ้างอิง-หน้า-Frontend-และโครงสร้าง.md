@@ -46,12 +46,13 @@
 | `/app/settings/notifications` … `/integration` | auth + tenant | หน้าย่อยตั้งค่า — ดู `settings.routes.ts` + `SettingsPageService` |
 | `/app/live/:pipelineId` | auth + tenant | สตรีมไปป์ไลน์เดียว — ซ่อน hub header/rail; sidebar ไฮไลต์ **ไปป์ไลน์**; **`app-media-player`** + WS; browser: ingest strip + canvas ซ่อน |
 | `/app/ai-studio` | auth + tenant | **redirect** → `playground`; hub + `aiStudioFeatureGuard` |
-| `/app/ai-studio/playground` | auth + tenant | **Playground** |
+| `/app/ai-studio/playground` | auth + tenant | **Playground** — รูป วิดีโอ เว็บแคม หรือกล้องของ tenant |
 | `/app/ai-studio/datasets` | auth + tenant | **ชุดข้อมูล** |
 | `/app/ai-studio/datasets/:id` | auth + tenant | รายละเอียดชุดข้อมูล |
 | `/app/ai-studio/datasets/:id/annotate/:imageIndex` | auth + tenant | annotation editor |
 | `/app/ai-studio/training` | auth + tenant | **ศูนย์ฝึก** |
 | `/app/ai-studio/training/:id` | auth + tenant | รายละเอียดงานเทรน |
+| `/app/ai-studio/compare` | auth + tenant | เทียบผลประเมินล่าสุดของโมเดลสองตัว |
 | `/app/ai-studio/drift-alerts` | auth + tenant | drift alerts |
 | `/error/500` | — | หน้า error เซิร์ฟเวอร์ |
 | `**` | — | 404 |

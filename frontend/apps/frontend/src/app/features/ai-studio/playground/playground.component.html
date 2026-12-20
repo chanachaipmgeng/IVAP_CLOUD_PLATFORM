@@ -65,7 +65,7 @@
       <mat-tab-group
         (selectedTabChange)="onTabChange($event)"
         class="playground-tabs"
-        [selectedIndex]="inputTab() === 'image' ? 0 : inputTab() === 'video' ? 1 : 2"
+        [selectedIndex]="inputTab() === 'image' ? 0 : inputTab() === 'video' ? 1 : inputTab() === 'webcam' ? 2 : 3"
       >
         <mat-tab [label]="'PLAYGROUND.TAB_IMAGE' | translate">
           <div class="pt-4">
@@ -147,9 +147,60 @@
             }
           </div>
         </mat-tab>
+
+        <mat-tab [label]="'PLAYGROUND.TAB_CAMERA' | translate">
+          <div class="pt-4 space-y-3">
+            <mat-form-field ivapField="form" subscriptSizing="dynamic" appearance="outline" class="w-full !mb-0">
+              <mat-label>{{ 'PLAYGROUND.CAMERA_SELECT' | translate }}</mat-label>
+              <mat-select [value]="selectedCameraId()" (selectionChange)="onCameraSelected($event.value)">
+                @for (cam of cameras(); track cam.id) {
+                  <mat-option [value]="cam.id">{{ cam.name }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+            @if (!cameras().length) {
+              <p class="text-xs m-0" style="color: var(--text-muted);">{{ 'PLAYGROUND.CAMERA_EMPTY' | translate }}</p>
+            }
+            <div
+              class="rounded-lg overflow-hidden border min-h-[160px] flex items-center justify-center"
+              style="border-color: var(--border-color); background: var(--media-viewport-bg);"
+            >
+              @if (cameraPreviewUrlSignal(); as frameUrl) {
+                <img [src]="frameUrl" alt="" class="max-h-56 w-full object-contain" />
+              } @else {
+                <p class="text-xs m-0 px-3 text-center" style="color: var(--text-muted);">
+                  {{ (cameraPreviewConnecting() ? 'PLAYGROUND.CAMERA_CONNECTING' : 'PLAYGROUND.CAMERA_HINT') | translate }}
+                </p>
+              }
+            </div>
+            @if (cameraPreviewError(); as previewError) {
+              <p class="text-xs m-0" style="color: var(--accent-orange);">{{ previewError }}</p>
+            }
+            <div class="flex gap-2">
+              @if (!cameraDetecting()) {
+                <button
+                  mat-flat-button
+                  color="primary"
+                  type="button"
+                  class="flex-1"
+                  [disabled]="!cameraPreviewUrlSignal() || loading()"
+                  (click)="startCameraDetection()"
+                >
+                  <mat-icon>play_arrow</mat-icon>
+                  {{ 'PLAYGROUND.CAMERA_START' | translate }}
+                </button>
+              } @else {
+                <button mat-stroked-button type="button" class="flex-1" (click)="stopCameraDetection()">
+                  <mat-icon>stop</mat-icon>
+                  {{ 'PLAYGROUND.CAMERA_STOP' | translate }}
+                </button>
+              }
+            </div>
+          </div>
+        </mat-tab>
       </mat-tab-group>
 
-      @if (fileMeta(); as meta) {
+      @if (inputTab() !== 'camera' && fileMeta(); as meta) {
         <div
           class="flex items-center gap-2 rounded-lg px-3 py-2 text-xs border"
           style="border-color: var(--border-color); background: var(--bg-input); color: var(--text-secondary);"
@@ -228,6 +279,7 @@
         <p class="text-xs m-0" style="color: var(--text-muted);">{{ 'PLAYGROUND.METRICS_LOADING' | translate }}</p>
       }
 
+      @if (inputTab() !== 'camera') {
       <div class="flex gap-2">
         <button
           mat-flat-button
@@ -249,6 +301,7 @@
           </button>
         }
       </div>
+      }
 
       @if (loading()) {
         <mat-progress-bar mode="indeterminate"></mat-progress-bar>
