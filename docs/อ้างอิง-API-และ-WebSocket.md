@@ -123,7 +123,7 @@
 | POST | `/pipelines/{pipeline_id}/start` | ตรวจทรัพยากรแล้ว enqueue ไป worker |
 | POST | `/pipelines/{pipeline_id}/stop` |
 
-**`ai_config` ตอนสร้าง/อัปเดต (สรุป):** ตรวจโดย `validate_pipeline_ai_config` — รวม `models[]` (cascade), `roi_rect` / `roi_polygon`, `schedule`, **`event_label_mode`** (`any` / `include` / `exclude`) + **`event_labels`** (array, กรอง class วัตถุ/PPE ก่อน `should_trigger_event` ฝั่ง worker; ใบหน้าใช้ `face_alert_mode` แยก; จับคู่แบบ case-insensitive)
+**`ai_config` ตอนสร้าง/อัปเดต (สรุป):** ตรวจโดย `validate_pipeline_ai_config` — รวม `models[]` (cascade), `roi_rect` / `roi_polygon`, `schedule`, **`event_label_mode`** (`any` / `include` / `exclude`) + **`event_labels`** (array, กรอง class วัตถุ/PPE ก่อน `should_trigger_event` ฝั่ง worker; ใบหน้าใช้ `face_alert_mode` แยก; จับคู่แบบ case-insensitive). แถว cascade เก็บค่ากฎได้ เช่น `tracker` (`bytetrack`), `line`, `polygon`, `min_count`, `min_seconds`, `labels`. Worker นับคนข้ามเส้นด้วยปลั๊กอิน `people_counting` แล้วส่ง `event_type=count_updated`. กฎ `smoking_identity` ผูกกล่อง `smoking`/`cigarette` กับใบหน้าที่จับคู่แล้วในเฟรมเดียวกันหลัง identity; อีเวนต์นั้นเป็น `smoking_detected` และ detection มี `matched_user` / `identity` (`Unknown` เมื่อไม่มีใบหน้า) แม้เฟรมมีใบหน้าด้วย
 
 ---
 
@@ -131,7 +131,7 @@
 
 | Method | Path | คำอธิบาย |
 |--------|------|-----------|
-| GET | `/events` | รายการอีเวนต์ — query: `company_id` (superadmin), `pipeline_id`, **`camera_id`** (UUID), `event_type`, `status`, `start_date`, `end_date`, **`q`** (คำค้น — `ilike` กับ `event_type` และคอลัมน์ **`payload_text`** แบบ persisted; migration **007** + ดัชนี `pg_trgm`), `skip`, `limit`. ตอบกลับ **`EventListResponse`**: `items`, `total`, **`summary`** (`total` / `pending` / `handled` / `dismissed` ตามตัวกรองเดียวกัน — ไม่จำกัดแค่หน้า pagination) |
+| GET | `/events` | รายการอีเวนต์ — query: `company_id` (superadmin), `pipeline_id`, **`camera_id`** (UUID), `event_type`, `status`, `start_date`, `end_date`, **`q`** (คำค้น — `ilike` กับ `event_type` และคอลัมน์ **`payload_text`** แบบ persisted; migration **007** + ดัชนี `pg_trgm`), `skip`, `limit`. ตอบกลับ **`EventListResponse`**: `items`, `total`, **`summary`** (`total` / `pending` / `handled` / `dismissed` ตามตัวกรองเดียวกัน — ไม่จำกัดแค่หน้า pagination). `event_type` ของกฎรวม `count_updated` และ `smoking_detected`; payload detection สูบบุหรี่อาจมี `matched_user` แม้ `event_type` ไม่ใช่ `face_recognition` |
 | GET | `/events/faces` | อีเวนต์ `face_recognition` เท่านั้น — query และ **`summary`** เหมือน `/events` |
 | GET | `/events/pending-count` | จำนวนอีเวนต์ `pending` ทั้ง tenant (ไม่รวม `PIPELINE_*`) — badge แดชบอร์ด |
 | GET | `/events/{event_id}` | รายละเอียด — ฟิลด์ enriched เหมือนรายการใน list |
@@ -156,9 +156,9 @@
 
 | Method | Path |
 |--------|------|
-| GET | `/algorithms` | รายการ — มักมี cache |
+| GET | `/algorithms` | รายการ — มักมี cache. แต่ละแถวมี **`runtime_ready`**: ชนิด YOLO/ใบหน้าเป็นจริง; `custom_logic` เป็นจริงเฉพาะรหัสที่มีปลั๊กอินใน worker |
 | GET | `/algorithms/categories` |
-| GET | `/algorithms/{code}` |
+| GET | `/algorithms/{code}` | รวม `runtime_ready` และ `config_schema` |
 | POST | `/algorithms` | มักจำกัด superadmin (ดู OpenAPI) |
 | PUT | `/algorithms/{code}` |
 
@@ -277,6 +277,8 @@ Prefix รวม RBAC, export, SSO, saved views, worker nodes — ส่วน�
 | GET/POST/DELETE | `/enterprise/saved-views` | `events:read` / `pipelines:read` / `cameras:read` (ตาม `page_key`; shared ต้อง `:write` คู่กัน) | preset ตัวกรอง — UI บน Events, Pipelines, Cameras |
 | GET | `/enterprise/worker-nodes` | `settings:write` | fleet registry sync Redis |
 | GET/POST | `/enterprise/sso-providers` | `settings:write` | OIDC/SAML config (`ENABLE_SSO_LOGIN`) |
+| GET | `/enterprise/integrations/templates` | `integrations:read` หรือ `settings:read` | เทมเพลต webhook: attendance, gate_open, blacklist, people_count, box_count — ต้องลงทะเบียนก่อน `/integrations/{id}` |
+| GET/POST/PATCH/DELETE | `/enterprise/integrations` | `integrations:read` / `integrations:write` | ปลายทางส่งออก; `event_filter` รับ `identity` (`known`/`unknown`), `person_ids`, `min_box_count`; canonical มี `facts` สำหรับแมป |
 
 **หน้า UI:** Settings → แท็บ **Enterprise** (`EnterpriseAdminPanelComponent`, `RbacRoleDialogComponent`); Events → dropdown saved views
 

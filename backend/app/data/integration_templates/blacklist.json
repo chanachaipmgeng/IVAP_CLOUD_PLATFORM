@@ -1,0 +1,20 @@
+{
+  "code": "blacklist",
+  "name": "Blacklist",
+  "description": "Send unknown faces, or faces whose person id is on the listed ids.",
+  "event_filter": {
+    "event_types": ["face_recognition"],
+    "identity": "unknown"
+  },
+  "payload_mode": "mapped_v1",
+  "mapping_profile": {
+    "field_map": {
+      "employee_id": "facts.person_id",
+      "employee_name": "facts.person_name",
+      "reason": "facts.reason",
+      "camera_id": "context.camera_id",
+      "occurred_at": "event.occurred_at",
+      "snapshot_url": "media.snapshot_url"
+    }
+  }
+}

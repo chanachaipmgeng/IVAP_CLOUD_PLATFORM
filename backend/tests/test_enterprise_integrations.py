@@ -206,6 +206,31 @@ async def test_integrations_crud(
 
 
 @pytest.mark.asyncio
+async def test_list_integration_templates(
+    client: AsyncClient,
+    db_session: AsyncSession,
+    test_company,
+    company_admin_user: User,
+):
+    await rbac_service.ensure_system_roles(db_session, test_company.id)
+    await db_session.commit()
+    headers = get_auth_headers(company_admin_user)
+    resp = await client.get("/api/v1/enterprise/integrations/templates", headers=headers)
+    assert resp.status_code == 200
+    codes = {row["code"] for row in resp.json()}
+    assert codes == {
+        "attendance",
+        "gate_open",
+        "blacklist",
+        "people_count",
+        "box_count",
+    }
+    attendance = next(row for row in resp.json() if row["code"] == "attendance")
+    assert attendance["payload_mode"] == "mapped_v1"
+    assert attendance["mapping_profile"]["field_map"]["employee_id"] == "facts.person_id"
+
+
+@pytest.mark.asyncio
 async def test_normal_user_cannot_create_integration(
     client: AsyncClient,
     db_session: AsyncSession,

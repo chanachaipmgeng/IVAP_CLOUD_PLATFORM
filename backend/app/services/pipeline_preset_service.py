@@ -135,6 +135,8 @@ def build_worker_models_from_cascade(
         if role == "person_detection":
             entry["confidence"] = 0.45
             entry["detection_labels"] = ["person"]
+            if req.get("tracker"):
+                entry["tracker"] = req.get("tracker")
         if role == "attribute_detection":
             entry["condition"] = "run_only_if_person_detected"
             entry["confidence"] = 0.35
@@ -173,6 +175,9 @@ async def create_pipeline_from_preset(
     ai_config = dict(preset.ai_config)
     cascade_config = ai_config.get("cascade", {})
     resolved_pairs: list[tuple[dict, AIModel]] = []
+    extra_models = preset.ai_config.get("extra_models")
+    if not isinstance(extra_models, list):
+        extra_models = []
 
     if cascade_config.get("enabled"):
         cascade_config["models"] = []
@@ -208,6 +213,20 @@ async def create_pipeline_from_preset(
             preset.models_required,
             resolved_pairs,
         )
+        for extra in extra_models:
+            if isinstance(extra, dict) and extra.get("algorithm_code"):
+                ai_config["models"].append(dict(extra))
+        ai_config.pop("extra_models", None)
+
+    if not primary_model_id and extra_models:
+        ai_config["models"] = [
+            dict(extra) for extra in extra_models if isinstance(extra, dict)
+        ]
+        ai_config.pop("extra_models", None)
+        for model in db_models:
+            if model.file_path:
+                primary_model_id = model.id
+                break
 
     if not primary_model_id:
         raise BadRequestException(detail="Preset does not specify any valid models")

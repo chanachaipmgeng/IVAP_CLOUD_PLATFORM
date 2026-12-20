@@ -1,0 +1,17 @@
+{
+  "code": "box_count",
+  "name": "Box count",
+  "description": "Send the number of detections labeled box when at least one box is present.",
+  "event_filter": {
+    "min_box_count": 1
+  },
+  "payload_mode": "mapped_v1",
+  "mapping_profile": {
+    "field_map": {
+      "box_count": "facts.box_count",
+      "camera_id": "context.camera_id",
+      "occurred_at": "event.occurred_at",
+      "snapshot_url": "media.snapshot_url"
+    }
+  }
+}

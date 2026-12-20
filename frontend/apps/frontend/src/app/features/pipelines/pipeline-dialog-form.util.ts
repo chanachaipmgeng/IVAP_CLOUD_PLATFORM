@@ -353,7 +353,26 @@ export function newCascadeRow(fb: FormBuilder, m?: Record<string, unknown>): For
     crop_target_labels: [fmtCropLabels(m)],
     crop_source_algorithm_code: [String(m?.['crop_source_algorithm_code'] ?? '')],
     crop_fallback: [cropFb],
+    tracker: [String(m?.['tracker'] ?? '')],
+    plugin_config: [pluginConfigFromModel(m)],
   });
+}
+
+const PLUGIN_CONFIG_KEYS = [
+  'line',
+  'polygon',
+  'min_count',
+  'min_seconds',
+  'labels',
+] as const;
+
+export function pluginConfigFromModel(m?: Record<string, unknown>): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  if (!m) return out;
+  for (const key of PLUGIN_CONFIG_KEYS) {
+    if (m[key] !== undefined) out[key] = m[key];
+  }
+  return out;
 }
 
 export function newAnnotationRow(

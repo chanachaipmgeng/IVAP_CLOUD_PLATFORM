@@ -173,6 +173,15 @@ class NotificationDeliveryResponse(BaseModel):
     model_config = {"from_attributes": True}
 
 
+class IntegrationTemplateResponse(BaseModel):
+    code: str
+    name: str
+    description: str
+    event_filter: dict[str, Any]
+    payload_mode: str
+    mapping_profile: dict[str, Any]
+
+
 class IntegrationEndpointCreate(BaseModel):
     name: str = Field(min_length=1, max_length=120)
     endpoint_url: str = Field(min_length=1, max_length=2000)

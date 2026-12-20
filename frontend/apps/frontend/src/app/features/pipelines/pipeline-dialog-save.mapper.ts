@@ -59,6 +59,14 @@ export function buildPipelineAiConfig(input: BuildAiConfigInput): BuildAiConfigR
       if (cond !== null && cond !== undefined && String(cond).trim() !== '') {
         obj['condition'] = String(cond).trim();
       }
+      const tracker = String(r['tracker'] ?? '').trim();
+      if (tracker) obj['tracker'] = tracker;
+      const plugin = r['plugin_config'];
+      if (plugin && typeof plugin === 'object' && !Array.isArray(plugin)) {
+        for (const [key, value] of Object.entries(plugin as Record<string, unknown>)) {
+          if (value !== undefined) obj[key] = value;
+        }
+      }
       if (r['crop_from_previous'] === true) {
         obj['crop_from_previous'] = true;
         const pad = Number(r['crop_padding'] ?? 0.08);

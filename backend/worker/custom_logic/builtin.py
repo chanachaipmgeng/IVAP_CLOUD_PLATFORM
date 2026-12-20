@@ -312,3 +312,113 @@ def crowd_count_zone(
             "crowd_count": len(inside),
         },
     ]
+
+
+def _line_side(point: tuple[float, float], a: tuple[float, float], b: tuple[float, float]) -> float:
+    """Signed side of ``point`` relative to segment A→B. Positive is left of travel."""
+    return (b[0] - a[0]) * (point[1] - a[1]) - (b[1] - a[1]) * (point[0] - a[0])
+
+
+@register_custom_logic(
+    "people_counting",
+    label="People counting",
+    description="Count tracked people crossing a line and keep in/out totals.",
+    requires_tracker=True,
+    config_schema={
+        "type": "object",
+        "properties": {
+            "line": {
+                "type": "array",
+                "description": "Polyline as [[x, y], ...] in pixel coordinates (>=2 vertices).",
+                "items": {
+                    "type": "array",
+                    "items": {"type": "number"},
+                    "minItems": 2,
+                    "maxItems": 2,
+                },
+                "minItems": 2,
+            },
+            "labels": {
+                "type": "array",
+                "items": {"type": "string"},
+                "default": ["person"],
+            },
+        },
+        "required": ["line"],
+    },
+)
+def people_counting(
+    frame: np.ndarray,
+    previous: list[dict[str, Any]],
+    state: dict[str, Any],
+    config: dict[str, Any],
+) -> list[dict[str, Any]]:
+    line = config.get("line") or []
+    if len(line) < 2:
+        return []
+    target_labels = {str(s).lower() for s in (config.get("labels") or ["person"])}
+    last: dict[str, tuple[float, float]] = state.setdefault("last_centers", {})
+    state.setdefault("count_in", 0)
+    state.setdefault("count_out", 0)
+    state["count_total"] = int(state["count_in"]) + int(state["count_out"])
+    crossed_now: list[dict[str, Any]] = []
+    for det in previous:
+        if target_labels and str(det.get("label", "")).lower() not in target_labels:
+            continue
+        key = _track_key(det)
+        cur = _bbox_center(det.get("bbox", []))
+        prev = last.get(key)
+        last[key] = cur
+        if prev is None:
+            continue
+        hit: tuple[tuple[float, float], tuple[float, float]] | None = None
+        for i in range(len(line) - 1):
+            a = (float(line[i][0]), float(line[i][1]))
+            b = (float(line[i + 1][0]), float(line[i + 1][1]))
+            if _segments_cross(prev, cur, a, b):
+                hit = (a, b)
+                break
+        if hit is None:
+            continue
+        side_prev = _line_side(prev, hit[0], hit[1])
+        side_cur = _line_side(cur, hit[0], hit[1])
+        direction = "in" if side_cur >= 0 and side_prev < 0 else "out"
+        if direction == "in":
+            state["count_in"] = int(state.get("count_in", 0)) + 1
+        else:
+            state["count_out"] = int(state.get("count_out", 0)) + 1
+        state["count_total"] = int(state["count_in"]) + int(state["count_out"])
+        crossed_now.append({**det, "direction": direction})
+    if not crossed_now:
+        return []
+    count_in = int(state.get("count_in", 0))
+    count_out = int(state.get("count_out", 0))
+    first = crossed_now[0]
+    return [
+        {
+            "bbox": first.get("bbox") or [0, 0, 0, 0],
+            "confidence": float(first.get("confidence") or 1.0),
+            "label": "people_counting",
+            "algorithm_code": "people_counting",
+            "count_in": count_in,
+            "count_out": count_out,
+            "count_total": count_in + count_out,
+            "direction": first.get("direction"),
+            "track_id": first.get("track_id"),
+        },
+    ]
+
+
+@register_custom_logic(
+    "smoking_identity",
+    label="Smoking identity",
+    description="After face matching, attach the nearest matched person to each smoking detection.",
+)
+def smoking_identity(
+    frame: np.ndarray,
+    previous: list[dict[str, Any]],
+    state: dict[str, Any],
+    config: dict[str, Any],
+) -> list[dict[str, Any]]:
+    """No-op during cascade. Face names exist only after matching, so the worker associates later."""
+    return []

@@ -1,6 +1,6 @@
 # บันทึกเหตุการณ์ — `events`
 
-**อัปเดต:** 2026-06-16  
+**อัปเดต:** 2026-12-20  
 **Product Hub:** [`events`](../product-hub/ivap-product-overview.html#screens) · Snapshot: `docs/product-hub/screenshots/events.png`  
 **PPE P0:** ขั้นที่ 5
 
@@ -22,6 +22,8 @@
 ## 2. วัตถุประสงค์ / ผู้ใช้เป้าหมาย
 
 คลังเหตุการณ์ย้อนหลัง — ตรวจสอบการละเมิด PPE (ไม่ใส่หมวก/vest), จัดการสถานะ, ดู snapshot/clip เป็นหลักฐาน
+
+อีเวนต์ `count_updated` มาจากกฎนับคนข้ามเส้น อีเวนต์ `smoking_detected` อาจมีชื่อคนที่จับคู่จากใบหน้าใกล้สุดในเฟรมเดียวกัน รายการต่อชื่อนั้นท้ายหัวข้อ และหน้ารายละเอียดแสดงชื่อหรือ `Unknown`
 
 **PPE audit:** ตรวจ label จากโมเดล v1 (เช่น `head`) — หลังเทรนใหม่คาด `no_helmet` / `no_vest`
 
@@ -49,7 +51,7 @@ EventDetailDialogComponent (lazy)
 
 | องค์ประกอบ | การกระทำ | ผลลัพธ์ |
 |------------|----------|---------|
-| คลิกการ์ด/แถว | view detail | dialog snapshot + clip + payload |
+| คลิกการ์ด/แถว | view detail | dialog snapshot + clip + payload; สูบบุหรี่แสดงชื่อคนที่จับคู่ |
 | Bulk | handle / dismiss / delete | API batch |
 | กรอง pipeline | select | แสดงเฉพาะ pipeline PPE |
 | Face mode | toggle | กรอง face_recognition |
@@ -99,7 +101,7 @@ Delete range dialog — ช่วงวันที่ + confirm
 | WS live | `/events?token=` | `WebSocketService` |
 | Media | snapshot/clip URLs | `resolveApiMediaUrl` |
 
-Display helpers: `eventListPrimaryLabel`, `eventDetectionLabels`, `faceMatchesSummary`
+Display helpers: `eventListPrimaryLabel`, `eventDetectionLabels`, `faceMatchesSummary`, `smokingIdentityNames`
 
 ---
 

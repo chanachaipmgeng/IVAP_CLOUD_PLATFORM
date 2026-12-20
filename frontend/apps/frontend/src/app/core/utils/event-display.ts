@@ -26,12 +26,33 @@ export function eventListPrimaryLabel(event: EventResponse): string {
     return faces !== '—' ? faces : 'Face recognition';
   }
   const labels = eventDetectionLabels(event.payload);
+  const names = smokingIdentityNames(event.payload);
   if (labels.length) {
     const max = 4;
     const head = labels.slice(0, max).join(', ');
-    return labels.length > max ? `${head}…` : head;
+    const title = labels.length > max ? `${head}…` : head;
+    return names ? `${title} · ${names}` : title;
   }
   return humanizeEventType(event.event_type);
+}
+
+/** Names attached to smoking detections after identity matching. */
+export function smokingIdentityNames(payload: Record<string, unknown> | null | undefined): string {
+  const raw = payload?.['detections'];
+  if (!Array.isArray(raw)) return '';
+  const names: string[] = [];
+  for (const d of raw) {
+    if (typeof d !== 'object' || d === null) continue;
+    const row = d as Record<string, unknown>;
+    const label = String(row['label'] ?? '').toLowerCase();
+    const code = String(row['algorithm_code'] ?? '');
+    if (label !== 'smoking' && label !== 'cigarette' && code !== 'smoking' && code !== 'smoking_identity') {
+      continue;
+    }
+    const name = String(row['matched_user'] ?? row['identity'] ?? '').trim();
+    if (name) names.push(name);
+  }
+  return [...new Set(names)].join(', ');
 }
 
 /** Secondary line under title (algorithm code when labels are shown). */

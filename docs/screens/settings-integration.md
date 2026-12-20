@@ -1,6 +1,6 @@
 # Settings — Data Integration — `settings-integration`
 
-**อัปเดต:** 2026-06-16  
+**อัปเดต:** 2026-12-20  
 **Product Hub:** [`settings-integration`](../product-hub/ivap-product-overview.html#screens) · Snapshot: `docs/product-hub/screenshots/settings-integration.png`  
 **Route:** `/app/settings/integration` · **Priority:** **P2**
 
@@ -34,10 +34,11 @@ IntegrationRoutingPanelComponent:
 ├── disabled banner (ถ้า data_integration flag OFF)
 ├── integrations table: name, pipelines filter, status, updated, actions
 ├── form panel (create/edit):
+│   webhook template (attendance, gate, blacklist, people count, box count)
 │   transport (http_webhook / kafka)
 │   endpoint URL, auth, enabled toggle
 │   pipeline filter (all / selected)
-│   event type filter, status filter
+│   event type filter, identity / person id / box-count filter, status filter
 │   media_delivery_mode (url / multipart / s3)
 │   payload template + canonical field picker
 │   routing rules / transforms
@@ -55,8 +56,10 @@ IntegrationRoutingPanelComponent:
 | Save | submit | `EnterpriseService` upsert |
 | Test send | icon | sample payload to endpoint |
 | Preview | icon | payload preview dialog |
-| Delete | confirm | remove endpoint |
+| Delete | icon | remove endpoint |
 | Pipeline multi-select | mat-select | filter events routed |
+| Webhook template | mat-select | fills event types, `mapped_v1`, and field map; URL and auth stay manual |
+| Blacklist person IDs | text | empty sends unknown faces; listed IDs also send |
 
 ---
 
@@ -64,14 +67,16 @@ IntegrationRoutingPanelComponent:
 
 1. Settings → Data Integration (ต้อง flag + permission)
 2. สร้าง webhook ส่ง event PPE ไป SIEM
-3. Test send → ตรวจ delivery log
-4. Enable → production events flow
+3. หรือเลือกเทมเพลตลงเวลา / เปิดประตู / blacklist / นับคน / นับกล่อง แล้วใส่ URL ปลายทาง
+4. Preview ตรวจ `facts` และ payload ที่แมปแล้ว เช่น `employee_id`
+5. Test send → ตรวจ delivery log
+6. Enable → production events flow
 
 ---
 
 ## 6. ฟอร์ม / Validation
 
-Reactive `form` — URL required, transport-specific fields; canonical fields จาก `INTEGRATION_CANONICAL_FIELDS`
+Reactive `form` — URL required, transport-specific fields; canonical fields จาก `INTEGRATION_CANONICAL_FIELDS` รวมกลุ่ม `facts` (`person_id`, `plate`, `count_total`, `box_count`)
 
 ---
 
@@ -80,6 +85,7 @@ Reactive `form` — URL required, transport-specific fields; canonical fields �
 | การกระทำ | Service |
 |----------|---------|
 | Integrations CRUD | `EnterpriseService` |
+| Webhook templates | `GET /enterprise/integrations/templates` |
 | Pipelines list | `PipelineService` |
 | Test / preview / deliveries | enterprise integration APIs |
 | Feature flag | `SystemFeaturesService.dataIntegration()` |
@@ -142,3 +148,5 @@ Table scroll; form sections stack mobile
 
 - Panel ใหญ่ — logic รวมไฟล์เดียว; spec ไม่ duplicate blueprint ยาว
 - Kafka ต้อง infra enterprise พร้อม
+- เทมเพลตเปิดประตูส่งเลขทะเบียนเมื่อ detection มี `plate` หรือ `text` ยังไม่มีตัวอ่านตัวอักษรทะเบียนใน worker
+- เทมเพลตนับกล่องนับ detection ที่ป้ายเป็น `box`

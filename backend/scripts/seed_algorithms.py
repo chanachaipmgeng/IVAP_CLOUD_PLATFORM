@@ -455,7 +455,31 @@ ALGORITHMS = [
         "icon": "groups",
         "description": "Count people crossing a virtual line",
         "supported_events": ["count_updated"],
-        "default_config": {"confidence": 0.5},
+        "default_config": {"line": [], "labels": ["person"]},
+        "config_schema": {
+            "type": "object",
+            "title": "People counting",
+            "properties": {
+                "line": {
+                    "type": "array",
+                    "title": "Counting line (>=2 vertices, pixels)",
+                    "items": {
+                        "type": "array",
+                        "items": {"type": "number"},
+                        "minItems": 2,
+                        "maxItems": 2,
+                    },
+                    "minItems": 2,
+                },
+                "labels": {
+                    "type": "array",
+                    "title": "Labels to count",
+                    "items": {"type": "string"},
+                    "default": ["person"],
+                },
+            },
+            "required": ["line"],
+        },
     },
     {
         "code": "crowd_gathering",
@@ -1368,6 +1392,16 @@ ALGORITHMS = [
             "required": ["polygon", "min_count"],
         },
     },
+    {
+        "code": "smoking_identity",
+        "name": "Smoking Identity",
+        "category": "behavior_analysis",
+        "model_type": "custom_logic",
+        "icon": "person_search",
+        "description": "Match a smoking detection to the nearest identified face in the same frame.",
+        "supported_events": ["smoking_detected"],
+        "default_config": {},
+    },
 ]
 
 
@@ -1382,12 +1416,25 @@ async def seed_algorithms() -> None:
         await conn.run_sync(Base.metadata.create_all)
 
     async with session_factory() as db:
-        existing = await db.execute(select(AlgorithmDefinition.code))
-        existing_codes = {row[0] for row in existing.fetchall()}
+        existing_rows = await db.execute(select(AlgorithmDefinition))
+        existing_by_code = {row.code: row for row in existing_rows.scalars().all()}
 
         added = 0
+        updated = 0
         for algo in ALGORITHMS:
-            if algo["code"] in existing_codes:
+            current = existing_by_code.get(algo["code"])
+            if current is not None:
+                if current.is_builtin:
+                    current.name = algo["name"]
+                    current.category = algo["category"]
+                    current.description = algo.get("description", "")
+                    current.model_type = algo["model_type"]
+                    current.default_weights = algo.get("default_weights")
+                    current.default_config = algo.get("default_config")
+                    current.config_schema = algo.get("config_schema")
+                    current.supported_events = algo.get("supported_events")
+                    current.icon = algo.get("icon")
+                    updated += 1
                 continue
 
             definition = AlgorithmDefinition(
@@ -1412,7 +1459,7 @@ async def seed_algorithms() -> None:
     await engine.dispose()
 
     print(
-        f"Seeded {added} algorithms ({len(ALGORITHMS)} total defined, {len(existing_codes)} already existed)"
+        f"Seeded {added} algorithms, updated {updated} builtins ({len(ALGORITHMS)} total defined)"
     )
 
 

@@ -1,0 +1,39 @@
+{
+  "preset_code": "smoking_identity",
+  "name": "Smoking Identity",
+  "description": "Detect smoking and attach the nearest identified face in the same frame.",
+  "models_required": [
+    {
+      "catalog_key": "yolov8n",
+      "cascade_role": "person_detection"
+    }
+  ],
+  "ai_config": {
+    "fps": 5,
+    "event_threshold": 0.35,
+    "face_threshold": 0.6,
+    "cascade": {
+      "enabled": true,
+      "primary": "person",
+      "secondary": ["smoking", "face", "smoking_identity"]
+    },
+    "extra_models": [
+      {
+        "algorithm_code": "smoking",
+        "model_type": "yolov8",
+        "model_path": "/app/models_store/smoking_detection.pt",
+        "confidence": 0.5
+      },
+      {
+        "algorithm_code": "face",
+        "model_type": "insightface",
+        "confidence": 0.5
+      },
+      {
+        "algorithm_code": "smoking_identity",
+        "model_type": "custom_logic",
+        "confidence": 0.5
+      }
+    ]
+  }
+}

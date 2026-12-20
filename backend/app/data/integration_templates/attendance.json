@@ -1,0 +1,19 @@
+{
+  "code": "attendance",
+  "name": "Attendance clock-in",
+  "description": "Send a matched face to an attendance API.",
+  "event_filter": {
+    "event_types": ["face_recognition"],
+    "identity": "known"
+  },
+  "payload_mode": "mapped_v1",
+  "mapping_profile": {
+    "field_map": {
+      "employee_id": "facts.person_id",
+      "employee_name": "facts.person_name",
+      "camera_id": "context.camera_id",
+      "occurred_at": "event.occurred_at",
+      "snapshot_url": "media.snapshot_url"
+    }
+  }
+}

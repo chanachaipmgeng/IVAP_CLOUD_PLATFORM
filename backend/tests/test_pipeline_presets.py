@@ -47,6 +47,8 @@ async def test_list_presets(client: AsyncClient, superadmin_user):
     by_code = {p["preset_code"]: p for p in data}
     assert "th_ppe_core" in by_code
     assert by_code["th_ppe_core"]["catalog_ready"] is True
+    assert "people_counting" in by_code
+    assert "smoking_identity" in by_code
     if "th_ppe_plus" in by_code:
         assert by_code["th_ppe_plus"]["catalog_ready"] is False
 

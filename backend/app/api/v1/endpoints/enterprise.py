@@ -30,6 +30,7 @@ from app.schemas.enterprise_governance_schema import (
     IntegrationEndpointCreate,
     IntegrationEndpointResponse,
     IntegrationEndpointUpdate,
+    IntegrationTemplateResponse,
     IntegrationPreviewRequest,
     IntegrationPreviewResponse,
     IntegrationSendTestResponse,
@@ -57,6 +58,7 @@ from app.services import (
     erasure_service,
     integration_media,
     integration_service,
+    integration_template_service,
     notification_delivery_service,
     rbac_service,
     saved_view_service,
@@ -600,9 +602,23 @@ async def list_integrations(
     )
 
 
-# NOTE: /integrations/deliveries* routes MUST be registered before
-# /integrations/{integration_id} so FastAPI does not swallow "deliveries"
-# as a UUID path parameter.
+# NOTE: /integrations/templates and /integrations/deliveries* routes MUST be
+# registered before /integrations/{integration_id} so FastAPI does not swallow
+# those path segments as a UUID.
+@router.get(
+    "/integrations/templates",
+    response_model=list[IntegrationTemplateResponse],
+)
+async def list_integration_templates(
+    current_user: User = Depends(
+        require_permission("integrations:read", "settings:read")
+    ),
+):
+    del current_user
+    _assert_data_integration_enabled()
+    return integration_template_service.list_integration_templates()
+
+
 @router.get(
     "/integrations/deliveries",
     response_model=list[IntegrationDeliveryResponse],
