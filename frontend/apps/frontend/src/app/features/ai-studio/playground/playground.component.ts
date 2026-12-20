@@ -157,6 +157,15 @@ export class PlaygroundComponent implements OnInit, OnDestroy {
     });
   });
 
+  readonly selectedModelClasses = computed(() => {
+    const path = this.modelPath().trim();
+    if (!path) return [] as string[];
+    const model = this.aiModels().find((x) => x.file_path === path);
+    if (model?.class_list?.length) return model.class_list;
+    const classes = model?.config?.['classes'];
+    return Array.isArray(classes) ? classes.map((name) => String(name)) : [];
+  });
+
   readonly selectedModelLabel = computed(() => {
     const path = this.modelPath().trim();
     if (!path) {

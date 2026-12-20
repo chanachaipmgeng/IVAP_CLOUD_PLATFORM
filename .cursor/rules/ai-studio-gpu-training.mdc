@@ -17,6 +17,8 @@ alwaysApply: false
 - รันบน image เดียวกับ inference worker (`Dockerfile.worker`) — **torch pin `2.11.0`/torchvision `0.26.0`/torchaudio `2.11.0`** เพื่อ reproducible build
 - runner: `worker/evaluation_runner.py`, `worker/auto_label_runner.py` (ดูแพทเทิร์น worker [[ai-worker]])
 - งาน GPU หนัก/นาน → ระวัง block loop, ใช้ thread/subprocess; รองรับ resume
+- งานเทรนผูก `dataset_version_id` และอ่าน path ของสแนปช็อตนั้น; ชื่อคลาสบันทึกใน `data.yaml` และหลัง promote แสดงเป็น `class_list`
+- เมื่อ `AI_CORE_TRAIN=true` worker ส่ง zip ของเวอร์ชันที่เลือกไป registry; น้ำหนักจริงต้องใช้ `TRAIN_BACKEND=ultralytics`
 
 ## Frontend
 `features/ai-studio/**` (datasets, training create dialog/list, drift-alerts) — มาตรฐาน UI ตาม [[angular-frontend]]

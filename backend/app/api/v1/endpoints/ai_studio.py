@@ -24,10 +24,13 @@ from app.schemas.ai_studio_schema import (
     AnnotationUpdateRequest,
     AutoLabelJobResponse,
     AutoLabelRequest,
+    DatasetClassesResponse,
+    DatasetClassesUpdate,
     DatasetCreate,
     DatasetDetailResponse,
     DatasetResponse,
     DatasetStatsResponse,
+    DatasetVersionCreate,
     DatasetVersionResponse,
     DatasetZipUploadResponse,
     PlaygroundHistoryResponse,
@@ -281,6 +284,64 @@ async def list_dataset_versions(
     return [DatasetVersionResponse.model_validate(v) for v in versions]
 
 
+@router.post(
+    "/datasets/{dataset_id}/versions",
+    response_model=DatasetVersionResponse,
+    status_code=201,
+)
+async def create_dataset_version(
+    dataset_id: UUID,
+    db: DBSession,
+    current_user: User = Depends(require_permission("ai_studio:write")),
+    company_id: UUID | None = Query(default=None),
+    body: DatasetVersionCreate | None = None,
+):
+    """Snapshot the current working copy into an immutable dataset version."""
+    resolved = _resolve(current_user, company_id)
+    source = (body.source if body else "manual") or "manual"
+    row = await dataset_service.snapshot_dataset_version(
+        db,
+        dataset_id,
+        resolved,
+        created_by=current_user.id,
+        source=source,
+    )
+    return DatasetVersionResponse.model_validate(row)
+
+
+@router.get(
+    "/datasets/{dataset_id}/classes",
+    response_model=DatasetClassesResponse,
+)
+async def get_dataset_classes(
+    dataset_id: UUID,
+    db: DBSession,
+    current_user: User = Depends(require_permission("ai_studio:read")),
+    company_id: UUID | None = Query(default=None),
+):
+    resolved = _resolve(current_user, company_id)
+    names = await dataset_service.get_dataset_classes(db, dataset_id, resolved)
+    return DatasetClassesResponse(names=names)
+
+
+@router.put(
+    "/datasets/{dataset_id}/classes",
+    response_model=DatasetClassesResponse,
+)
+async def update_dataset_classes(
+    dataset_id: UUID,
+    body: DatasetClassesUpdate,
+    db: DBSession,
+    current_user: User = Depends(require_permission("ai_studio:write")),
+    company_id: UUID | None = Query(default=None),
+):
+    resolved = _resolve(current_user, company_id)
+    names = await dataset_service.update_dataset_classes(
+        db, dataset_id, resolved, body.names
+    )
+    return DatasetClassesResponse(names=names)
+
+
 # ── Phase 3.8 — Dataset format converters ──────────────────────────────────
 
 
@@ -348,6 +409,20 @@ async def delete_dataset(
 
 
 # ── Phase 2.1: Annotation editor + Phase 2.7: stats + Phase 3.8: auto-label
+
+
+@router.get("/dataset-images/{image_id}/file")
+async def get_dataset_image_file(
+    image_id: UUID,
+    db: DBSession,
+    current_user: User = Depends(require_permission("ai_studio:read")),
+    company_id: UUID | None = Query(default=None),
+):
+    """Serve a dataset image for the annotation editor and gallery."""
+    resolved = _resolve(current_user, company_id)
+    path = await dataset_service.get_dataset_image_file(db, image_id, resolved)
+    media = mimetypes.guess_type(path)[0] or "application/octet-stream"
+    return FileResponse(path, media_type=media)
 
 
 @router.patch(
@@ -467,7 +542,9 @@ async def create_training_job(
     company_id: UUID | None = Query(default=None),
 ):
     resolved = _resolve(current_user, company_id)
-    job = await ai_studio_service.create_training_job(db, data, resolved)
+    job = await ai_studio_service.create_training_job(
+        db, data, resolved, created_by=current_user.id
+    )
     await ai_studio_service.enqueue_training_job(job, redis)
     responses = await ai_studio_service.training_job_responses(db, [job])
     return responses[0]

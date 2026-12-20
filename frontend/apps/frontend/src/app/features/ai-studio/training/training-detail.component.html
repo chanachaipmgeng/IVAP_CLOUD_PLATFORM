@@ -84,6 +84,12 @@
               <span class="font-mono" style="color: var(--text-secondary);">{{ j.dataset_version_label }}</span>
             </div>
           }
+          @if (j.class_list?.length) {
+            <div style="color: var(--text-muted);">
+              {{ 'AI_STUDIO.TRAINING_CLASSES' | translate }}:
+              <span style="color: var(--text-secondary);">{{ j.class_list?.join(', ') }}</span>
+            </div>
+          }
         </div>
         <div class="grid grid-cols-2 gap-3 text-xs">
           <div><span style="color: var(--text-muted);">base:</span> {{ j.base_model }}</div>

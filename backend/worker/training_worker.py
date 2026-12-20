@@ -7,6 +7,7 @@ import sys
 import threading
 import traceback
 from datetime import UTC, datetime
+from pathlib import Path
 from uuid import UUID
 
 import redis.asyncio as aioredis
@@ -29,6 +30,17 @@ TRAINING_QUEUE_KEY = "ai_vision:training_queue"
 PROGRESS_PREFIX = "ai_vision:training_progress:"
 # Phase 2.2 — Pub/Sub channel for live training log + progress events
 TRAINING_LOG_CHANNEL = "ai_vision:training_log"
+
+
+def training_job_storage_path(job: object) -> str | None:
+    """Prefer the pinned dataset version path, then the working dataset root."""
+    version = getattr(job, "dataset_version", None)
+    version_path = getattr(version, "storage_path", None) if version is not None else None
+    if version_path:
+        return str(version_path)
+    dataset = getattr(job, "dataset", None)
+    dataset_path = getattr(dataset, "storage_path", None) if dataset is not None else None
+    return str(dataset_path) if dataset_path else None
 
 
 async def _publish_training_event(
@@ -157,7 +169,10 @@ async def run_training(task: dict, redis_client: aioredis.Redis) -> None:
     async with AsyncSessionLocal() as db:
         result = await db.execute(
             select(TrainingJob)
-            .options(selectinload(TrainingJob.dataset))
+            .options(
+                selectinload(TrainingJob.dataset),
+                selectinload(TrainingJob.dataset_version),
+            )
             .where(TrainingJob.id == job_uuid)
         )
         job = result.scalar_one_or_none()
@@ -184,10 +199,10 @@ async def run_training(task: dict, redis_client: aioredis.Redis) -> None:
         job.config = cfg_now
         train_extras.setdefault("seed", cfg_now["seed"])
         await db.commit()
-        storage = job.dataset.storage_path if job.dataset else None
+        storage = training_job_storage_path(job)
 
     if not storage or not os.path.isdir(os.path.abspath(storage)):
-        err = "Dataset storage_path missing or not a directory; upload a YOLO ZIP to this dataset first."
+        err = "Dataset version storage is missing; snapshot the dataset before training."
         await _fail_job(job_uuid, err, redis_client, progress_key)
         return
 
@@ -202,6 +217,74 @@ async def run_training(task: dict, redis_client: aioredis.Redis) -> None:
 
     models_dir = settings.MODELS_DIR
     run_name = job_uuid.hex
+
+    from ivap_vision.ai_core_train import (
+        CoreTrainError,
+        ai_core_train_enabled,
+        run_core_training_sync,
+    )
+
+    if ai_core_train_enabled():
+        dest = os.path.join(models_dir, f"custom_{job_uuid.hex[:8]}.pt")
+        try:
+            from app.services.ai_core_registry import ai_core_model_key
+
+            model_key = ai_core_model_key(
+                task.get("company_id") or "",
+                Path(str(base_model)).stem if base_model else "yolo",
+            )
+            await _publish_training_event(
+                redis_client,
+                job_uuid,
+                kind="started",
+                message=f"Handing training to ai-core registry modelKey={model_key}",
+                progress=1,
+                epoch=0,
+                total_epochs=epochs,
+            )
+            best_src, metrics = await asyncio.to_thread(
+                run_core_training_sync,
+                storage=storage,
+                model_key=model_key,
+                epochs=epochs,
+                imgsz=imgsz,
+                dest_weights=dest,
+            )
+        except Exception as e:
+            msg = f"{type(e).__name__}: {e}"
+            if isinstance(e, CoreTrainError):
+                msg = str(e)
+            await _fail_job(job_uuid, msg, redis_client, progress_key)
+            return
+        result_path = dest if os.path.isfile(dest) else best_src
+        async with AsyncSessionLocal() as db:
+            result = await db.execute(select(TrainingJob).where(TrainingJob.id == job_uuid))
+            job = result.scalar_one_or_none()
+            if job:
+                job.status = "completed"
+                job.progress = 100
+                job.result_model_path = result_path
+                job.metrics = metrics if metrics else None
+                job.completed_at = datetime.now(UTC)
+                job.error_message = None
+                await db.commit()
+        await redis_client.set(
+            progress_key,
+            json.dumps({"job_id": job_id, "progress": 100, "status": "completed"}),
+            ex=86400,
+        )
+        await _publish_training_event(
+            redis_client,
+            job_uuid,
+            kind="completed",
+            message="Training completed via ai-core",
+            progress=100,
+            epoch=epochs,
+            total_epochs=epochs,
+            extra={"result_model_path": result_path, "metrics": metrics or {}},
+        )
+        logger.info("Training job %s completed via ai-core → %s", job_id, result_path)
+        return
 
     from worker.yolo_train_runner import read_completed_epochs_from_run
 
@@ -536,6 +619,16 @@ async def process_tasks(redis_client: aioredis.Redis) -> None:
                 task = json.loads(payload)
             except json.JSONDecodeError:
                 logger.error("Invalid JSON: %s", payload[:200])
+                continue
+
+            from ivap_vision.jobs import job_version_supported
+
+            if not job_version_supported(task):
+                logger.error(
+                    "Unsupported training job version=%s payload=%s",
+                    task.get("version"),
+                    payload[:200],
+                )
                 continue
 
             action = task.get("action")

@@ -147,13 +147,15 @@ gantt
 | **base_model** | `yolov8n.pt` (เร็ว, ขาย Starter) หรือ `yolov8s.pt` (แม่นกว่า, ขายราคาสูงขึ้น) |
 | **epochs** | 80–150 (ดู validation curve) |
 | **imgsz** | 640 (กล้องมุมไกลอาจลอง 1280 ในรอบ v2) |
-| **device** | GPU worker (`cuda:0`) |
+| **device** | GPU บน registry ของ ai-core เมื่อ `AI_CORE_TRAIN=true` (`TRAIN_BACKEND=ultralytics`) |
+| **dataset version** | เลือกสแนปช็อตในไดอะล็อกเทรน ค่าเริ่มคือเวอร์ชันล่าสุด |
+| **classes** | แก้ชื่อคลาสในไดอะล็อกได้ ระบบบันทึกลง `data.yaml` แล้วแช่ไว้กับงาน |
 
 ### 5.4 หลังเทรนสำเร็จ — Promote
 
 1. เปิด **AI Studio → Training → รายละเอียดงาน**
 2. ตรวจ metrics (mAP, per-class) — เน้น recall ของ `no_helmet` / `no_vest`
-3. กด **Promote** ตั้งค่าประมาณ:
+3. กด **Promote** — รายการคลาสของโมเดลถูกบันทึกและแสดงที่หน้าโมเดล, รายละเอียดงานเทรน และ Playground ตั้งค่าประมาณ:
 
 | ฟิลด์ | ค่าแนะนำ |
 |-------|----------|

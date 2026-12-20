@@ -92,8 +92,21 @@ class DatasetVersionResponse(BaseModel):
         from_attributes = True
 
 
+class DatasetClassesResponse(BaseModel):
+    names: list[str] = Field(default_factory=list)
+
+
+class DatasetClassesUpdate(BaseModel):
+    names: list[str] = Field(min_length=1, max_length=200)
+
+
+class DatasetVersionCreate(BaseModel):
+    source: str = "manual"
+
+
 class TrainingJobCreate(BaseModel):
     dataset_id: UUID
+    dataset_version_id: UUID | None = None
     base_model: str = "yolov8n.pt"
     # epochs, batch_size, imgsz — พื้นฐาน; ตัวเลือกเพิ่ม: device (override WORKER_DEVICE),
     # workers, patience, warmup_epochs, lr0, optimizer, cache, rect, cos_lr, amp, seed, … (ดู sanitize_train_extras ใน worker)
@@ -128,6 +141,10 @@ class TrainingJobResponse(BaseModel):
     dataset_version_label: str | None = Field(
         default=None,
         description="Label of the pinned dataset version, e.g. v_20250101T120000.",
+    )
+    class_list: list[str] | None = Field(
+        default=None,
+        description="Class names frozen on the training job config.",
     )
     base_model: str
     config: dict[str, Any] | None

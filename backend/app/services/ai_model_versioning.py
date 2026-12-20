@@ -208,6 +208,8 @@ async def record_version_row(
     trained_from_job_id: UUID | None = None,
     created_by_user_id: UUID | None = None,
     set_current: bool = True,
+    class_list: list[str] | None = None,
+    dataset_version_id: UUID | None = None,
 ) -> AIModelVersion | None:
     """Insert a row into ``ai_model_versions`` mirroring ``file_path``.
 
@@ -235,6 +237,8 @@ async def record_version_row(
             trained_from_job_id=trained_from_job_id,
             created_by_user_id=created_by_user_id,
             is_current=set_current,
+            class_list=class_list,
+            dataset_version_id=dataset_version_id,
         )
         db.add(row)
         await db.flush()

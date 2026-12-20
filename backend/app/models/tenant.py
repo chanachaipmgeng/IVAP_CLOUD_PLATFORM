@@ -46,6 +46,7 @@ class Company(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         String(16), nullable=False, default="th", server_default="th"
     )
     feature_overrides: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    usage_quotas: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
 
     locations: Mapped[list["Location"]] = relationship(
         back_populates="company", cascade="all, delete-orphan"

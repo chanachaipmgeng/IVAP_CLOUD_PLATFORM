@@ -1,6 +1,6 @@
 # AI Studio — Annotation Editor — `ai-studio-annotation-editor`
 
-**อัปเดต:** 2026-06-16  
+**อัปเดต:** 2026-12-20  
 **Product Hub:** ยังไม่มี SCREENS entry · Snapshot: optional  
 **Route:** `/app/ai-studio/datasets/:id/annotate/:imageIndex` · **Priority:** P2
 
@@ -49,7 +49,7 @@ Pointer events บน canvas — normalized coords 0–1
 | Delete | key/button | remove box |
 | Save | click | PATCH annotations |
 | Prev/Next | nav | เปลี่ยน imageIndex route |
-| Add class | input | extend classes list |
+| Add class | input | PUT `/datasets/{id}/classes` writes `names` and `nc` to the working `data.yaml` |
 
 ---
 
@@ -80,7 +80,12 @@ bbox ต้องอยู่ใน canvas bounds; classId จาก dropdown
 | การกระทำ | Method | Endpoint |
 |----------|--------|----------|
 | Load dataset | GET | `/api/v1/ai-studio/datasets/{id}` |
+| Load classes | GET | `/api/v1/ai-studio/datasets/{id}/classes` |
+| Save classes | PUT | `/api/v1/ai-studio/datasets/{id}/classes` |
+| Image bytes | GET | `/api/v1/ai-studio/dataset-images/{imageId}/file` |
 | Save annotations | PATCH | `/api/v1/ai-studio/dataset-images/{imageId}/annotations` |
+
+The editor loads the image as an authenticated blob. Class names come from the working copy `data.yaml`, not from an in-memory list only.
 
 Body: bbox array normalized — backend writes YOLO `.txt`
 

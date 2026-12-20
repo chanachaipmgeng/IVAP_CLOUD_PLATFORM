@@ -195,6 +195,11 @@
         </mat-select>
         <mat-hint>{{ displayModelName() }}</mat-hint>
       </mat-form-field>
+      @if (selectedModelClasses().length) {
+        <p class="text-xs m-0" style="color: var(--text-secondary);">
+          {{ 'PLAYGROUND.MODEL_CLASSES' | translate }}: {{ selectedModelClasses().join(', ') }}
+        </p>
+      }
 
       @if (displayMetrics(); as metrics) {
         <div

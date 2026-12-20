@@ -1,5 +1,6 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { forkJoin } from 'rxjs';
 import { MAT_DIALOG_DATA, MatDialogRef, MatDialogModule } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
@@ -9,7 +10,7 @@ import { MatExpansionModule } from '@angular/material/expansion';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { ToastrService } from 'ngx-toastr';
 import { AIStudioService } from '@app/core/services/ai-studio.service';
-import { DatasetResponse } from '@app/core/models';
+import { DatasetResponse, DatasetVersionResponse } from '@app/core/models';
 import { IvapFormFieldDirective } from '@app/shared/components/ivap-form-field/ivap-form-field.directive';
 
 export interface TrainingCreateDialogData {
@@ -42,6 +43,19 @@ export interface TrainingCreateDialogData {
               <mat-option [value]="ds.id">{{ ds.name }} ({{ 'AI_STUDIO.TRAIN_IMG_COUNT' | translate: { count: ds.image_count } }})</mat-option>
             }
           </mat-select>
+        </mat-form-field>
+        <mat-form-field ivapField="form" subscriptSizing="dynamic" appearance="outline">
+          <mat-label>{{ 'AI_STUDIO.TRAIN_VERSION' | translate }}</mat-label>
+          <mat-select formControlName="dataset_version_id">
+            @for (v of versions(); track v.id) {
+              <mat-option [value]="v.id">{{ v.version_label }} ({{ v.image_count }})</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field ivapField="form" subscriptSizing="dynamic" appearance="outline">
+          <mat-label>{{ 'AI_STUDIO.TRAIN_CLASSES' | translate }}</mat-label>
+          <input matInput formControlName="classes" />
+          <mat-hint>{{ 'AI_STUDIO.TRAIN_CLASSES_HINT' | translate }}</mat-hint>
         </mat-form-field>
         <mat-form-field ivapField="form" subscriptSizing="dynamic" appearance="outline">
           <mat-label>{{ 'AI_STUDIO.TRAIN_BASE' | translate }}</mat-label>
@@ -157,10 +171,14 @@ export class TrainingCreateDialogComponent implements OnInit {
   });
 
   datasets = signal<DatasetResponse[]>([]);
+  versions = signal<DatasetVersionResponse[]>([]);
   saving = signal(false);
+  private loadedClasses = '';
 
   form = this.fb.group({
     dataset_id: ['', Validators.required],
+    dataset_version_id: [''],
+    classes: [''],
     base_model: ['yolov8n.pt'],
     epochs: [50, [Validators.required, Validators.min(1)]],
     batch_size: [16, [Validators.required, Validators.min(1)]],
@@ -183,14 +201,47 @@ export class TrainingCreateDialogComponent implements OnInit {
       this.form.patchValue({ dataset_id: preset });
     }
     this.studioService.listDatasets().subscribe({
-      next: (data) => this.datasets.set(data),
+      next: (data) => {
+        this.datasets.set(data);
+        const selected = String(this.form.controls.dataset_id.value ?? '');
+        if (selected) this.loadDatasetMeta(selected);
+      },
     });
+    this.form.controls.dataset_id.valueChanges.subscribe((id) => {
+      const datasetId = String(id ?? '');
+      if (datasetId) this.loadDatasetMeta(datasetId);
+    });
+  }
+
+  private loadDatasetMeta(datasetId: string): void {
+    forkJoin({
+      versions: this.studioService.listDatasetVersions(datasetId),
+      classes: this.studioService.getDatasetClasses(datasetId),
+    }).subscribe({
+      next: ({ versions, classes }) => {
+        this.versions.set(versions ?? []);
+        const latest = versions?.[0]?.id ?? '';
+        const names = (classes.names ?? []).join(', ');
+        this.loadedClasses = names;
+        this.form.patchValue(
+          { dataset_version_id: latest, classes: names },
+          { emitEvent: false },
+        );
+      },
+    });
+  }
+
+  private parseClasses(raw: string | null | undefined): string[] {
+    return String(raw ?? '')
+      .split(',')
+      .map((name) => name.trim())
+      .filter((name) => name.length > 0);
   }
 
   save(): void {
     this.saving.set(true);
     const val = this.form.getRawValue();
-    const config: Record<string, string | number | boolean> = {
+    const config: Record<string, string | number | boolean | string[]> = {
       epochs: Number(val.epochs),
       batch_size: Number(val.batch_size),
       imgsz: Number(val.imgsz),
@@ -216,24 +267,53 @@ export class TrainingCreateDialogComponent implements OnInit {
     } else if (cache === 'disk' || cache === 'ram') {
       config['cache'] = cache;
     }
-    this.studioService.createTrainingJob({
-      dataset_id: val.dataset_id as string,
-      base_model: val.base_model as string,
-      config,
-    }).subscribe({
-      next: () => {
-        this.toastr.success(this.translate.instant('TOAST.TRAINING_STARTED'), this.translate.instant('TOAST.SUCCESS'));
-        this.dialogRef.close(true);
-      },
-      error: (err: { error?: { detail?: string } }) => {
-        this.saving.set(false);
-        this.toastr.error(err.error?.detail || this.translate.instant('TOAST.ERROR'), this.translate.instant('TOAST.ERROR'));
-      },
-    });
+    const datasetId = val.dataset_id as string;
+    const names = this.parseClasses(val.classes);
+    const classesChanged = names.join(', ') !== this.loadedClasses;
+    const selectedVersion = String(val.dataset_version_id ?? '').trim();
+    const fail = (err: { error?: { detail?: string } }) => {
+      this.saving.set(false);
+      this.toastr.error(err.error?.detail || this.translate.instant('TOAST.ERROR'), this.translate.instant('TOAST.ERROR'));
+    };
+    const start = (versionId: string | null) => {
+      if (names.length) {
+        config['classes'] = names;
+      }
+      this.studioService.createTrainingJob({
+        dataset_id: datasetId,
+        dataset_version_id: versionId,
+        base_model: val.base_model as string,
+        config,
+      }).subscribe({
+        next: () => {
+          this.toastr.success(this.translate.instant('TOAST.TRAINING_STARTED'), this.translate.instant('TOAST.SUCCESS'));
+          this.dialogRef.close(true);
+        },
+        error: fail,
+      });
+    };
+    const afterClasses = () => {
+      if (classesChanged || !selectedVersion) {
+        this.studioService.createDatasetVersion(datasetId).subscribe({
+          next: (version) => start(version.id),
+          error: fail,
+        });
+        return;
+      }
+      start(selectedVersion);
+    };
+    if (names.length) {
+      this.studioService.updateDatasetClasses(datasetId, names).subscribe({
+        next: afterClasses,
+        error: fail,
+      });
+      return;
+    }
+    afterClasses();
   }
 
   private appendOptionalInt(
-    config: Record<string, string | number | boolean>,
+    config: Record<string, string | number | boolean | string[]>,
     key: string,
     raw: string | number | null | undefined,
   ): void {
@@ -246,7 +326,7 @@ export class TrainingCreateDialogComponent implements OnInit {
   }
 
   private appendOptionalFloat(
-    config: Record<string, string | number | boolean>,
+    config: Record<string, string | number | boolean | string[]>,
     key: string,
     raw: string | number | null | undefined,
   ): void {
@@ -259,7 +339,7 @@ export class TrainingCreateDialogComponent implements OnInit {
   }
 
   private appendOptionalBool(
-    config: Record<string, string | number | boolean>,
+    config: Record<string, string | number | boolean | string[]>,
     key: string,
     raw: string | null | undefined,
   ): void {

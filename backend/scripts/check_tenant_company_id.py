@@ -35,6 +35,8 @@ TENANT_MODELS = frozenset(
         "AlarmRule",
         "NotificationChannel",
         "SavedView",
+        "UsageDailyRollup",
+        "ErasureRequest",
     }
 )
 

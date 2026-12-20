@@ -75,6 +75,7 @@ class CompanyResponse(BaseModel):
     contact_phone: str | None = None
     locale: str = "th"
     feature_overrides: dict[str, Any] | None = None
+    usage_quotas: dict[str, Any] | None = None
     created_at: datetime
     updated_at: datetime
 
@@ -362,8 +363,17 @@ class AIModelResponse(BaseModel):
     is_active: bool
     created_at: datetime
     updated_at: datetime
+    class_list: list[str] | None = None
 
     model_config = {"from_attributes": True}
+
+    @model_validator(mode="after")
+    def _fill_class_list(self) -> Self:
+        if self.class_list is None and isinstance(self.config, dict):
+            classes = self.config.get("classes")
+            if isinstance(classes, list):
+                self.class_list = [str(c) for c in classes if str(c).strip()]
+        return self
 
 
 class AIModelSuperadminListItem(AIModelResponse):

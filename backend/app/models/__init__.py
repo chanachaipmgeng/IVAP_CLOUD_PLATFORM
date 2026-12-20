@@ -29,6 +29,7 @@ from app.models.promotion_gate import ModelPromotionGate
 from app.models.setting import CompanySetting
 from app.models.stream_credential import StreamCredential
 from app.models.tenant import Company, Location
+from app.models.usage import ErasureRequest, UsageDailyRollup
 from app.models.user import User
 from app.models.vision import AIModel, AIModelVersion, Camera, Pipeline, ShadowDetection
 
@@ -46,6 +47,7 @@ __all__ = [
     "Dataset",
     "DatasetImage",
     "DatasetVersion",
+    "ErasureRequest",
     "Event",
     "EventFeedback",
     "IntegrationDelivery",
@@ -65,6 +67,7 @@ __all__ = [
     "StreamCredential",
     "TrainingJob",
     "TrainingSweep",
+    "UsageDailyRollup",
     "User",
     "UserRoleAssignment",
     "WorkerNode",

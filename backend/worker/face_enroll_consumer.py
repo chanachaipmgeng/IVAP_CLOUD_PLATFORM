@@ -42,11 +42,55 @@ def process_face_enroll_sync(task: dict, database_url: str, device: str) -> None
             _safe_unlink(path)
             return
 
-        fr, rel = acquire_face(device, None, (640, 640))
-        try:
-            emb = fr.get_embedding(frame)
-        finally:
-            rel()
+        # Prefer shared ai-core face embed when configured
+        # (AI_CORE_FACE_URL or AI_CORE_MGMT_URL + key).
+        from ivap_vision.ai_core_urls import ai_core_api_key, resolve_ai_core_process_url
+
+        ws = get_worker_settings()
+        face_url = resolve_ai_core_process_url("face")
+        face_key = ai_core_api_key()
+        if face_url and face_key:
+            try:
+                import httpx
+
+                ok, buf = cv2.imencode(".jpg", frame)
+                if ok:
+                    timeout = float(getattr(ws, "AI_CORE_FACE_TIMEOUT_SECONDS", 30.0) or 30.0)
+                    with httpx.Client(
+                        base_url=face_url.rstrip("/"),
+                        timeout=httpx.Timeout(timeout, connect=10.0),
+                        headers={"X-API-Key": face_key},
+                    ) as client:
+                        resp = client.post(
+                            "/v1/vision/face/embed",
+                            data={"maxFaces": "1", "preCropped": "false"},
+                            files={"file": ("enroll.jpg", buf.tobytes(), "image/jpeg")},
+                        )
+                        resp.raise_for_status()
+                        faces = (resp.json() or {}).get("faces") or []
+                        if faces and len(faces[0].get("embedding") or []) == 512:
+                            import numpy as np
+
+                            emb = np.asarray(faces[0]["embedding"], dtype=np.float32)
+            except Exception:
+                logger.warning(
+                    "ai-core face embed failed for enroll job=%s",
+                    job_id,
+                    exc_info=True,
+                )
+
+        if emb is None:
+            from ivap_vision.ai_core_cutover import ai_core_direct_fallback
+
+            if face_url and face_key and not ai_core_direct_fallback():
+                logger.error("ai-core face embed produced no embedding for enroll job=%s", job_id)
+                _safe_unlink(path)
+                return
+            fr, rel = acquire_face(device, None, (640, 640))
+            try:
+                emb = fr.get_embedding(frame)
+            finally:
+                rel()
     except Exception:
         logger.exception("Face enroll extraction failed job=%s", job_id)
 
@@ -104,6 +148,16 @@ async def process_face_enroll_tasks(redis_client: aioredis.Redis) -> None:
                 task = json.loads(payload)
             except json.JSONDecodeError:
                 logger.error("Invalid JSON on face enroll queue: %s", payload[:200])
+                continue
+
+            from ivap_vision.jobs import job_version_supported
+
+            if not job_version_supported(task):
+                logger.error(
+                    "Unsupported face enroll version=%s payload=%s",
+                    task.get("version"),
+                    payload[:200],
+                )
                 continue
 
             face_enroll_job_enter()

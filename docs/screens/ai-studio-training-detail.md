@@ -1,6 +1,6 @@
 # AI Studio — Training Detail — `ai-studio-training-detail`
 
-**อัปเดต:** 2026-06-16  
+**อัปเดต:** 2026-12-20  
 **Product Hub:** ยังไม่มี SCREENS entry (list มี `ai-studio-training`) · Snapshot: optional  
 **Route:** `/app/ai-studio/training/:id` · **Priority:** P2
 
@@ -29,7 +29,7 @@
 ## 3. โครงสร้าง UI
 
 ```
-header card: status badge, progress bar, dataset link, base model, epochs
+header card: status badge, progress bar, dataset link, snapshot label, class list, base model, epochs
 action buttons: cancel | resume | delete | promote | download artifacts
 ECharts loss/mAP curve (จาก epoch events)
 live log panel (WS stream + scroll)

@@ -1,6 +1,6 @@
 # โมเดล AI — `ai-models`
 
-**อัปเดต:** 2026-06-16  
+**อัปเดต:** 2026-12-20  
 **Product Hub:** [`ai-models`](../product-hub/ivap-product-overview.html#screens) · Snapshot: `docs/product-hub/screenshots/ai-models.png`  
 **Priority:** **P1**
 
@@ -36,7 +36,7 @@ page-header + upload (dialog)
 filters: search, status (all/active/inactive), type (yolo/face/custom)
 app-view-toggle cards | table
 app-kpi-grid: total, active, with metrics, in pipelines
-cards/table rows: name, type, map50, pipelines count, version, status badge
+cards/table rows: name, type, map50, pipelines count, version, class list, status badge
 actions: edit dialog, test in playground
 ```
 

@@ -38,6 +38,7 @@ from app.services.heatmap_mv_refresh import start_heatmap_mv_refresh
 from app.services.kafka_broker import close_producer as close_kafka_producer
 from app.services.pipeline_health_service import start_pipeline_health_monitor
 from app.services.retention_policy import start_data_retention
+from app.services.usage_metering_service import start_camera_hours_sampler
 from app.tasks.drift_detector import start_drift_detector
 from app.tasks.export_worker import start_export_worker
 from app.tasks.feedback_curator import start_feedback_curator
@@ -104,6 +105,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
                 start_events_partition_maintenance,
                 start_heatmap_mv_refresh,
                 start_data_retention,
+                start_camera_hours_sampler,
                 lambda: start_pipeline_health_monitor(app.state.redis),
                 start_feedback_curator,
                 start_drift_detector,

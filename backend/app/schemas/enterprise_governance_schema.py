@@ -43,9 +43,91 @@ class DataExportJobCreate(BaseModel):
     export_type: str = Field(
         min_length=1,
         max_length=50,
-        description="events | users | gdpr_full",
+        description="events | users | gdpr_full | pdpa_full",
     )
     filter: dict[str, Any] | None = None
+
+
+class UsageQuotaLimits(BaseModel):
+    camera_hours_month: int | None = Field(default=None, ge=1)
+    events_month: int | None = Field(default=None, ge=1)
+    inference_month: int | None = Field(default=None, ge=1)
+
+
+class UsageQuotasUpdate(BaseModel):
+    soft: UsageQuotaLimits | None = None
+    hard: UsageQuotaLimits | None = None
+
+
+class UsageDailyRow(BaseModel):
+    usage_date: str
+    camera_hours: float
+    inference_count: int
+    event_count: int
+
+    model_config = {"from_attributes": True}
+
+
+class UsageMeteringResponse(BaseModel):
+    company_id: UUID
+    plan_tier: str | None = None
+    period_start: str | None = None
+    period_end: str | None = None
+    month_totals: dict[str, float]
+    soft_limits: dict[str, int]
+    hard_limits: dict[str, int]
+    soft_exceeded: list[str]
+    hard_exceeded: list[str]
+    allowed: bool
+    daily: list[UsageDailyRow]
+
+
+class QuotaDashboardMetric(BaseModel):
+    metric: str
+    used: float
+    soft_limit: int | None = None
+    hard_limit: int | None = None
+    soft_exceeded: bool = False
+    hard_exceeded: bool = False
+
+
+class QuotaDashboardResponse(BaseModel):
+    company_id: UUID
+    plan_tier: str | None = None
+    allowed: bool
+    soft_exceeded: list[str]
+    hard_exceeded: list[str]
+    period_start: str | None = None
+    period_end: str | None = None
+    metrics: list[QuotaDashboardMetric]
+    usage: dict[str, float]
+    soft_limits: dict[str, int]
+    hard_limits: dict[str, int]
+
+
+class ErasureRequestCreate(BaseModel):
+    scope: str = Field(default="user", description="user | company")
+    subject_user_id: UUID | None = None
+    reason: str | None = Field(default=None, max_length=2000)
+
+
+class ErasureRequestResponse(BaseModel):
+    id: UUID
+    company_id: UUID
+    requested_by_user_id: UUID | None
+    subject_user_id: UUID | None
+    scope: str
+    status: str
+    reason: str | None
+    approved_by_user_id: UUID | None
+    approved_at: datetime | None
+    executed_at: datetime | None
+    evidence: dict[str, Any] | None
+    error_message: str | None
+    created_at: datetime
+    updated_at: datetime
+
+    model_config = {"from_attributes": True}
 
 
 class DataExportJobResponse(BaseModel):

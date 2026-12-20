@@ -9,7 +9,8 @@ description: ทักษะแก้ปัญหา GPU training (CUDA OOM / no
 ## โครงสร้างที่เกี่ยวข้อง
 - API: `endpoints/ai_studio.py` — POST `/train` (create+enqueue), GET `/train`(+`/{id}`), POST `/train/{id}/cancel`, DELETE `/train/{id}` (เฉพาะ completed/failed)
 - service: `ai_studio_service.py` (job lifecycle, `enqueue_training_job`)
-- worker: `training_worker.py` (consume คิว, progress), `yolo_train_runner.py` (เทรน YOLO จริง), `training_cuda_guard.py` (เช็ค VRAM ก่อนเริ่ม)
+- worker: `training_worker.py` (consume คิว, progress, เทรนจาก `DatasetVersion.storage_path`), `yolo_train_runner.py` (เทรน YOLO จริงเมื่อ `AI_CORE_TRAIN=false`), `ivap_vision/ai_core_train.py` (ส่งงานไป registry เมื่อ `AI_CORE_TRAIN=true`), `training_cuda_guard.py` (เช็ค VRAM ก่อนเริ่ม)
+- dataset: ชื่อคลาสอยู่ใน `data.yaml` ของสำเนาทำงาน; สแนปช็อตอยู่ที่ `versions/v_<ts>/`; zip ที่ส่งให้ core ไม่รวมโฟลเดอร์ `versions/`
 - progress: Redis `ai_vision:training_progress:{job_id}` + pub/sub log channel
 - artifacts: `MODEL_ARTIFACTS_DIR/<job_id>`, YOLO run `{project}/{run_name}/weights/{best,last}.pt`
 
