@@ -64,7 +64,7 @@
 
 | Method | Path | สิทธิ์ | คำอธิบาย |
 |--------|------|--------|-----------|
-| GET | `/ai-models` | company_admin / superadmin | รายการ `AIModel` ของบริษัท — superadmin ต้องมี query **`company_id`**; รายการที่ออก**กรอง**ด้วย `model_files` (น้ำหนัก yolov8 ฯลฯ ต้องมีไฟล์บน `models/` / mount **`MODELS_STORE_DIR`**); ถ้ายังไม่มีโมเดลประเภทใบหน้า (`insightface` / `face_recognition` / `face`) ระบบอาจสร้างแถว **InsightFace** (`buffalo_l`) อัตโนมัติ (ดู `camera_service.list_ai_models`) |
+| GET | `/ai-models` | company_admin / superadmin | รายการ `AIModel` ของบริษัท — superadmin ต้องมี query **`company_id`**; รายการที่ออก**กรอง**ด้วย `model_files` (น้ำหนัก yolov8 ฯลฯ ต้องมีไฟล์บน `models/` / mount **`MODELS_STORE_DIR`**); แต่ละแถวมี **`class_list`** จาก `config.classes` เมื่อมี; ถ้ายังไม่มีโมเดลประเภทใบหน้า (`insightface` / `face_recognition` / `face`) ระบบอาจสร้างแถว **InsightFace** (`buffalo_l`) อัตโนมัติ (ดู `camera_service.list_ai_models`) |
 | PUT | `/ai-models/{model_id}` | company_admin / superadmin | แก้ไขโมเดลของบริษัท — superadmin ต้องมี **`company_id`**; การเปลี่ยนน้ำหนักใช้ versioning ไม่ทับไฟล์เดิม |
 | POST | `/ai-models/upload-weight` | company_admin / superadmin | อัปโหลดน้ำหนัก (multipart) + อัปเดต `file_path` — superadmin ต้องมี **`company_id`** |
 | GET | `/ai-models/{model_id}/versions` | company_admin / superadmin | เวอร์ชันน้ำหนักย้อนหลัง — superadmin ต้องมี **`company_id`** |
@@ -184,13 +184,18 @@
 | GET | `/ai-studio/datasets` |
 | GET | `/ai-studio/datasets/{dataset_id}` |
 | POST | `/ai-studio/datasets/{dataset_id}/images` | admin+ — อัปโหลดหลายไฟล์ |
+| GET | `/ai-studio/datasets/{dataset_id}/versions` | รายการสแนปช็อตชุดข้อมูล |
+| POST | `/ai-studio/datasets/{dataset_id}/versions` | admin+ — คัดลอกสำเนาทำงานไป `versions/v_<ts>/` |
+| GET | `/ai-studio/datasets/{dataset_id}/classes` | ชื่อคลาสจาก `data.yaml` ของสำเนาทำงาน |
+| PUT | `/ai-studio/datasets/{dataset_id}/classes` | admin+ — เขียน `names` และ `nc` ลง `data.yaml` |
+| GET | `/ai-studio/dataset-images/{image_id}/file` | ไฟล์รูปสำหรับหน้า annotate และ gallery (ต้องล็อกอิน) |
 | DELETE | `/ai-studio/datasets/{dataset_id}` | admin+ |
-| POST | `/ai-studio/train` | admin+ — สร้างงานฝึก (enqueue `ai_vision:training_queue`) |
-| GET | `/ai-studio/train` | รายการงาน — แต่ละแถวมี **`dataset_name`**, **`dataset_version_label`**, **`dataset_removed`**, **`resume_available`** |
-| GET | `/ai-studio/train/{job_id}` |
+| POST | `/ai-studio/train` | admin+ — สร้างงานฝึก (enqueue `ai_vision:training_queue`); รับ **`dataset_version_id`** ถ้าไม่ส่งใช้สแนปช็อตล่าสุด และถ้ายังไม่มีจะสร้างสแนปช็อตก่อนคิว; `config.classes` ถูกแช่ไว้ในงาน |
+| GET | `/ai-studio/train` | รายการงาน — แต่ละแถวมี **`dataset_name`**, **`dataset_version_id`**, **`dataset_version_label`**, **`class_list`**, **`dataset_removed`**, **`resume_available`** |
+| GET | `/ai-studio/train/{job_id}` | รายละเอียดงาน รวม **`class_list`** |
 | POST | `/ai-studio/train/{job_id}/cancel` | admin+ |
 | POST | `/ai-studio/train/{job_id}/resume` | admin+ — ต่อจาก `last.pt` + `results.csv` เมื่อมี checkpoint (`resume_available=true`; รวมงาน `failed` / `cancelled` / `running` ที่ค้าง) |
-| POST | `/ai-studio/train/{job_id}/promote` | admin+ — ลงทะเบียน `AIModel` จาก `result_model_path` + สร้างแถว **`model_evaluations`** (`status=completed`) จาก metrics ช่วง val ของงานเทรน (per-class, confusion matrix, scalar mAP/P/R); ใส่ `config.promoted_evaluation_id` |
+| POST | `/ai-studio/train/{job_id}/promote` | admin+ — ลงทะเบียน `AIModel` จาก `result_model_path` + สร้างแถว **`model_evaluations`** (`status=completed`) จาก metrics ช่วง val ของงานเทรน (per-class, confusion matrix, scalar mAP/P/R); ใส่ `config.promoted_evaluation_id`, `config.classes` และ `ai_model_versions.class_list` จากคลาสของเวอร์ชันที่เทรน |
 
 **Training progress:** Redis `ai_vision:training_progress:{job_id}`; worker seed ความคืบหน้าจาก `results.csv` ตอน resume; UI อ่าน `progress` จาก DB + polling/WS log
 

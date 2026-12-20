@@ -1,6 +1,6 @@
 # AI Studio — Training — `ai-studio-training`
 
-**อัปเดต:** 2026-06-16  
+**อัปเดต:** 2026-12-20  
 **Product Hub:** [`ai-studio-training`](../product-hub/ivap-product-overview.html#screens) · Snapshot: `docs/product-hub/screenshots/ai-studio-training.png`  
 **Route:** `/app/ai-studio/training` · **Priority:** **P2**
 
@@ -68,17 +68,17 @@ cancel job
 
 ## 5. User flows
 
-1. Training → Create — เลือก dataset + base model + epochs
-2. เปิด detail — ดู log + curve
-3. Completed → Promote → ใช้ใน ai-models / pipeline
+1. Training → Create — เลือก dataset, snapshot (ค่าเริ่มคือล่าสุด), ชื่อคลาส, base model + epochs
+2. เปิด detail — ดู snapshot, class list, log + curve
+3. Completed → Promote → เก็บ `class_list` แล้วใช้ใน ai-models / pipeline
 4. Failed OOM → resume ตาม GPU skill
 
 ---
 
 ## 6. ฟอร์ม / Validation
 
-Create dialog: dataset required, base_model, hyperparams  
-Promote: name + algorithm code (`isPromotableAlgorithmType`)
+Create dialog: dataset required, snapshot default latest, class names editable, base_model, hyperparams  
+Promote: name + algorithm code (`isPromotableAlgorithmType`); class names are copied from the trained version
 
 ---
 

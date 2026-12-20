@@ -176,6 +176,12 @@
             </div>
           </div>
 
+          @if (modelClasses(m).length) {
+            <p class="text-[11px] m-0" style="color: var(--text-secondary);">
+              {{ 'COMPANY_AI_MODELS.CLASSES' | translate }}: {{ modelClasses(m).join(', ') }}
+            </p>
+          }
+
           <p class="text-[11px] m-0" style="color: var(--text-muted);">
             {{ 'COMPANY_AI_MODELS.UPDATED' | translate }} {{ m.updated_at | date: 'medium' }}
           </p>
@@ -240,6 +246,9 @@
           <th mat-header-cell *matHeaderCellDef>{{ 'COMPANY_AI_MODELS.COL_VERSION' | translate }}</th>
           <td mat-cell *matCellDef="let row">
             <span class="font-mono text-xs" style="color: var(--text-muted);">{{ row.version || '—' }}</span>
+            @if (modelClasses(row).length) {
+              <span class="block text-[11px] mt-0.5" style="color: var(--text-secondary);">{{ modelClasses(row).join(', ') }}</span>
+            }
           </td>
         </ng-container>
         <ng-container matColumnDef="status">

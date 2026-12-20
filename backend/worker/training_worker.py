@@ -32,6 +32,17 @@ PROGRESS_PREFIX = "ai_vision:training_progress:"
 TRAINING_LOG_CHANNEL = "ai_vision:training_log"
 
 
+def training_job_storage_path(job: object) -> str | None:
+    """Prefer the pinned dataset version path, then the working dataset root."""
+    version = getattr(job, "dataset_version", None)
+    version_path = getattr(version, "storage_path", None) if version is not None else None
+    if version_path:
+        return str(version_path)
+    dataset = getattr(job, "dataset", None)
+    dataset_path = getattr(dataset, "storage_path", None) if dataset is not None else None
+    return str(dataset_path) if dataset_path else None
+
+
 async def _publish_training_event(
     redis_client: aioredis.Redis,
     job_uuid: UUID,
@@ -158,7 +169,10 @@ async def run_training(task: dict, redis_client: aioredis.Redis) -> None:
     async with AsyncSessionLocal() as db:
         result = await db.execute(
             select(TrainingJob)
-            .options(selectinload(TrainingJob.dataset))
+            .options(
+                selectinload(TrainingJob.dataset),
+                selectinload(TrainingJob.dataset_version),
+            )
             .where(TrainingJob.id == job_uuid)
         )
         job = result.scalar_one_or_none()
@@ -185,10 +199,10 @@ async def run_training(task: dict, redis_client: aioredis.Redis) -> None:
         job.config = cfg_now
         train_extras.setdefault("seed", cfg_now["seed"])
         await db.commit()
-        storage = job.dataset.storage_path if job.dataset else None
+        storage = training_job_storage_path(job)
 
     if not storage or not os.path.isdir(os.path.abspath(storage)):
-        err = "Dataset storage_path missing or not a directory; upload a YOLO ZIP to this dataset first."
+        err = "Dataset version storage is missing; snapshot the dataset before training."
         await _fail_job(job_uuid, err, redis_client, progress_key)
         return
 

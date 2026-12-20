@@ -59,6 +59,26 @@ def dataset_zip_max_bytes_label() -> str:
 IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".webp", ".bmp", ".tif", ".tiff"}
 
 
+def _path_skips_versions(dirpath: str, root: str | None = None) -> bool:
+    """Skip ``__MACOSX`` and ``versions/`` children of the walk root.
+
+    Snapshot folders themselves live under ``versions/``, so skip decisions
+    are relative to ``root`` rather than the absolute path.
+    """
+    parts = dirpath.replace("\\", "/").split("/")
+    if "__MACOSX" in parts:
+        return True
+    if root:
+        try:
+            rel = os.path.relpath(os.path.abspath(dirpath), os.path.abspath(root))
+        except ValueError:
+            rel = "."
+        if rel in (".", os.curdir):
+            return False
+        return "versions" in rel.replace("\\", "/").split("/")
+    return "versions" in parts
+
+
 async def create_dataset(
     db: AsyncSession, data: DatasetCreate, company_id: UUID
 ) -> Dataset:
@@ -352,7 +372,7 @@ def _single_wrapper_prefix(names: list[str]) -> str:
 def _count_images_under(root: str) -> int:
     n = 0
     for dirpath, _, filenames in os.walk(root):
-        if "__MACOSX" in dirpath.replace("\\", "/"):
+        if _path_skips_versions(dirpath, root):
             continue
         for fn in filenames:
             ext = os.path.splitext(fn)[1].lower()
@@ -370,7 +390,7 @@ def _normalize_roboflow_yaml_under(root: str) -> None:
         (re.compile(r"^path:\s*.*$\n?", re.MULTILINE), ""),
     ]
     for dirpath, _, filenames in os.walk(root):
-        if "__MACOSX" in dirpath.replace("\\", "/"):
+        if _path_skips_versions(dirpath, root):
             continue
         if "data.yaml" not in filenames:
             continue
@@ -500,17 +520,19 @@ async def add_yolo_zip_to_dataset(
         # Mirror latest version contents into the legacy root so training jobs
         # that don't know about versions still see the newest data.
         _refresh_root_from_version(os.path.abspath(root), version_root)
+        prior = await list_dataset_versions(db, dataset.id, company_id)
         version_row = DatasetVersion(
             dataset_id=dataset.id,
             version_label=version_label,
             storage_path=version_root,
             image_count=image_count,
             manifest={"source": "yolo_zip", "files": n_files},
+            parent_version_id=prior[0].id if prior else None,
             created_by=created_by,
         )
         db.add(version_row)
 
-    await db.execute(delete(DatasetImage).where(DatasetImage.dataset_id == dataset_id))
+    await reindex_dataset_images_from_disk(db, dataset)
     dataset.image_count = image_count
     dataset.status = "ready"
     await db.flush()
@@ -559,6 +581,346 @@ async def list_dataset_versions(
     return list(result.scalars().all())
 
 
+def _normalize_class_names(names: list[str]) -> list[str]:
+    out: list[str] = []
+    seen: set[str] = set()
+    for raw in names:
+        name = str(raw or "").strip()
+        if not name:
+            continue
+        key = name.lower()
+        if key in seen:
+            raise BadRequestException(detail=f"Duplicate class name: {name}")
+        seen.add(key)
+        out.append(name)
+    if not out:
+        raise BadRequestException(detail="At least one class name is required")
+    if len(out) > 200:
+        raise BadRequestException(detail="Too many class names")
+    return out
+
+
+def write_dataset_class_names(root: str, names: list[str]) -> list[str]:
+    """Write ``nc`` and ``names`` into the working-copy ``data.yaml``."""
+    cleaned = _normalize_class_names(names)
+    root_abs = os.path.abspath(root)
+    os.makedirs(root_abs, exist_ok=True)
+    yaml_path = os.path.join(root_abs, "data.yaml")
+    text = ""
+    if os.path.isfile(yaml_path):
+        with open(yaml_path, encoding="utf-8") as fh:
+            text = fh.read()
+    names_line = "names: [" + ", ".join(json.dumps(n) for n in cleaned) + "]"
+    if re.search(r"^nc:\s*", text, re.MULTILINE):
+        text = re.sub(r"^nc:\s*.*$", f"nc: {len(cleaned)}", text, count=1, flags=re.MULTILINE)
+    else:
+        text = text.rstrip() + f"\nnc: {len(cleaned)}\n"
+    if re.search(r"^names:\s*\[", text, re.MULTILINE):
+        text = re.sub(r"^names:\s*\[.*?\]", names_line, text, count=1, flags=re.MULTILINE | re.DOTALL)
+    elif re.search(r"^names:\s*$", text, re.MULTILINE):
+        text = re.sub(
+            r"^names:\s*\n(?:[ \t]+- .+\n?)+",
+            names_line + "\n",
+            text,
+            count=1,
+            flags=re.MULTILINE,
+        )
+    else:
+        text = text.rstrip() + f"\n{names_line}\n"
+    with open(yaml_path, "w", encoding="utf-8") as fh:
+        fh.write(text if text.endswith("\n") else text + "\n")
+    return cleaned
+
+
+def _working_data_yaml(root: str) -> str | None:
+    root_abs = os.path.abspath(root)
+    direct = os.path.join(root_abs, "data.yaml")
+    if os.path.isfile(direct):
+        return direct
+    for dirpath, _, filenames in os.walk(root_abs):
+        if _path_skips_versions(dirpath, root_abs):
+            continue
+        if "data.yaml" in filenames:
+            return os.path.join(dirpath, "data.yaml")
+    return None
+
+
+def _root_images_populated(root: str) -> bool:
+    img_dir = os.path.join(root, "images")
+    if not os.path.isdir(img_dir):
+        return False
+    for fn in os.listdir(img_dir):
+        if os.path.splitext(fn)[1].lower() in IMAGE_EXTS:
+            return True
+    return False
+
+
+def _iter_working_images(root: str) -> list[str]:
+    found: list[str] = []
+    root_abs = os.path.abspath(root)
+    if not os.path.isdir(root_abs):
+        return found
+    skip_splits = _root_images_populated(root_abs)
+    split_dirs = {"train", "valid", "val", "test"}
+    for dirpath, dirnames, filenames in os.walk(root_abs):
+        if _path_skips_versions(dirpath, root_abs):
+            dirnames[:] = []
+            continue
+        dirnames[:] = [d for d in dirnames if d not in ("versions", "__MACOSX")]
+        if skip_splits:
+            rel = os.path.relpath(dirpath, root_abs).replace("\\", "/")
+            top = rel.split("/", 1)[0] if rel not in (".", "") else ""
+            if top in split_dirs:
+                dirnames[:] = []
+                continue
+        for fn in filenames:
+            if os.path.splitext(fn)[1].lower() in IMAGE_EXTS:
+                found.append(os.path.join(dirpath, fn))
+    found.sort()
+    return found
+
+
+def _label_path_for_image(image_path: str) -> str:
+    direct = os.path.splitext(image_path)[0] + ".txt"
+    if os.path.isfile(direct):
+        return direct
+    parent = os.path.dirname(image_path)
+    stem = os.path.splitext(os.path.basename(image_path))[0]
+    # YOLO layout keeps labels beside a sibling ``labels`` folder.
+    if os.path.basename(parent) == "images":
+        sibling = os.path.join(os.path.dirname(parent), "labels", stem + ".txt")
+        if os.path.isfile(sibling):
+            return sibling
+    return direct
+
+
+def _annotations_from_yolo_txt(image_path: str, names: list[str]) -> dict[str, Any] | None:
+    txt_path = _label_path_for_image(image_path)
+    if not os.path.isfile(txt_path):
+        return None
+    bboxes: list[dict[str, Any]] = []
+    try:
+        with open(txt_path, encoding="utf-8") as fh:
+            for line in fh:
+                parts = line.strip().split()
+                if len(parts) < 5:
+                    continue
+                try:
+                    cid = int(parts[0])
+                    cx, cy, w, h = (float(v) for v in parts[1:5])
+                except ValueError:
+                    continue
+                x = max(0.0, min(1.0, cx - w / 2.0))
+                y = max(0.0, min(1.0, cy - h / 2.0))
+                cname = names[cid] if 0 <= cid < len(names) else f"class_{cid}"
+                bboxes.append(
+                    {
+                        "class_id": cid,
+                        "class_name": cname,
+                        "bbox": [x, y, max(0.0, min(1.0, w)), max(0.0, min(1.0, h))],
+                    }
+                )
+    except OSError:
+        return None
+    if not bboxes:
+        return None
+    return {
+        "manual": False,
+        "labels": [{"class_id": b["class_id"], "class_name": b["class_name"]} for b in bboxes],
+        "bboxes": bboxes,
+    }
+
+
+async def reindex_dataset_images_from_disk(db: AsyncSession, dataset: Dataset) -> int:
+    """Replace ``dataset_images`` rows from the working copy on disk."""
+    root = dataset.storage_path
+    if not root or not os.path.isdir(root):
+        await db.execute(delete(DatasetImage).where(DatasetImage.dataset_id == dataset.id))
+        return 0
+    names = _read_class_names(root)
+    images = _iter_working_images(root)
+    await db.execute(delete(DatasetImage).where(DatasetImage.dataset_id == dataset.id))
+    for path in images:
+        db.add(
+            DatasetImage(
+                dataset_id=dataset.id,
+                file_path=path,
+                label=os.path.splitext(os.path.basename(path))[0],
+                annotations=_annotations_from_yolo_txt(path, names),
+            )
+        )
+    dataset.image_count = len(images)
+    await db.flush()
+    return len(images)
+
+
+def ensure_yolo_layout(root: str, names: list[str] | None = None) -> str:
+    """Create a minimal YOLO tree when the working copy has images but no data.yaml."""
+    root_abs = os.path.abspath(root)
+    existing = _working_data_yaml(root_abs)
+    class_names = names or _read_class_names(root_abs) or ["object"]
+    if existing:
+        if names:
+            write_dataset_class_names(os.path.dirname(existing), class_names)
+        return existing
+
+    images = _iter_working_images(root_abs)
+    if not images:
+        raise BadRequestException(
+            detail="Dataset has no images. Upload images or a YOLO ZIP before training."
+        )
+
+    train_img = os.path.join(root_abs, "train", "images")
+    train_lbl = os.path.join(root_abs, "train", "labels")
+    val_img = os.path.join(root_abs, "valid", "images")
+    val_lbl = os.path.join(root_abs, "valid", "labels")
+    for folder in (train_img, train_lbl, val_img, val_lbl):
+        os.makedirs(folder, exist_ok=True)
+
+    split_at = max(1, int(len(images) * 0.8)) if len(images) > 1 else len(images)
+    train_set = images[:split_at]
+    val_set = images[split_at:] or images[:1]
+
+    def _place(src: str, dest_img_dir: str, dest_lbl_dir: str) -> None:
+        dest_img = os.path.join(dest_img_dir, os.path.basename(src))
+        if os.path.abspath(src) != os.path.abspath(dest_img):
+            shutil.copy2(src, dest_img)
+        src_txt = _label_path_for_image(src)
+        dest_txt = os.path.join(dest_lbl_dir, os.path.splitext(os.path.basename(src))[0] + ".txt")
+        if os.path.isfile(src_txt):
+            shutil.copy2(src_txt, dest_txt)
+        elif not os.path.isfile(dest_txt):
+            with open(dest_txt, "w", encoding="utf-8") as fh:
+                fh.write("")
+
+    for src in train_set:
+        _place(src, train_img, train_lbl)
+    for src in val_set:
+        _place(src, val_img, val_lbl)
+
+    yaml_path = os.path.join(root_abs, "data.yaml")
+    with open(yaml_path, "w", encoding="utf-8") as fh:
+        fh.write(
+            "train: train/images\n"
+            "val: valid/images\n"
+            f"nc: {len(class_names)}\n"
+            "names: [" + ", ".join(json.dumps(n) for n in class_names) + "]\n"
+        )
+    return yaml_path
+
+
+async def get_dataset_classes(
+    db: AsyncSession, dataset_id: UUID, company_id: UUID | None
+) -> list[str]:
+    dataset = await get_dataset(db, dataset_id, company_id)
+    root = dataset.storage_path or ""
+    names = _read_class_names(root) if root else []
+    return names
+
+
+async def update_dataset_classes(
+    db: AsyncSession,
+    dataset_id: UUID,
+    company_id: UUID | None,
+    names: list[str],
+) -> list[str]:
+    dataset = await get_dataset(db, dataset_id, company_id)
+    root = dataset.storage_path
+    if not root:
+        raise BadRequestException(detail="Dataset has no storage path")
+    cleaned = write_dataset_class_names(root, names)
+    await db.flush()
+    return cleaned
+
+
+def _copy_working_tree(src_root: str, dest_root: str) -> int:
+    """Copy the working dataset tree, excluding immutable ``versions/`` folders."""
+    src_abs = os.path.abspath(src_root)
+    dest_abs = os.path.abspath(dest_root)
+    os.makedirs(dest_abs, exist_ok=True)
+    copied = 0
+    for dirpath, dirnames, filenames in os.walk(src_abs):
+        dirnames[:] = [d for d in dirnames if d != "versions" and d != "__MACOSX"]
+        rel = os.path.relpath(dirpath, src_abs)
+        target_dir = dest_abs if rel == "." else os.path.join(dest_abs, rel)
+        os.makedirs(target_dir, exist_ok=True)
+        for fn in filenames:
+            shutil.copy2(os.path.join(dirpath, fn), os.path.join(target_dir, fn))
+            copied += 1
+    return copied
+
+
+async def snapshot_dataset_version(
+    db: AsyncSession,
+    dataset_id: UUID,
+    company_id: UUID | None,
+    *,
+    created_by: UUID | None = None,
+    source: str = "manual",
+) -> DatasetVersion:
+    """Freeze the working copy into ``versions/v_<ts>/``."""
+    dataset = await get_dataset(db, dataset_id, company_id)
+    root = dataset.storage_path
+    if not root or not os.path.isdir(root):
+        raise BadRequestException(detail="Dataset has no storage path")
+    ensure_yolo_layout(root)
+    ts = datetime.now(UTC).strftime("%Y%m%dT%H%M%S")
+    version_label = f"v_{ts}"
+    version_root = os.path.abspath(os.path.join(root, "versions", version_label))
+    if os.path.exists(version_root):
+        version_label = f"v_{ts}_{uuid_mod.uuid4().hex[:6]}"
+        version_root = os.path.abspath(os.path.join(root, "versions", version_label))
+    copied = _copy_working_tree(root, version_root)
+    prior = await list_dataset_versions(db, dataset.id, company_id)
+    row = DatasetVersion(
+        dataset_id=dataset.id,
+        version_label=version_label,
+        storage_path=version_root,
+        image_count=_count_images_under(version_root),
+        manifest={"source": source, "files": copied},
+        parent_version_id=prior[0].id if prior else None,
+        created_by=created_by,
+    )
+    db.add(row)
+    await db.flush()
+    await db.refresh(row)
+    return row
+
+
+async def resolve_training_dataset_version(
+    db: AsyncSession,
+    dataset: Dataset,
+    company_id: UUID | None,
+    dataset_version_id: UUID | None,
+    *,
+    created_by: UUID | None = None,
+) -> DatasetVersion:
+    """Pick the requested snapshot, else the latest, else create one."""
+    if dataset.storage_path:
+        ensure_yolo_layout(dataset.storage_path)
+    if dataset_version_id is not None:
+        stmt = select(DatasetVersion).where(
+            DatasetVersion.id == dataset_version_id,
+            DatasetVersion.dataset_id == dataset.id,
+        )
+        row = (await db.execute(stmt)).scalar_one_or_none()
+        if row is None:
+            raise NotFoundException(detail="Dataset version not found")
+        if not row.storage_path or not os.path.isdir(row.storage_path):
+            raise BadRequestException(detail="Dataset version storage is missing")
+        return row
+    versions = await list_dataset_versions(db, dataset.id, company_id)
+    if versions:
+        return versions[0]
+    return await snapshot_dataset_version(
+        db,
+        dataset.id,
+        company_id,
+        created_by=created_by,
+        source="train",
+    )
+
+
 # ── Phase 2.1: Annotation editor ───────────────────────────────────────────
 
 
@@ -592,6 +954,27 @@ def _write_yolo_label_file(image_path: str, annotations: list[dict[str, Any]]) -
             f.write("\n".join(lines))
     except OSError:
         logger.exception("Failed to write YOLO label file %s", txt_path)
+
+
+async def get_dataset_image_file(
+    db: AsyncSession, image_id: UUID, company_id: UUID | None
+) -> str:
+    """Return an on-disk image path that belongs to the caller's dataset."""
+    stmt = (
+        select(DatasetImage)
+        .options(selectinload(DatasetImage.dataset))
+        .where(DatasetImage.id == image_id)
+    )
+    img = (await db.execute(stmt)).scalar_one_or_none()
+    if img is None or img.dataset is None:
+        raise NotFoundException(detail="dataset_image_not_found")
+    if company_id is not None and img.dataset.company_id != company_id:
+        raise NotFoundException(detail="dataset_image_not_found")
+    root = os.path.abspath(img.dataset.storage_path or "")
+    path = os.path.abspath(img.file_path or "")
+    if not root or not path.startswith(root + os.sep) or not os.path.isfile(path):
+        raise NotFoundException(detail="dataset_image_file_missing")
+    return path
 
 
 async def update_image_annotations(
@@ -662,7 +1045,7 @@ def _class_distribution_under(root: str) -> Counter:
     """Walk YOLO label .txt files, return Counter{class_id: count}."""
     out: Counter = Counter()
     for dirpath, _, filenames in os.walk(root):
-        if "__MACOSX" in dirpath.replace("\\", "/"):
+        if _path_skips_versions(dirpath, root):
             continue
         for fn in filenames:
             if not fn.endswith(".txt") or fn in ("data.yaml", "README.txt"):
@@ -684,10 +1067,14 @@ def _class_distribution_under(root: str) -> Counter:
     return out
 
 
+def read_dataset_class_names(root: str) -> list[str]:
+    return _read_class_names(root)
+
+
 def _read_class_names(root: str) -> list[str]:
     """Look at data.yaml ``names`` for human-readable class labels."""
     for dirpath, _, filenames in os.walk(root):
-        if "__MACOSX" in dirpath.replace("\\", "/"):
+        if _path_skips_versions(dirpath, root):
             continue
         if "data.yaml" in filenames:
             try:

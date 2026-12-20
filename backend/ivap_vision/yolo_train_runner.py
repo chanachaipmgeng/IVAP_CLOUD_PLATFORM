@@ -196,8 +196,9 @@ def find_data_yaml(storage_root: str) -> str | None:
     root_abs = os.path.abspath(storage_root)
     if not os.path.isdir(root_abs):
         return None
-    for dirpath, _, filenames in os.walk(root_abs):
-        if "__MACOSX" in dirpath.replace("\\", "/"):
+    for dirpath, dirnames, filenames in os.walk(root_abs):
+        dirnames[:] = [d for d in dirnames if d not in ("versions", "__MACOSX")]
+        if "__MACOSX" in dirpath.replace("\\", "/").split(os.sep):
             continue
         if "data.yaml" in filenames:
             return os.path.join(dirpath, "data.yaml")

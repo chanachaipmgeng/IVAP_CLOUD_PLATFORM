@@ -202,11 +202,22 @@
 
     <!-- Versions + training sidebar row -->
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-      @if (versions().length > 0) {
-        <div class="ivap-panel ivap-panel-body">
-          <h2 class="text-sm font-semibold uppercase tracking-wider m-0 mb-3" style="color: var(--text-secondary);">
+      <div class="ivap-panel ivap-panel-body">
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <h2 class="text-sm font-semibold uppercase tracking-wider m-0" style="color: var(--text-secondary);">
             {{ 'AI_STUDIO.DATASET_DETAIL_VERSIONS' | translate }} ({{ versions().length }})
           </h2>
+          <button
+            mat-stroked-button
+            type="button"
+            class="!min-h-8 !text-xs"
+            [disabled]="snapshotting()"
+            (click)="createSnapshot()"
+          >
+            {{ (snapshotting() ? 'AI_STUDIO.DATASET_DETAIL_SNAPSHOTTING' : 'AI_STUDIO.DATASET_DETAIL_SNAPSHOT') | translate }}
+          </button>
+        </div>
+        @if (versions().length > 0) {
           <ul class="space-y-2 m-0 p-0 list-none">
             @for (v of versions(); track v.id) {
               <li
@@ -220,8 +231,12 @@
               </li>
             }
           </ul>
-        </div>
-      }
+        } @else {
+          <p class="text-xs m-0" style="color: var(--text-muted);">
+            {{ 'AI_STUDIO.DATASET_DETAIL_NO_VERSIONS' | translate }}
+          </p>
+        }
+      </div>
 
       <div class="ivap-panel ivap-panel-body">
         <div class="flex items-center justify-between gap-2 mb-3">
@@ -384,7 +399,7 @@
               [matTooltip]="img.file_path"
             >
               <img
-                [src]="resolveMediaUrl(img.file_path)"
+                [src]="previewUrls()[img.id] || ''"
                 [alt]="img.label || ''"
                 class="w-full h-full object-cover"
                 loading="lazy"

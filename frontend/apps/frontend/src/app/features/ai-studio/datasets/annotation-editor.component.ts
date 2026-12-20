@@ -37,7 +37,6 @@ import {
   DatasetDetailResponse,
   DatasetImageResponse,
 } from '@app/core/models';
-import { resolveApiMediaUrl } from '@app/core/utils/api-media-url';
 import { ChartThemeService } from '@app/core/services/chart-theme.service';
 import { IvapFormFieldDirective } from '@app/shared/components/ivap-form-field/ivap-form-field.directive';
 import { DetailHeaderComponent } from '@app/shared/components/detail-header/detail-header.component';
@@ -113,15 +112,8 @@ export class AnnotationEditorComponent {
   });
 
   readonly imageCount = computed(() => this.dataset()?.images.length ?? 0);
-  readonly imageSrc = computed(() => {
-    const img = this.currentImage();
-    if (!img) return '';
-    // Stored as disk path under /app/datasets/...; map to /datasets/... static
-    // The dataset folder isn't served via StaticFiles by default; fallback to
-    // backend root + path. UI authors should ensure dataset images are
-    // accessible (Phase 5: signed URLs).
-    return resolveApiMediaUrl(img.file_path ?? '') ?? '';
-  });
+  readonly imageSrc = signal<string>('');
+  private objectUrl = '';
 
   // Drawing state — using class-level vars (not signals) for high-frequency pointer events
   private drawingNew: EditorBox | null = null;
@@ -153,6 +145,14 @@ export class AnnotationEditorComponent {
       next: (ds) => {
         this.dataset.set(ds);
         this.loading.set(false);
+        this.studio.getDatasetClasses(id).subscribe({
+          next: (payload) => {
+            const names = payload.names ?? [];
+            if (names.length) {
+              this.classes.set(names.map((name, index) => ({ id: index, name })));
+            }
+          },
+        });
       },
       error: (err) => {
         this.loading.set(false);
@@ -166,10 +166,21 @@ export class AnnotationEditorComponent {
     if (!c) return;
     const ctx = c.getContext('2d');
     if (!ctx) return;
-    const url = this.imageSrc();
-    if (!url) return;
+    this.studio.getDatasetImageFile(img.id).subscribe({
+      next: (blob) => {
+        if (this.objectUrl) URL.revokeObjectURL(this.objectUrl);
+        this.objectUrl = URL.createObjectURL(blob);
+        this.imageSrc.set(this.objectUrl);
+        this.renderLoadedImage(img, this.objectUrl);
+      },
+      error: () => this.toastr.error(this.translate.instant('AI_STUDIO.ANNOTATE_LOAD_FAIL')),
+    });
+  }
+
+  private renderLoadedImage(img: DatasetImageResponse, url: string): void {
+    const c = this.canvasRef()?.nativeElement;
+    if (!c) return;
     const el = new Image();
-    el.crossOrigin = 'anonymous';
     el.onload = () => {
       this.naturalW.set(el.naturalWidth);
       this.naturalH.set(el.naturalHeight);
@@ -376,10 +387,24 @@ export class AnnotationEditorComponent {
   addClass(): void {
     const name = this.newClassName().trim();
     if (!name) return;
-    const id = Math.max(-1, ...this.classes().map((c) => c.id)) + 1;
-    this.classes.set([...this.classes(), { id, name }]);
-    this.currentClass.set(id);
-    this.newClassName.set('');
+    const existing = this.classes();
+    if (existing.some((c) => c.name.toLowerCase() === name.toLowerCase())) return;
+    const id = Math.max(-1, ...existing.map((c) => c.id)) + 1;
+    const next = [...existing, { id, name }];
+    this.studio.updateDatasetClasses(
+      this.datasetId(),
+      next.map((c) => c.name),
+    ).subscribe({
+      next: (payload) => {
+        const names = payload.names ?? next.map((c) => c.name);
+        this.classes.set(names.map((className, index) => ({ id: index, name: className })));
+        this.currentClass.set(Math.max(0, names.length - 1));
+        this.newClassName.set('');
+      },
+      error: (err: { error?: { detail?: string } }) => {
+        this.toastr.error(err?.error?.detail ?? this.translate.instant('TOAST.ERROR'));
+      },
+    });
   }
 
   prev(): void {

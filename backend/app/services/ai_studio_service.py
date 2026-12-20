@@ -92,6 +92,31 @@ def training_job_resume_available(job: TrainingJob) -> bool:
     return os.path.isfile(training_job_last_checkpoint_path(job.id))
 
 
+def _class_list_from_job(job: TrainingJob) -> list[str] | None:
+    """Class names frozen for a training job: version yaml, config, then metrics."""
+    version = getattr(job, "dataset_version", None)
+    storage = getattr(version, "storage_path", None) if version is not None else None
+    if storage and os.path.isdir(storage):
+        from app.services.dataset_service import read_dataset_class_names
+
+        names = read_dataset_class_names(storage)
+        if names:
+            return names
+    cfg = job.config if isinstance(job.config, dict) else {}
+    classes = cfg.get("classes")
+    if isinstance(classes, list):
+        cleaned = [str(c).strip() for c in classes if str(c).strip()]
+        if cleaned:
+            return cleaned
+    metrics = job.metrics if isinstance(job.metrics, dict) else {}
+    metric_names = metrics.get("__class_names__")
+    if isinstance(metric_names, list):
+        cleaned = [str(c).strip() for c in metric_names if str(c).strip()]
+        if cleaned:
+            return cleaned
+    return None
+
+
 def build_training_job_response(
     job: TrainingJob,
     *,
@@ -113,6 +138,7 @@ def build_training_job_response(
         dataset_removed=dataset_removed,
         dataset_version_id=job.dataset_version_id,
         dataset_version_label=resolved_version,
+        class_list=_class_list_from_job(job),
         base_model=job.base_model,
         config=job.config,
         status=job.status,
@@ -344,31 +370,43 @@ async def run_playground_inference_from_video(
 
 
 async def create_training_job(
-    db: AsyncSession, data: TrainingJobCreate, company_id: UUID
+    db: AsyncSession,
+    data: TrainingJobCreate,
+    company_id: UUID,
+    *,
+    created_by: UUID | None = None,
 ) -> TrainingJob:
     from app.services import dataset_service
 
     dataset = await dataset_service.get_dataset(db, data.dataset_id, company_id)
-    dataset_version_id = None
-    version_label_snapshot = None
-    try:
-        versions = await dataset_service.list_dataset_versions(
-            db, data.dataset_id, company_id
-        )
-        if versions:
-            dataset_version_id = versions[0].id
-            version_label_snapshot = versions[0].version_label
-    except Exception:
-        dataset_version_id = None
+    cfg = dict(data.config) if isinstance(data.config, dict) else {}
+    requested_classes = cfg.get("classes")
+    if isinstance(requested_classes, list) and requested_classes:
+        names = [str(c).strip() for c in requested_classes if str(c).strip()]
+        if names and dataset.storage_path:
+            dataset_service.write_dataset_class_names(dataset.storage_path, names)
+    elif dataset.storage_path:
+        dataset_service.ensure_yolo_layout(dataset.storage_path)
+
+    version = await dataset_service.resolve_training_dataset_version(
+        db,
+        dataset,
+        company_id,
+        data.dataset_version_id,
+        created_by=created_by,
+    )
+    class_names = dataset_service.read_dataset_class_names(version.storage_path)
+    if class_names:
+        cfg["classes"] = class_names
 
     job = TrainingJob(
         company_id=company_id,
         dataset_id=data.dataset_id,
         dataset_name_snapshot=dataset.name,
-        dataset_version_id=dataset_version_id,
-        dataset_version_label_snapshot=version_label_snapshot,
+        dataset_version_id=version.id,
+        dataset_version_label_snapshot=version.version_label,
         base_model=data.base_model,
-        config=data.config,
+        config=cfg or data.config,
         status="queued",
     )
     db.add(job)
@@ -627,12 +665,15 @@ async def promote_training_job_to_ai_model(
     from app.services import model_evaluation_service
 
     metric_parts = model_evaluation_service.split_training_job_metrics(job.metrics)
+    class_list = _class_list_from_job(job)
     config: dict[str, Any] = {
         "promoted_from_training_job": str(job.id),
         "base_model": job.base_model,
         "algorithm_code": algo.code,
         "metrics": metric_parts.get("metrics") or {},
     }
+    if class_list:
+        config["classes"] = class_list
 
     model = AIModel(
         company_id=company_id,
@@ -658,6 +699,8 @@ async def promote_training_job_to_ai_model(
         label=model.version,
         trained_from_job_id=job.id,
         set_current=True,
+        class_list=class_list,
+        dataset_version_id=job.dataset_version_id,
     )
 
     # Dual-write promoted weights to shared ai-core registry when flagged.
@@ -675,6 +718,7 @@ async def promote_training_job_to_ai_model(
                 version=model.version,
                 file_path=model.file_path,
                 metrics=metric_parts.get("metrics") or None,
+                class_list=class_list,
                 activate=True,
             )
     except Exception:  # noqa: BLE001

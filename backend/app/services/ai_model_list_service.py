@@ -71,6 +71,11 @@ async def list_ai_models_for_api(
                 is_active=m.is_active,
                 created_at=m.created_at,
                 updated_at=m.updated_at,
+                class_list=(
+                    [str(c) for c in cfg.get("classes")]
+                    if isinstance(cfg.get("classes"), list)
+                    else None
+                ),
                 pipelines_count=pipe_counts.get(m.id, 0),
                 map50=_metric_float(metrics, "mAP50", "metrics/mAP50(B)"),
                 map50_95=_metric_float(metrics, "mAP50-95", "metrics/mAP50-95(B)"),

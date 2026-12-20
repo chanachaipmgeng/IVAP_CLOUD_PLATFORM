@@ -182,6 +182,12 @@ export class CompanyAiModelsComponent {
   weightLabel = weightFileLabel;
   canTest = canTestModelInPlayground;
 
+  modelClasses(model: AIModelListItem): string[] {
+    if (model.class_list?.length) return model.class_list;
+    const classes = model.config?.['classes'];
+    return Array.isArray(classes) ? classes.map((name) => String(name)) : [];
+  }
+
   testInPlayground(model: AIModelListItem): void {
     if (!canTestModelInPlayground(model)) {
       this.toastr.warning(

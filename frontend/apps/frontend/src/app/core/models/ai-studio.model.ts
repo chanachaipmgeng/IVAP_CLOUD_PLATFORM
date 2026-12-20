@@ -45,12 +45,17 @@ export interface DatasetVersionResponse {
   created_at: string;
 }
 
+export interface DatasetClassesResponse {
+  names: string[];
+}
+
 export interface DatasetDetailResponse extends DatasetResponse {
   images: DatasetImageResponse[];
 }
 
 export interface TrainingJobCreate {
   dataset_id: string;
+  dataset_version_id?: string | null;
   base_model?: string;
   config?: Record<string, unknown>;
 }
@@ -64,6 +69,7 @@ export interface TrainingJobResponse {
   dataset_removed?: boolean;
   dataset_version_id?: string | null;
   dataset_version_label?: string | null;
+  class_list?: string[] | null;
   base_model: string;
   config: Record<string, unknown> | null;
   status: string;

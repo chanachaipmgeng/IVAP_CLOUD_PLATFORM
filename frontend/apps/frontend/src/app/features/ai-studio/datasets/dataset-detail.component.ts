@@ -36,7 +36,6 @@ import {
   AIModelResponse,
   TrainingJobResponse,
 } from '@app/core/models';
-import { resolveApiMediaUrl } from '@app/core/utils/api-media-url';
 import { ChartThemeService } from '@app/core/services/chart-theme.service';
 import { AppBadgeComponent, BadgeStatus } from '@app/shared/components/app-badge/app-badge.component';
 import { StatisticsCardComponent } from '@app/shared/components/statistics-card/statistics-card.component';
@@ -103,6 +102,8 @@ export class DatasetDetailComponent {
   readonly versions = signal<DatasetVersionResponse[]>([]);
   readonly trainingJobs = signal<TrainingJobResponse[]>([]);
   readonly loading = signal(true);
+  readonly snapshotting = signal(false);
+  readonly previewUrls = signal<Record<string, string>>({});
 
   readonly aiModels = signal<AIModelResponse[]>([]);
   readonly selectedModelId = signal('');
@@ -112,8 +113,6 @@ export class DatasetDetailComponent {
   readonly galleryFilter = signal<GalleryFilter>('all');
   readonly gallerySearch = signal('');
   readonly dropUploading = signal(false);
-
-  readonly resolveMediaUrl = resolveApiMediaUrl;
 
   readonly labelPercent = computed(() => {
     const s = this.stats();
@@ -212,6 +211,7 @@ export class DatasetDetailComponent {
     }).subscribe({
       next: ({ ds, stats, models, versions, jobs }) => {
         this.dataset.set(ds);
+        this.loadPreviews(ds.images ?? []);
         this.stats.set(stats);
         this.versions.set(versions ?? []);
         this.trainingJobs.set(jobs ?? []);
@@ -319,6 +319,38 @@ export class DatasetDetailComponent {
       .subscribe((ok) => {
         if (ok) this.load();
       });
+  }
+
+  private loadPreviews(images: { id: string }[]): void {
+    for (const url of Object.values(this.previewUrls())) {
+      URL.revokeObjectURL(url);
+    }
+    this.previewUrls.set({});
+    for (const img of images) {
+      this.studio.getDatasetImageFile(img.id).subscribe({
+        next: (blob) => {
+          const url = URL.createObjectURL(blob);
+          this.previewUrls.update((current) => ({ ...current, [img.id]: url }));
+        },
+      });
+    }
+  }
+
+  createSnapshot(): void {
+    const id = this.id();
+    if (!id || this.snapshotting()) return;
+    this.snapshotting.set(true);
+    this.studio.createDatasetVersion(id).subscribe({
+      next: () => {
+        this.snapshotting.set(false);
+        this.toastr.success(this.translate.instant('AI_STUDIO.DATASET_DETAIL_SNAPSHOT_OK'));
+        this.load();
+      },
+      error: (err: { error?: { detail?: string } }) => {
+        this.snapshotting.set(false);
+        this.toastr.error(err?.error?.detail ?? this.translate.instant('TOAST.ERROR'));
+      },
+    });
   }
 
   openTrainingDialog(): void {

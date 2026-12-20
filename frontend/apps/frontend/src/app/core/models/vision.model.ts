@@ -130,6 +130,7 @@ export interface AIModelResponse {
   is_active: boolean;
   created_at: string;
   updated_at: string;
+  class_list?: string[] | null;
   /** Owning tenant name — populated by superadmin `GET /superadmin/models` only. */
   company_name?: string | null;
 }

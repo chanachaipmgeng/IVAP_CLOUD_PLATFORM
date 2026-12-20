@@ -1,6 +1,6 @@
 # AI Studio — Playground — `ai-studio-playground`
 
-**อัปเดต:** 2026-06-16  
+**อัปเดต:** 2026-12-20  
 **Product Hub:** [`ai-studio-playground`](../product-hub/ivap-product-overview.html#screens) · Snapshot: `docs/product-hub/screenshots/ai-studio-playground.png`  
 **Route:** `/app/ai-studio/playground` (default `/app/ai-studio`) · **Priority:** **P2**
 
@@ -34,6 +34,7 @@ KPI: worker online, history count, last latency
 input tabs: image | video | webcam
 algorithm select (yolov8 / insightface)
 model path select (tenant active models filtered)
+selected model class list
 confidence slider
 Run → progress bar
 result: annotated image / compare toggle

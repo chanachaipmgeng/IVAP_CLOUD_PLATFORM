@@ -1,6 +1,6 @@
 # AI Studio — Dataset Detail — `ai-studio-dataset-detail`
 
-**อัปเดต:** 2026-06-16  
+**อัปเดต:** 2026-12-20  
 **Product Hub:** ยังไม่มี SCREENS entry (list มี `ai-studio-datasets`) · Snapshot: optional  
 **Route:** `/app/ai-studio/datasets/:id` · **Priority:** P2
 
@@ -32,7 +32,8 @@
 back link → datasets list
 header: name, badges, actions (upload, zip, delete, start training)
 KPI grid + class distribution chart (echarts)
-versions list
+snapshot list + create snapshot
+gallery previews load through the authenticated image file endpoint
 auto-label panel (model select + confidence)
 gallery:
   filter toggle all/labeled/unlabeled
@@ -49,10 +50,11 @@ file drop zone (bulk upload)
 | องค์ประกอบ | การกระทำ | ผลลัพธ์ |
 |------------|----------|---------|
 | Upload images | dialog / drop | POST `datasets/{id}/images` |
-| Zip upload | dialog | POST extract endpoint |
+| Zip upload | dialog | POST extract endpoint; reindexes `dataset_images` so annotate can open |
 | Gallery item | click | `/datasets/:id/annotate/:imageIndex` |
+| Create snapshot | button | POST `datasets/{id}/versions` copies the working tree to `versions/v_<ts>/` |
 | Auto-label | run | POST auto-label job |
-| Start training | dialog | POST `/train` |
+| Start training | dialog | POST `/train` with `dataset_version_id` and class names |
 | Delete dataset | confirm | DELETE dataset → list |
 
 ---
@@ -88,6 +90,9 @@ Auto-label confidence default 0.35; model select required
 | Detail | GET `/ai-studio/datasets/{id}` | `AIStudioService.getDataset` |
 | Stats | GET `.../stats` | `getDatasetStats` |
 | Versions | GET `.../versions` | `getDatasetVersions` |
+| Snapshot | POST `.../versions` | `createDatasetVersion` |
+| Classes | GET/PUT `.../classes` | `getDatasetClasses` / `updateDatasetClasses` |
+| Image file | GET `/ai-studio/dataset-images/{imageId}/file` | authenticated blob preview |
 | Upload | POST `.../images` | multipart |
 | Auto-label | POST auto-label | `startAutoLabel` |
 | Training list | GET `/train` | filter by dataset_id |

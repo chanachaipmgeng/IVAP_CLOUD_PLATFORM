@@ -5,6 +5,7 @@ import { environment } from '../../../environments/environment';
 import {
   AnnotationResponse, AnnotationUpdateRequest, AutoLabelJobResponse,
   DatasetCreate, DatasetResponse, DatasetDetailResponse, DatasetStatsResponse,
+  DatasetClassesResponse,
   DatasetVersionResponse,
   SaveToDatasetRequest, SaveToDatasetResponse,
   TrainingJobCreate, TrainingJobResponse, TrainingRunArtifactsResponse, PlaygroundResult,
@@ -89,9 +90,38 @@ export class AIStudioService {
     return this.http.get<DatasetDetailResponse>(`${this.baseUrl}/datasets/${id}`);
   }
 
+  getDatasetImageFile(imageId: string): Observable<Blob> {
+    return this.http.get(`${this.baseUrl}/dataset-images/${imageId}/file`, {
+      responseType: 'blob',
+    });
+  }
+
   listDatasetVersions(datasetId: string): Observable<DatasetVersionResponse[]> {
     return this.http.get<DatasetVersionResponse[]>(
       `${this.baseUrl}/datasets/${datasetId}/versions`,
+    );
+  }
+
+  createDatasetVersion(datasetId: string): Observable<DatasetVersionResponse> {
+    return this.http.post<DatasetVersionResponse>(
+      `${this.baseUrl}/datasets/${datasetId}/versions`,
+      { source: 'manual' },
+    );
+  }
+
+  getDatasetClasses(datasetId: string): Observable<DatasetClassesResponse> {
+    return this.http.get<DatasetClassesResponse>(
+      `${this.baseUrl}/datasets/${datasetId}/classes`,
+    );
+  }
+
+  updateDatasetClasses(
+    datasetId: string,
+    names: string[],
+  ): Observable<DatasetClassesResponse> {
+    return this.http.put<DatasetClassesResponse>(
+      `${this.baseUrl}/datasets/${datasetId}/classes`,
+      { names },
     );
   }
 

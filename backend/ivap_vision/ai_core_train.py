@@ -68,8 +68,12 @@ def _zip_dataset(storage: str) -> Path:
     zip_path = Path(zip_name)
     with zipfile.ZipFile(zip_path, "w", compression=zipfile.ZIP_DEFLATED) as zf:
         for path in root.rglob("*"):
-            if path.is_file():
-                zf.write(path, path.relative_to(root).as_posix())
+            if not path.is_file():
+                continue
+            rel = path.relative_to(root)
+            if "versions" in rel.parts or "__MACOSX" in rel.parts:
+                continue
+            zf.write(path, rel.as_posix())
     return zip_path
 
 
