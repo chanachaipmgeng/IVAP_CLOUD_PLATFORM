@@ -21,6 +21,10 @@ import {
   ALERT_SOUND_CATALOG,
   ALERT_SOUND_EVENT_TYPES,
 } from '@app/core/config/alert-sound-catalog';
+import {
+  MAX_EVENT_TOAST_SECONDS,
+  MIN_EVENT_TOAST_SECONDS,
+} from '@app/core/config/event-toast.config';
 
 const INHERIT = '__inherit__';
 
@@ -60,6 +64,8 @@ export class SettingsNotificationsComponent {
   readonly uploadingSound = signal(false);
   readonly canEditRegistry = computed(() => this.rbac.hasPermission('settings:write'));
   readonly inheritValue = INHERIT;
+  readonly toastMin = MIN_EVENT_TOAST_SECONDS;
+  readonly toastMax = MAX_EVENT_TOAST_SECONDS;
 
   constructor() {
     if (!this.sound.registryLoaded()) {
@@ -78,6 +84,51 @@ export class SettingsNotificationsComponent {
 
   soundForType(eventType: string): string {
     return this.sound.byType()[eventType] ?? INHERIT;
+  }
+
+  /** Empty means this event type inherits the tenant default toast duration. */
+  toastForType(eventType: string): string {
+    const seconds = this.sound.toastByType()[eventType];
+    return seconds == null ? '' : String(seconds);
+  }
+
+  /** Persist the tenant default detection-toast duration (admin only). */
+  saveDefaultToast(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const seconds = this.readToastSeconds(input.value);
+    if (seconds == null) {
+      input.value = String(this.sound.toastSeconds());
+      this.toastr.error(this.translate.instant('SETTINGS.TOAST_INVALID'));
+      return;
+    }
+    if (seconds === this.sound.toastSeconds()) return;
+    this.persist({ toast_seconds: seconds });
+  }
+
+  /** Persist a per-event toast override; an empty value clears it. */
+  saveTypeToast(eventType: string, event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const raw = input.value.trim();
+    if (!raw) {
+      if (this.sound.toastByType()[eventType] == null) return;
+      this.persist({ toast_by_type: { [eventType]: null } });
+      return;
+    }
+    const seconds = this.readToastSeconds(raw);
+    if (seconds == null) {
+      input.value = this.toastForType(eventType);
+      this.toastr.error(this.translate.instant('SETTINGS.TOAST_INVALID'));
+      return;
+    }
+    if (this.sound.toastByType()[eventType] === seconds) return;
+    this.persist({ toast_by_type: { [eventType]: seconds } });
+  }
+
+  private readToastSeconds(raw: string): number | null {
+    const seconds = Number(raw);
+    if (!Number.isInteger(seconds)) return null;
+    if (seconds < this.toastMin || seconds > this.toastMax) return null;
+    return seconds;
   }
 
   /** Persist the tenant default sound to the registry (admin only). */

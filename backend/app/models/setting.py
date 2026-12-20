@@ -32,7 +32,8 @@ class CompanySetting(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     #: Tenant security policy: {"mfa_required_roles": [role_code, ...]} — merged
     #: on top of the MFA_REQUIRED_ROLES platform floor (mfa_policy_service).
     security_policy: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
-    #: Tenant-wide event-sound registry: {"default_sound": str, "by_type": {event_type: sound_id}}
+    #: Tenant-wide event-sound registry: default sound, per-type sounds, custom
+    #: sounds, and detection toast duration (default seconds + per-type overrides).
     sound_registry: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
 
     company: Mapped["Company"] = relationship(back_populates="settings")

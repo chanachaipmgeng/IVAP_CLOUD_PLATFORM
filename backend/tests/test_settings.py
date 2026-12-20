@@ -153,6 +153,8 @@ async def test_sound_registry_default(client: AsyncClient, company_admin_user: U
     data = r.json()
     assert data["default_sound"] == "alert"
     assert data["by_type"] == {}
+    assert data["toast_seconds"] == 9
+    assert data["toast_by_type"] == {}
 
 
 @pytest.mark.asyncio
@@ -187,6 +189,76 @@ async def test_sound_registry_update_and_merge(
     assert r3.status_code == 200
     assert "fire_alarm" not in r3.json()["by_type"]
     assert r3.json()["default_sound"] == "chime"
+
+
+@pytest.mark.asyncio
+async def test_sound_registry_toast_update_and_merge(
+    client: AsyncClient, company_admin_user: User
+):
+    headers = get_auth_headers(company_admin_user)
+    r1 = await client.put(
+        "/api/v1/settings/sound-registry",
+        headers=headers,
+        json={
+            "toast_seconds": 12,
+            "toast_by_type": {"fire_alarm": 20, "count_updated": 5},
+        },
+    )
+    assert r1.status_code == 200
+    assert r1.json()["toast_seconds"] == 12
+    assert r1.json()["toast_by_type"]["fire_alarm"] == 20
+    assert r1.json()["toast_by_type"]["count_updated"] == 5
+
+    r2 = await client.put(
+        "/api/v1/settings/sound-registry",
+        headers=headers,
+        json={"toast_by_type": {"face_recognition": 8}},
+    )
+    assert r2.status_code == 200
+    assert r2.json()["toast_seconds"] == 12
+    assert r2.json()["toast_by_type"]["fire_alarm"] == 20
+    assert r2.json()["toast_by_type"]["face_recognition"] == 8
+
+    r3 = await client.put(
+        "/api/v1/settings/sound-registry",
+        headers=headers,
+        json={"toast_by_type": {"fire_alarm": None}},
+    )
+    assert r3.status_code == 200
+    assert "fire_alarm" not in r3.json()["toast_by_type"]
+    assert r3.json()["toast_seconds"] == 12
+    assert r3.json()["toast_by_type"]["count_updated"] == 5
+
+    # A later sound-only save must keep the toast duration.
+    r4 = await client.put(
+        "/api/v1/settings/sound-registry",
+        headers=headers,
+        json={"default_sound": "beep"},
+    )
+    assert r4.status_code == 200
+    assert r4.json()["default_sound"] == "beep"
+    assert r4.json()["toast_seconds"] == 12
+    assert r4.json()["toast_by_type"]["face_recognition"] == 8
+
+
+@pytest.mark.asyncio
+async def test_sound_registry_rejects_toast_out_of_range(
+    client: AsyncClient, company_admin_user: User
+):
+    headers = get_auth_headers(company_admin_user)
+    too_short = await client.put(
+        "/api/v1/settings/sound-registry",
+        headers=headers,
+        json={"toast_seconds": 2},
+    )
+    assert too_short.status_code == 422
+
+    too_long = await client.put(
+        "/api/v1/settings/sound-registry",
+        headers=headers,
+        json={"toast_by_type": {"fire_alarm": 31}},
+    )
+    assert too_long.status_code == 422
 
 
 @pytest.mark.asyncio

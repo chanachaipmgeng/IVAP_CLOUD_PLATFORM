@@ -30,6 +30,8 @@ export const ALERT_SOUND_EVENT_TYPES: readonly string[] = [
   'fall_detection',
   'smoking_detected',
   'line_cross',
+  'face_recognition',
+  'count_updated',
 ] as const;
 
 export function alertSoundFile(id: string): string | null {

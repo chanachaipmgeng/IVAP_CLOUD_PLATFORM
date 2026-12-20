@@ -171,6 +171,8 @@
 | GET | `/settings` | ตั้งค่าบริษัทรวม (รวม `notification_channels` JSONB — เช่น `telegram`, `email`, `discord_webhook_url`) |
 | PUT | `/settings/notifications` | เปิด/ปิดการแจ้งเตือน, LINE token, Webhook URL, และ **`notification_channels`** — merge key ที่ส่งมา; ค่า **`null` ลบ key** ใน JSONB (เคลียร์ telegram/discord ได้) — อีเมล: `email: { "enabled": true, "recipients": ["a@x.com"] }` + SMTP ระดับแพลตฟอร์ม (`SMTP_*` ใน env ของ API — ดู `backend/.env.example`) |
 | PUT | `/settings/ai-config` | ค่า default AI / JSONB |
+| GET | `/settings/sound-registry` | ทะเบียนเสียงอีเวนต์ของ tenant — ผู้ใช้ที่ล็อกอินอ่านได้ คืน `default_sound`, `by_type`, `custom_sounds`, `toast_seconds` (ค่าเริ่ม 9), `toast_by_type` |
+| PUT | `/settings/sound-registry` | `settings:write` — merge เฉพาะฟิลด์ที่ส่ง; `by_type` / `toast_by_type` ค่า `null` ลบ override; `toast_seconds` และค่ารายประเภทต้องอยู่ช่วง 3–30 มิฉะนั้น 422 |
 
 รายละเอียด **API Keys** (รวมแท็บใน `/app/settings`) ดู **§13** เท่านั้น
 

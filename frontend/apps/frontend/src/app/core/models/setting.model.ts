@@ -56,12 +56,17 @@ export interface SoundRegistryResponse {
   default_sound: string;
   by_type: Record<string, string>;
   custom_sounds: CustomSound[];
+  toast_seconds: number;
+  toast_by_type: Record<string, number>;
 }
 
 export interface SoundRegistryUpdate {
   default_sound?: string | null;
   /** event_type -> sound id; null value clears that override. */
   by_type?: Record<string, string | null> | null;
+  toast_seconds?: number | null;
+  /** event_type -> toast seconds; null value clears that override. */
+  toast_by_type?: Record<string, number | null> | null;
 }
 
 export type NotificationTestChannel = 'line' | 'webhook' | 'email' | 'telegram' | 'discord';
