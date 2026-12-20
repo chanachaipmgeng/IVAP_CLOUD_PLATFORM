@@ -14,6 +14,18 @@ _FALLBACK_CUSTOM_LOGIC = frozenset(
         "crowd_count_zone",
         "people_counting",
         "smoking_identity",
+        "absence_from_post",
+        "prolonged_stillness",
+        "escalator_reverse",
+        "people_count_change",
+        "left_object",
+        "abnormal_video",
+        "camera_movement",
+        "warehouse_collision",
+        "human_vehicle_anticollision",
+        "ship_crossing_line",
+        "ship_deviation",
+        "text_recognition",
     }
 )
 
@@ -30,16 +42,35 @@ def custom_logic_plugin_codes() -> frozenset[str]:
 
 
 def algorithm_runtime_ready(model_type: str, code: str) -> bool:
+    # Plate OCR needs a detector weight that is not shipped with this repo.
+    if code == "license_plate":
+        return False
     if (model_type or "").strip() != "custom_logic":
         return True
     return code in custom_logic_plugin_codes()
 
 
+def _plugin_config_schema(code: str) -> dict | None:
+    try:
+        from worker.custom_logic import CUSTOM_LOGIC_REGISTRY
+
+        entry = CUSTOM_LOGIC_REGISTRY.get(code)
+        if entry is not None and entry[1].config_schema:
+            return entry[1].config_schema
+    except Exception:
+        return None
+    return None
+
+
 def algorithm_to_response(row: AlgorithmDefinition) -> AlgorithmResponse:
     data = AlgorithmResponse.model_validate(row)
-    return data.model_copy(
-        update={"runtime_ready": algorithm_runtime_ready(row.model_type, row.code)}
-    )
+    updates: dict = {
+        "runtime_ready": algorithm_runtime_ready(row.model_type, row.code)
+    }
+    schema = _plugin_config_schema(row.code)
+    if schema:
+        updates["config_schema"] = schema
+    return data.model_copy(update=updates)
 
 
 async def list_algorithms(

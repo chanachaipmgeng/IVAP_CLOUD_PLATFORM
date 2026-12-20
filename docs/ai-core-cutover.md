@@ -29,6 +29,8 @@ See `backend/.env.example`.
 | Live CCTV face | Core `POST /v1/vision/face/embed` with `maxFaces` > 1 | Core Face returns bbox `{x,y,width,height,score}` + 512-d embedding, mapped to IVAP `[x1,y1,x2,y2]`. |
 | Vision detect | Core `/v1/vision/detect` | Tracking (`model.track`) stays local: core detect has no track ids. |
 | Registry | Dual-write catalog + optional train | Tenant Postgres stays catalog SoT. |
+| Version compare | `POST /api/v1/ai-models/{id}/versions/compare` | Calls core `POST /v1/models/{modelKey}/compare` for two versions of one key. The tenant page `/app/ai-studio/compare` still compares two differently named models from Postgres evaluations. |
+| OCR | Worker plugin `text_recognition` posts a JPEG to `{AI_CORE_MGMT_URL}/v1/core/ocr` | Empty text when the key or core is missing. `license_plate` stays not runtime-ready until a plate detector weight exists. Compose mounts `backend/worker` and `backend/app` into the worker, not `backend/ivap_vision`, so a new OCR module needs `docker compose build worker` before the next recreate. |
 | Train | Core registry train when `AI_CORE_TRAIN` is on | Default core `TRAIN_BACKEND=stub` completes jobs **without** YOLO weights. IVAP then fails the job with that evidence. Real weights need the GPU overlay (`TRAIN_BACKEND=ultralytics`, `TRAIN_DEVICE=0`). |
 
 URL resolution lives in `ivap_vision/ai_core_urls.py`.
@@ -55,5 +57,6 @@ cd backend
 pytest tests/test_ai_core_mgmt_url.py tests/test_ai_core_gateway_cutover.py \
   tests/test_ai_core_face_cutover.py tests/test_ai_core_vision_cutover.py \
   tests/test_ai_core_registry_cutover.py tests/test_ai_core_live_face.py \
-  tests/test_ai_core_train_cutover.py tests/test_ivap_train_loop.py -q
+  tests/test_ai_core_train_cutover.py tests/test_ivap_train_loop.py \
+  tests/test_ai_core_ocr.py tests/test_model_version_compare.py -q
 ```

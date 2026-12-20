@@ -16,7 +16,15 @@ import { IvapFormFieldDirective } from '@app/shared/components/ivap-form-field/i
 import { JsonSchemaFormComponent } from '@app/shared/components/json-schema-form/json-schema-form.component';
 import { newCascadeRow } from '@app/features/pipelines/pipeline-dialog-form.util';
 
-const TRACKING_RULES = new Set(['people_counting', 'loitering', 'dwell_time']);
+const TRACKING_RULES = new Set([
+  'people_counting',
+  'loitering',
+  'dwell_time',
+  'prolonged_stillness',
+  'escalator_reverse',
+  'left_object',
+  'ship_crossing_line',
+]);
 
 @Component({
   selector: 'app-pipeline-cascade-step',
@@ -65,7 +73,6 @@ export class PipelineCascadeStepComponent {
     const current = String(row.get('algorithm_code')?.value ?? '');
     return this.algorithms().filter((algo) => {
       if (algo.code === current) return true;
-      if (algo.model_type !== 'custom_logic') return true;
       return algo.runtime_ready !== false;
     });
   }

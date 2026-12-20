@@ -381,8 +381,21 @@ def test_custom_logic_registry_has_builtins():
         "crowd_count_zone",
         "people_counting",
         "smoking_identity",
+        "absence_from_post",
+        "prolonged_stillness",
+        "escalator_reverse",
+        "people_count_change",
+        "left_object",
+        "abnormal_video",
+        "camera_movement",
+        "warehouse_collision",
+        "human_vehicle_anticollision",
+        "ship_crossing_line",
+        "ship_deviation",
     ):
         assert must_have in codes, f"missing custom_logic plug-in {must_have}"
+    assert "water_level_warning" not in codes
+    assert "license_plate" not in codes
 
 
 def test_line_crossing_fires_when_track_crosses_line():

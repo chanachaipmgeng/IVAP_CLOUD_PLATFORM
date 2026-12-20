@@ -33,6 +33,15 @@ as an ``ai_model_versions`` row (find-or-create ``ai_models`` by name).
 ``POST /api/v1/model-registry/{version_id}/activate`` marks that row ``is_current``,
 clears siblings, and updates ``AIModel.file_path`` / ``version`` for pipelines.
 
+### Compare versions
+
+``POST /api/v1/ai-models/{model_id}/versions/compare`` asks ai-core to score the
+newest non-current version against the active version of the same registry key
+``ivap_{company_id}_{name}``. The call needs registry cutover and two labeled
+versions. Ultralytics compare also stages the linked dataset version when one
+exists. Core off or a single version returns ``available=false`` and leaves the
+two-model page at ``/app/ai-studio/compare`` unchanged.
+
 ## Worker snapshots / clips → S3
 
 ``MEDIA_STORAGE_BACKEND=local`` (default) is unchanged. When set to ``s3``, the

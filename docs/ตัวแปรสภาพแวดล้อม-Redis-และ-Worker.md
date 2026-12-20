@@ -82,6 +82,8 @@
 | `TRITON_URL` | `triton:8001` | host:port ของ Triton gRPC |
 | `TRITON_YOLO_WEIGHT` | `yolov8n.pt` | basename ของ YOLO weight ที่ export ขึ้น Triton — detector อื่น (เช่น PPE platform) รัน local เสมอ |
 | `TRITON_FACE_MODEL` | `insightface` | ชื่อโมเดล recognition บน Triton model repository |
+| `AI_CORE_MGMT_URL` | ว่าง | เมื่อตั้งคู่กับ `AI_CORE_API_KEY` ปลั๊กอิน `text_recognition` ส่ง JPEG ไป `{AI_CORE_MGMT_URL}/v1/core/ocr`; ไม่ตั้งหรือ core ล้ม คืนข้อความว่าง |
+| `AI_CORE_API_KEY` | ว่าง | `X-API-Key` ของ core; worker อ่านจาก `backend/.env` |
 | `ENABLE_KAFKA_BROKER` | `0` | เปิด `kafka_publisher` mirror payload ไปยัง Kafka |
 | `KAFKA_BOOTSTRAP_SERVERS` | `kafka:9092` | (เหมือนฝั่ง API) |
 

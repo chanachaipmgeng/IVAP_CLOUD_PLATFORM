@@ -131,7 +131,7 @@
                 style="background: color-mix(in srgb, var(--accent-cyan) 10%, transparent); color: var(--accent-cyan); border: 1px solid color-mix(in srgb, var(--accent-cyan) 20%, transparent);">
             {{ getCategoryLabel(algo.category) }}
           </span>
-          @if (algo.model_type === 'custom_logic' && algo.runtime_ready === false) {
+          @if (algo.runtime_ready === false) {
             <span class="px-2 py-0.5 rounded-full text-[10px]"
                   style="background: color-mix(in srgb, var(--accent-orange) 12%, transparent); color: var(--accent-orange); border: 1px solid color-mix(in srgb, var(--accent-orange) 25%, transparent);">
               {{ 'ALGORITHMS.RUNTIME_NOT_READY' | translate }}
@@ -154,7 +154,7 @@
             mat-stroked-button
             type="button"
             class="!rounded-lg !min-h-8 !text-xs"
-            [disabled]="algo.model_type === 'custom_logic' && algo.runtime_ready === false"
+            [disabled]="algo.runtime_ready === false"
             (click)="applyToPipeline(algo); $event.stopPropagation()"
           >
             <mat-icon class="!text-base">play_arrow</mat-icon>

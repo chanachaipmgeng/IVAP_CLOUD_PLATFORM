@@ -32,7 +32,7 @@
 back link → datasets list
 header: name, badges, actions (upload, zip, delete, start training)
 KPI grid + class distribution chart (echarts)
-snapshot list + create snapshot
+snapshot list + create snapshot + restore snapshot
 gallery previews load through the authenticated image file endpoint
 auto-label panel (model select + confidence)
 gallery:
@@ -53,6 +53,7 @@ file drop zone (bulk upload)
 | Zip upload | dialog | POST extract endpoint; reindexes `dataset_images` so annotate can open |
 | Gallery item | click | `/datasets/:id/annotate/:imageIndex` |
 | Create snapshot | button | POST `datasets/{id}/versions` copies the working tree to `versions/v_<ts>/` |
+| Restore snapshot | button + confirm | POST `datasets/{id}/versions/{version_id}/restore` saves the current working copy as `pre_restore`, then copies that version back and reindexes the gallery |
 | Auto-label | run | POST auto-label job |
 | Start training | dialog | POST `/train` with `dataset_version_id` and class names |
 | Delete dataset | confirm | DELETE dataset → list |
@@ -91,6 +92,7 @@ Auto-label confidence default 0.35; model select required
 | Stats | GET `.../stats` | `getDatasetStats` |
 | Versions | GET `.../versions` | `getDatasetVersions` |
 | Snapshot | POST `.../versions` | `createDatasetVersion` |
+| Restore | POST `.../versions/{version_id}/restore` | `restoreDatasetVersion` |
 | Classes | GET/PUT `.../classes` | `getDatasetClasses` / `updateDatasetClasses` |
 | Image file | GET `/ai-studio/dataset-images/{imageId}/file` | authenticated blob preview |
 | Upload | POST `.../images` | multipart |
@@ -145,7 +147,7 @@ gallery grid ปรับ columns; chart ย่อบน mobile
 |--------|:----:|----------|
 | ครอบคลุม user journey ที่กำหนด | ☐ | training prep |
 | UX ชัด / ภาษาไทยครบ key หลัก | ☐ | |
-| ใช้งานได้ end-to-end | ☐ | |
+| ใช้งานได้ end-to-end | ☑ | คืนค่าสแนปช็อต Phase1 Loop แล้วรีเฟรช แกลเลอรียังมี 8 รูป และมีสแนปช็อต `pre_restore` |
 | Mobile layout ไม่แตก | ☐ | |
 | ไม่มี error ใน console ขณะใช้งานปกติ | ☐ | |
 

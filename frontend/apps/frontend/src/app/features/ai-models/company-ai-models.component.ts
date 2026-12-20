@@ -16,7 +16,7 @@ import { ToastrService } from 'ngx-toastr';
 import { APP_M3_DIALOG_DEFAULTS } from '@app/core/dialog/app-dialog-defaults';
 import { AIModelService } from '@app/core/services/ai-model.service';
 import { TokenService } from '@app/core/services/token.service';
-import { AIModelListItem } from '@app/core/models';
+import { AIModelListItem, AIModelVersionCompareResponse } from '@app/core/models';
 import {
   canTestModelInPlayground,
   formatModelMap50,
@@ -95,6 +95,8 @@ export class CompanyAiModelsComponent {
   statusFilter = signal<ModelStatusFilter>('all');
   typeFilter = signal<ModelTypeFilter>('all');
   viewMode = signal<'cards' | 'table'>('cards');
+  comparingId = signal<string | null>(null);
+  compareResults = signal<Record<string, AIModelVersionCompareResponse>>({});
 
   setViewMode(mode: string): void {
     this.viewMode.set(mode as 'cards' | 'table');
@@ -205,6 +207,56 @@ export class CompanyAiModelsComponent {
         model_path: path,
         algorithm: playgroundAlgorithmForModel(model),
       },
+    });
+  }
+
+  compareVersions(model: AIModelListItem): void {
+    if (this.comparingId()) return;
+    this.comparingId.set(model.id);
+    const cid = this.resolvedCompanyId();
+    this.aiModelService
+      .compareVersions(model.id, { tenantApi: true, companyId: cid ?? null })
+      .subscribe({
+        next: (result) => {
+          this.comparingId.set(null);
+          this.compareResults.update((current) => ({ ...current, [model.id]: result }));
+          if (!result.available) {
+            this.toastr.info(
+              this.translate.instant(
+                result.reason === 'need_two_versions'
+                  ? 'COMPANY_AI_MODELS.COMPARE_NEED_VERSIONS'
+                  : 'COMPANY_AI_MODELS.COMPARE_UNAVAILABLE',
+              ),
+            );
+            return;
+          }
+          this.toastr.success(
+            this.translate.instant('COMPANY_AI_MODELS.COMPARE_SCORE', {
+              candidate: result.candidate_version ?? '',
+              candidateScore: result.candidate_score ?? '—',
+              baseline: result.baseline_version ?? '',
+              baselineScore: result.baseline_score ?? '—',
+            }),
+          );
+        },
+        error: (err) => {
+          this.comparingId.set(null);
+          this.toastr.error(
+            err.error?.detail || this.translate.instant('TOAST.ERROR'),
+            this.translate.instant('TOAST.ERROR'),
+          );
+        },
+      });
+  }
+
+  compareSummary(modelId: string): string {
+    const result = this.compareResults()[modelId];
+    if (!result?.available) return '';
+    return this.translate.instant('COMPANY_AI_MODELS.COMPARE_SCORE', {
+      candidate: result.candidate_version ?? '',
+      candidateScore: result.candidate_score ?? '—',
+      baseline: result.baseline_version ?? '',
+      baselineScore: result.baseline_score ?? '—',
     });
   }
 

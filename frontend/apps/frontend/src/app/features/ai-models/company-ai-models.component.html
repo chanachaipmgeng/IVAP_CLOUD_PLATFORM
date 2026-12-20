@@ -195,6 +195,10 @@
             {{ 'COMPANY_AI_MODELS.UPDATED' | translate }} {{ m.updated_at | date: 'medium' }}
           </p>
 
+          @if (compareSummary(m.id)) {
+            <p class="text-[11px] m-0" style="color: var(--text-secondary);">{{ compareSummary(m.id) }}</p>
+          }
+
           <div class="flex gap-2 mt-auto pt-1 items-center">
             <button
               mat-flat-button
@@ -206,6 +210,20 @@
             >
               <mat-icon class="!text-base" aria-hidden="true">science</mat-icon>
               {{ 'COMPANY_AI_MODELS.TEST_MODEL' | translate }}
+            </button>
+            <button
+              mat-stroked-button
+              type="button"
+              class="shrink-0 !min-h-8 !text-xs"
+              [disabled]="comparingId() !== null"
+              (click)="compareVersions(m)"
+            >
+              {{
+                (comparingId() === m.id
+                  ? 'COMPANY_AI_MODELS.COMPARING'
+                  : 'COMPANY_AI_MODELS.COMPARE_VERSIONS'
+                ) | translate
+              }}
             </button>
             <button
               mat-icon-button
@@ -280,6 +298,16 @@
                 [attr.aria-label]="'COMPANY_AI_MODELS.TEST_MODEL' | translate"
               >
                 <mat-icon aria-hidden="true">science</mat-icon>
+              </button>
+              <button
+                mat-icon-button
+                type="button"
+                [disabled]="comparingId() !== null"
+                (click)="compareVersions(row)"
+                [matTooltip]="'COMPANY_AI_MODELS.COMPARE_VERSIONS' | translate"
+                [attr.aria-label]="'COMPANY_AI_MODELS.COMPARE_VERSIONS' | translate"
+              >
+                <mat-icon aria-hidden="true">compare_arrows</mat-icon>
               </button>
               <button
                 mat-icon-button

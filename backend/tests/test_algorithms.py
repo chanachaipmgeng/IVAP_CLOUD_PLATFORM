@@ -104,6 +104,30 @@ async def test_runtime_ready_for_plugins_and_missing_custom_logic(
 
 
 @pytest.mark.asyncio
+async def test_license_plate_is_not_runtime_ready(
+    client: AsyncClient, superadmin_user: User, db_session
+):
+    from app.models.algorithm import AlgorithmDefinition
+
+    headers = get_auth_headers(superadmin_user)
+    db_session.add(
+        AlgorithmDefinition(
+            code="license_plate",
+            name="License Plate Recognition",
+            category="vehicle_traffic",
+            description="",
+            model_type="yolov8",
+            is_builtin=True,
+            is_active=True,
+        )
+    )
+    await db_session.commit()
+    response = await client.get("/api/v1/algorithms/license_plate", headers=headers)
+    assert response.status_code == 200
+    assert response.json()["runtime_ready"] is False
+
+
+@pytest.mark.asyncio
 async def test_get_algorithm_by_code(client: AsyncClient, superadmin_user: User):
     headers = get_auth_headers(superadmin_user)
     await client.post("/api/v1/algorithms", headers=headers, json=ALGO_PAYLOAD)

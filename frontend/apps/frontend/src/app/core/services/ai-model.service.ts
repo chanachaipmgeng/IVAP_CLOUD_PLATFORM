@@ -11,6 +11,7 @@ import {
   AIModelStatsResponse,
   AIModelUpdate,
   AIModelUploadWeightResponse,
+  AIModelVersionCompareResponse,
   AIModelVersionsResponse,
   ModelEvaluation,
   ModelEvaluationList,
@@ -75,6 +76,25 @@ export class AIModelService {
       return this.http.get<AIModelVersionsResponse>(`${this.tenantBase}/${modelId}/versions`, { params });
     }
     return this.http.get<AIModelVersionsResponse>(`${this.superadminBase}/${modelId}/versions`);
+  }
+
+  compareVersions(
+    modelId: string,
+    opts?: AiModelTenantApiOptions,
+  ): Observable<AIModelVersionCompareResponse> {
+    if (opts?.tenantApi) {
+      let params = new HttpParams();
+      if (opts.companyId) params = params.set('company_id', opts.companyId);
+      return this.http.post<AIModelVersionCompareResponse>(
+        `${this.tenantBase}/${modelId}/versions/compare`,
+        {},
+        { params },
+      );
+    }
+    return this.http.post<AIModelVersionCompareResponse>(
+      `${this.tenantBase}/${modelId}/versions/compare`,
+      {},
+    );
   }
 
   /** Rollback น้ำหนักกลับไป version เดิม — optional restart pipelines */

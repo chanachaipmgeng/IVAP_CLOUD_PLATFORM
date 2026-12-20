@@ -22,6 +22,7 @@ from app.schemas.vision_schema import (
     AIModelStatsResponse,
     AIModelUpdate,
     AIModelUploadWeightResponse,
+    AIModelVersionCompareResponse,
     AIModelVersionsResponse,
 )
 from app.services import (
@@ -29,6 +30,7 @@ from app.services import (
     ai_model_stats_service,
     camera_service,
     model_evaluation_service,
+    model_version_compare_service,
     superadmin_service,
 )
 from app.utils.upload_validation import read_capped
@@ -89,6 +91,25 @@ async def get_company_ai_model_versions(
 ):
     cid = _resolve_company_id(current_user, company_id)
     return await camera_service.get_ai_model_versions(db, model_id, cid)
+
+
+@router.post(
+    "/{model_id}/versions/compare",
+    response_model=AIModelVersionCompareResponse,
+)
+async def compare_company_ai_model_versions(
+    model_id: UUID,
+    db: DBSession,
+    current_user: User = Depends(require_permission("models:read")),
+    company_id: UUID | None = Query(
+        default=None, description="Required when caller is superadmin"
+    ),
+):
+    """Compare the newest candidate version with the active version on core."""
+    cid = _resolve_company_id(current_user, company_id)
+    return await model_version_compare_service.compare_candidate_with_active(
+        db, model_id, cid
+    )
 
 
 @router.put("/{model_id}", response_model=AIModelResponse)

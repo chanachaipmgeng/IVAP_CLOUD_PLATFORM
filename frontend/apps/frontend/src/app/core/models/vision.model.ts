@@ -167,6 +167,23 @@ export interface AIModelVersionsResponse {
   versions: AIModelVersionEntry[];
 }
 
+export interface AIModelVersionCompareResponse {
+  available: boolean;
+  reason?: string | null;
+  model_key?: string | null;
+  candidate_version?: string | null;
+  baseline_version?: string | null;
+  candidate_score?: number | null;
+  baseline_score?: number | null;
+  delta?: number | null;
+  passed?: boolean | null;
+  metric?: string | null;
+  status?: string | null;
+  compare_id?: string | null;
+  synthetic?: boolean | null;
+  error?: string | null;
+}
+
 export interface AIModelRollbackRequest {
   target_file_path: string;
   restart_pipelines?: boolean;

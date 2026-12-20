@@ -225,8 +225,24 @@
                 style="border-color: var(--border-color); background: var(--bg-input);"
               >
                 <span class="font-mono truncate" style="color: var(--accent-purple);">{{ v.version_label }}</span>
-                <span class="shrink-0 tabular-nums" style="color: var(--text-muted);">
-                  {{ v.image_count }} {{ 'AI_STUDIO.COL_IMAGES' | translate }}
+                <span class="flex items-center gap-2 shrink-0">
+                  <span class="tabular-nums" style="color: var(--text-muted);">
+                    {{ v.image_count }} {{ 'AI_STUDIO.COL_IMAGES' | translate }}
+                  </span>
+                  <button
+                    mat-stroked-button
+                    type="button"
+                    class="!min-h-7 !text-xs"
+                    [disabled]="restoringId() !== null || snapshotting()"
+                    (click)="restoreVersion(v)"
+                  >
+                    {{
+                      (restoringId() === v.id
+                        ? 'AI_STUDIO.DATASET_DETAIL_RESTORING'
+                        : 'AI_STUDIO.DATASET_DETAIL_RESTORE'
+                      ) | translate
+                    }}
+                  </button>
                 </span>
               </li>
             }

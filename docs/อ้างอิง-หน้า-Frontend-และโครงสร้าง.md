@@ -48,11 +48,11 @@
 | `/app/ai-studio` | auth + tenant | **redirect** → `playground`; hub + `aiStudioFeatureGuard` |
 | `/app/ai-studio/playground` | auth + tenant | **Playground** — รูป วิดีโอ เว็บแคม หรือกล้องของ tenant |
 | `/app/ai-studio/datasets` | auth + tenant | **ชุดข้อมูล** |
-| `/app/ai-studio/datasets/:id` | auth + tenant | รายละเอียดชุดข้อมูล |
+| `/app/ai-studio/datasets/:id` | auth + tenant | รายละเอียดชุดข้อมูล สร้างสแนปช็อต และคืนค่าจากเวอร์ชันหลังยืนยัน |
 | `/app/ai-studio/datasets/:id/annotate/:imageIndex` | auth + tenant | annotation editor |
 | `/app/ai-studio/training` | auth + tenant | **ศูนย์ฝึก** |
 | `/app/ai-studio/training/:id` | auth + tenant | รายละเอียดงานเทรน |
-| `/app/ai-studio/compare` | auth + tenant | เทียบผลประเมินล่าสุดของโมเดลสองตัว |
+| `/app/ai-studio/compare` | auth + tenant | เทียบผลประเมินล่าสุดของโมเดลสองตัว; เทียบเวอร์ชันของโมเดลเดียวอยู่ที่หน้าโมเดลบริษัท |
 | `/app/ai-studio/drift-alerts` | auth + tenant | drift alerts |
 | `/error/500` | — | หน้า error เซิร์ฟเวอร์ |
 | `**` | — | 404 |

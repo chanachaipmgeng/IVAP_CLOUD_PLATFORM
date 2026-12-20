@@ -317,6 +317,87 @@ async def download_artifact(model_key: str, version: str) -> bytes | None:
         return None
 
 
+async def stage_dataset_zip(zip_bytes: bytes) -> str | None:
+    """POST a YOLO zip to ``/v1/datasets/stage`` and return ``datasetUri``."""
+    if not ai_core_registry_enabled() or not zip_bytes:
+        return None
+    try:
+        client = await _client_or_raise()
+        resp = await client.post(
+            "/v1/datasets/stage",
+            files={"file": ("dataset.zip", zip_bytes, "application/zip")},
+        )
+        resp.raise_for_status()
+        uri = str((resp.json() or {}).get("datasetUri") or "").strip()
+        return uri or None
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("ai-core dataset stage failed: %s", exc)
+        return None
+
+
+async def compare_model_versions(
+    model_key: str,
+    candidate: str,
+    *,
+    baseline: str | None = None,
+    dataset_uri: str | None = None,
+    metric: str = "mAP50-95",
+    poll_seconds: float = 90.0,
+) -> dict[str, Any] | None:
+    """POST ``/v1/models/{key}/compare`` and poll until the job finishes."""
+    if not ai_core_registry_enabled():
+        return None
+    safe_key = sanitize_registry_label(model_key, field="model_key")
+    safe_candidate = sanitize_registry_label(candidate, field="version")
+    safe_baseline = (
+        sanitize_registry_label(baseline, field="version") if baseline else None
+    )
+    if safe_key is None or safe_candidate is None:
+        return None
+    if baseline and safe_baseline is None:
+        return None
+    body: dict[str, Any] = {
+        "candidate": safe_candidate,
+        "metric": metric if metric in {"mAP50-95", "mAP50"} else "mAP50-95",
+    }
+    if safe_baseline:
+        body["baseline"] = safe_baseline
+    if dataset_uri:
+        body["datasetUri"] = dataset_uri
+    try:
+        import asyncio
+
+        client = await _client_or_raise()
+        created = await client.post(f"/v1/models/{safe_key}/compare", json=body)
+        created.raise_for_status()
+        row = created.json() or {}
+        compare_id = str(row.get("compareId") or "").strip()
+        status = str(row.get("status") or "")
+        if status in {"completed", "failed"} or not compare_id:
+            return row
+        deadline = asyncio.get_running_loop().time() + max(1.0, float(poll_seconds))
+        while asyncio.get_running_loop().time() < deadline:
+            await asyncio.sleep(1.0)
+            polled = await client.get(
+                f"/v1/models/{safe_key}/compare/{compare_id}"
+            )
+            polled.raise_for_status()
+            row = polled.json() or {}
+            if str(row.get("status") or "") in {"completed", "failed"}:
+                return row
+        row["status"] = row.get("status") or "running"
+        return row
+    except Exception as exc:  # noqa: BLE001
+        logger.warning(
+            "ai-core registry compare(%s %s vs %s) failed: %s",
+            safe_key,
+            safe_candidate,
+            safe_baseline,
+            exc,
+        )
+        return None
+
+
 async def sync_weight(
     *,
     company_id: UUID | str,

@@ -418,6 +418,25 @@ class AIModelVersionsResponse(BaseModel):
     versions: list[AIModelVersionEntry] = []
 
 
+class AIModelVersionCompareResponse(BaseModel):
+    """Core compare of two versions of one registry model key."""
+
+    available: bool
+    reason: str | None = None
+    model_key: str | None = None
+    candidate_version: str | None = None
+    baseline_version: str | None = None
+    candidate_score: float | None = None
+    baseline_score: float | None = None
+    delta: float | None = None
+    passed: bool | None = None
+    metric: str | None = None
+    status: str | None = None
+    compare_id: str | None = None
+    synthetic: bool | None = None
+    error: str | None = None
+
+
 class AIModelRollbackRequest(BaseModel):
     """Request body สำหรับ rollback model น้ำหนัก."""
 

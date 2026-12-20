@@ -103,6 +103,7 @@ export class DatasetDetailComponent {
   readonly trainingJobs = signal<TrainingJobResponse[]>([]);
   readonly loading = signal(true);
   readonly snapshotting = signal(false);
+  readonly restoringId = signal<string | null>(null);
   readonly previewUrls = signal<Record<string, string>>({});
 
   readonly aiModels = signal<AIModelResponse[]>([]);
@@ -351,6 +352,39 @@ export class DatasetDetailComponent {
         this.toastr.error(err?.error?.detail ?? this.translate.instant('TOAST.ERROR'));
       },
     });
+  }
+
+  restoreVersion(version: DatasetVersionResponse): void {
+    const id = this.id();
+    if (!id || this.restoringId()) return;
+    const dialogData: ConfirmDialogData = {
+      title: this.translate.instant('AI_STUDIO.DATASET_DETAIL_RESTORE_TITLE'),
+      message: this.translate.instant('AI_STUDIO.DATASET_DETAIL_RESTORE_MESSAGE', {
+        label: version.version_label,
+      }),
+      icon: 'history',
+      color: 'warn',
+      confirmKey: 'AI_STUDIO.DATASET_DETAIL_RESTORE',
+      cancelKey: 'COMMON.CANCEL',
+    };
+    this.dialog
+      .open(ConfirmDialogComponent, { ...APP_M3_DIALOG_DEFAULTS, data: dialogData })
+      .afterClosed()
+      .subscribe((ok) => {
+        if (!ok) return;
+        this.restoringId.set(version.id);
+        this.studio.restoreDatasetVersion(id, version.id).subscribe({
+          next: () => {
+            this.restoringId.set(null);
+            this.toastr.success(this.translate.instant('AI_STUDIO.DATASET_DETAIL_RESTORE_OK'));
+            this.load();
+          },
+          error: (err: { error?: { detail?: string } }) => {
+            this.restoringId.set(null);
+            this.toastr.error(err?.error?.detail ?? this.translate.instant('TOAST.ERROR'));
+          },
+        });
+      });
   }
 
   openTrainingDialog(): void {

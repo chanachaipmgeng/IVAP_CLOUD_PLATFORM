@@ -24,6 +24,8 @@
    `yolov8 ... READY`; ฝั่ง worker ดู counter
    `ai_vision_triton_face_embed_frames_total{backend="triton"}` ที่ `:9100/metrics`
 
+สถานะเครื่องพัฒนา 20 ธ.ค. 2026: ทั้ง `yolov8/1/model.onnx` และ `insightface/1/model.onnx` ถูก export แล้ว, คอนเทนเนอร์ `ai_vision-triton-1` ขึ้นด้วย profile `triton`, และ worker ใช้ recognition ผ่าน Triton (`backend="triton"`) น้ำหนัก PPE / custom และ YOLO ที่เปิด tracking ยังรัน local
+
 ### Gotchas ที่เจอจริง
 
 - **GPU Blackwell (RTX 50xx / sm_120)**: ต้องใช้ image `25.01-py3` ขึ้นไป

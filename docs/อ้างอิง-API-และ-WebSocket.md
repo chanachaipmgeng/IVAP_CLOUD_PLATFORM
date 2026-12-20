@@ -68,6 +68,7 @@
 | PUT | `/ai-models/{model_id}` | company_admin / superadmin | แก้ไขโมเดลของบริษัท — superadmin ต้องมี **`company_id`**; การเปลี่ยนน้ำหนักใช้ versioning ไม่ทับไฟล์เดิม |
 | POST | `/ai-models/upload-weight` | company_admin / superadmin | อัปโหลดน้ำหนัก (multipart) + อัปเดต `file_path` — superadmin ต้องมี **`company_id`** |
 | GET | `/ai-models/{model_id}/versions` | company_admin / superadmin | เวอร์ชันน้ำหนักย้อนหลัง — superadmin ต้องมี **`company_id`** |
+| POST | `/ai-models/{model_id}/versions/compare` | `models:read` | เมื่อ registry cutover เปิด จะเทียบเวอร์ชันผู้สมัครกับเวอร์ชันที่ใช้งานของ `modelKey` เดียวกันผ่าน `POST /v1/models/{modelKey}/compare`; ถ้า core ปิดหรือยังไม่มีสองเวอร์ชัน คืน `available=false` |
 | POST | `/ai-models/{model_id}/evaluate` | `models:write` | คิวประเมินบนชุดข้อมูล; ถ้าส่ง **`dataset_version_id`** worker อ่าน `storage_path` ของสแนปช็อตนั้น |
 | GET | `/ai-models/{model_id}/evaluations` | `models:read` | รายการผลประเมิน รวม `metrics`, `per_class`, `class_names` |
 
@@ -156,7 +157,7 @@
 
 | Method | Path |
 |--------|------|
-| GET | `/algorithms` | รายการ — มักมี cache. แต่ละแถวมี **`runtime_ready`**: ชนิด YOLO/ใบหน้าเป็นจริง; `custom_logic` เป็นจริงเฉพาะรหัสที่มีปลั๊กอินใน worker |
+| GET | `/algorithms` | รายการ — มักมี cache. แต่ละแถวมี **`runtime_ready`**: ชนิด YOLO/ใบหน้าเป็นจริง ยกเว้น `license_plate` ที่ยังไม่มีน้ำหนักตรวจจับป้าย; `custom_logic` เป็นจริงเฉพาะรหัสที่มีปลั๊กอินใน worker รวม `text_recognition` ที่อ่านข้อความผ่าน core OCR |
 | GET | `/algorithms/categories` |
 | GET | `/algorithms/{code}` | รวม `runtime_ready` และ `config_schema` |
 | POST | `/algorithms` | มักจำกัด superadmin (ดู OpenAPI) |
@@ -191,6 +192,7 @@
 | POST | `/ai-studio/datasets/{dataset_id}/images` | admin+ — อัปโหลดหลายไฟล์ |
 | GET | `/ai-studio/datasets/{dataset_id}/versions` | รายการสแนปช็อตชุดข้อมูล |
 | POST | `/ai-studio/datasets/{dataset_id}/versions` | admin+ — คัดลอกสำเนาทำงานไป `versions/v_<ts>/` |
+| POST | `/ai-studio/datasets/{dataset_id}/versions/{version_id}/restore` | `ai_studio:write` — บันทึกสำเนาทำงานปัจจุบันเป็นสแนปช็อต `pre_restore` แล้วคัดลอกไฟล์จากเวอร์ชันนั้นกลับ โดยไม่ลบโฟลเดอร์ `versions/` จากนั้นจัดทำดัชนีแกลเลอรีใหม่ |
 | GET | `/ai-studio/datasets/{dataset_id}/classes` | ชื่อคลาสจาก `data.yaml` ของสำเนาทำงาน |
 | PUT | `/ai-studio/datasets/{dataset_id}/classes` | admin+ — เขียน `names` และ `nc` ลง `data.yaml` |
 | GET | `/ai-studio/dataset-images/{image_id}/file` | ไฟล์รูปสำหรับหน้า annotate และ gallery (ต้องล็อกอิน) |

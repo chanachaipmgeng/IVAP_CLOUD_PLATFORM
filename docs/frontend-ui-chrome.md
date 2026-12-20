@@ -622,7 +622,7 @@ Shared state: `SettingsPageService`; **`UnsavedChangesGuard`** on layout. Rail +
 | `/app/ai-studio/datasets/:id/annotate/:imageIndex` | Annotation editor |
 | `/app/ai-studio/training` | Training jobs list |
 | `/app/ai-studio/training/:id` | Job detail |
-| `/app/ai-studio/compare` | Compare latest completed evaluations |
+| `/app/ai-studio/compare` | Compare latest completed evaluations of two models. Same-key version compare is the button on `/app/ai-models`. |
 | `/app/ai-studio/drift-alerts` | Drift alerts |
 
 **Files:** `ai-studio.routes.ts`, `ai-studio-layout.component.*`, `ai-studio-nav.component.*`, `ai-studio-section-header.component.ts`, section lazy components under `playground/`, `datasets/`, `training/`, `compare/`, `drift-alerts/`. Rail + shell: **`ivap-section-rail`** (purple header tile) / **`ivap-section-shell`**. Breadcrumb: `AppBreadcrumbComponent` → `aiStudioSubSeg`.

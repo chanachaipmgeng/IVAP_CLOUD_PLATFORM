@@ -540,9 +540,24 @@ async def add_yolo_zip_to_dataset(
     return n_files, dataset.image_count
 
 
-def _refresh_root_from_version(root_abs: str, version_root: str) -> None:
+def _version_storage_is_confined(root_abs: str, version_root: str) -> bool:
+    """True when ``version_root`` is a directory under ``root_abs/versions``."""
+    versions_abs = os.path.abspath(os.path.join(root_abs, "versions"))
+    resolved = os.path.abspath(version_root)
+    try:
+        common = os.path.commonpath([versions_abs, resolved])
+    except ValueError:
+        return False
+    return common == versions_abs and os.path.isdir(resolved)
+
+
+def _refresh_root_from_version(
+    root_abs: str, version_root: str, *, strict: bool = False
+) -> None:
     """Replace ``root_abs`` (excluding ``versions/``) with contents from ``version_root``."""
     if not os.path.isdir(root_abs):
+        if strict:
+            raise BadRequestException(detail="Dataset storage is missing")
         return
     try:
         for entry in os.listdir(root_abs):
@@ -550,21 +565,22 @@ def _refresh_root_from_version(root_abs: str, version_root: str) -> None:
                 continue
             target = os.path.join(root_abs, entry)
             if os.path.isdir(target):
-                shutil.rmtree(target, ignore_errors=True)
+                shutil.rmtree(target)
             else:
-                try:
-                    os.unlink(target)
-                except OSError:
-                    pass
+                os.unlink(target)
         for entry in os.listdir(version_root):
+            if entry == "versions":
+                continue
             src = os.path.join(version_root, entry)
             dst = os.path.join(root_abs, entry)
             if os.path.isdir(src):
                 shutil.copytree(src, dst, dirs_exist_ok=True)
             else:
                 shutil.copy2(src, dst)
-    except OSError:
+    except OSError as exc:
         logger.exception("Failed to refresh dataset root from version %s", version_root)
+        if strict:
+            raise BadRequestException(detail="Failed to restore dataset version") from exc
 
 
 async def list_dataset_versions(
@@ -857,13 +873,15 @@ async def snapshot_dataset_version(
     *,
     created_by: UUID | None = None,
     source: str = "manual",
+    require_layout: bool = True,
 ) -> DatasetVersion:
     """Freeze the working copy into ``versions/v_<ts>/``."""
     dataset = await get_dataset(db, dataset_id, company_id)
     root = dataset.storage_path
     if not root or not os.path.isdir(root):
         raise BadRequestException(detail="Dataset has no storage path")
-    ensure_yolo_layout(root)
+    if require_layout:
+        ensure_yolo_layout(root)
     ts = datetime.now(UTC).strftime("%Y%m%dT%H%M%S")
     version_label = f"v_{ts}"
     version_root = os.path.abspath(os.path.join(root, "versions", version_label))
@@ -885,6 +903,47 @@ async def snapshot_dataset_version(
     await db.flush()
     await db.refresh(row)
     return row
+
+
+async def restore_dataset_version(
+    db: AsyncSession,
+    dataset_id: UUID,
+    version_id: UUID,
+    company_id: UUID | None,
+    *,
+    created_by: UUID | None = None,
+) -> DatasetVersion:
+    """Snapshot the working copy, then replace it with an immutable version."""
+    dataset = await get_dataset(db, dataset_id, company_id)
+    root = dataset.storage_path
+    if not root or not os.path.isdir(root):
+        raise BadRequestException(detail="Dataset has no storage path")
+    stmt = select(DatasetVersion).where(
+        DatasetVersion.id == version_id,
+        DatasetVersion.dataset_id == dataset.id,
+    )
+    version = (await db.execute(stmt)).scalar_one_or_none()
+    if version is None:
+        raise NotFoundException(detail="Dataset version not found")
+    root_abs = os.path.abspath(root)
+    version_root = os.path.abspath(version.storage_path or "")
+    if not _version_storage_is_confined(root_abs, version_root):
+        raise BadRequestException(detail="Dataset version storage is missing")
+
+    await snapshot_dataset_version(
+        db,
+        dataset.id,
+        company_id,
+        created_by=created_by,
+        source="pre_restore",
+        require_layout=False,
+    )
+    _refresh_root_from_version(root_abs, version_root, strict=True)
+    await reindex_dataset_images_from_disk(db, dataset)
+    dataset.status = "ready"
+    await db.flush()
+    await db.refresh(version)
+    return version
 
 
 async def resolve_training_dataset_version(

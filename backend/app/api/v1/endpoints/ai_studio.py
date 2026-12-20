@@ -329,6 +329,29 @@ async def create_dataset_version(
     return DatasetVersionResponse.model_validate(row)
 
 
+@router.post(
+    "/datasets/{dataset_id}/versions/{version_id}/restore",
+    response_model=DatasetVersionResponse,
+)
+async def restore_dataset_version(
+    dataset_id: UUID,
+    version_id: UUID,
+    db: DBSession,
+    current_user: User = Depends(require_permission("ai_studio:write")),
+    company_id: UUID | None = Query(default=None),
+):
+    """Snapshot the working copy, then restore files from an immutable version."""
+    resolved = _resolve(current_user, company_id)
+    row = await dataset_service.restore_dataset_version(
+        db,
+        dataset_id,
+        version_id,
+        resolved,
+        created_by=current_user.id,
+    )
+    return DatasetVersionResponse.model_validate(row)
+
+
 @router.get(
     "/datasets/{dataset_id}/classes",
     response_model=DatasetClassesResponse,

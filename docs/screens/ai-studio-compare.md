@@ -116,4 +116,5 @@ Prefix `MODEL_COMPARE.*`, `NAV.AI_STUDIO_COMPARE`
 ## 14. Known gaps / backlog
 
 - ประเมินต้องมี inference worker และไฟล์น้ำหนักบนดิสก์
-- ai-core compare ใช้ได้เฉพาะสองเวอร์ชันของ `model_key` เดียวกัน หน้านี้ใช้ผลประเมินของ tenant
+- หน้านี้เทียบสองโมเดลของ tenant จากผลประเมินใน Postgres
+- การเทียบเวอร์ชันของ `model_key` เดียวกันอยู่ที่หน้าโมเดลบริษัท ปุ่ม «เทียบเวอร์ชัน» เรียก `POST /ai-models/{id}/versions/compare` เมื่อ registry cutover เปิด ถ้า core ปิดหรือยังไม่มีสองเวอร์ชัน หน้านี้ยังใช้ได้ตามเดิม

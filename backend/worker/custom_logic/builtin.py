@@ -422,3 +422,693 @@ def smoking_identity(
 ) -> list[dict[str, Any]]:
     """No-op during cascade. Face names exist only after matching, so the worker associates later."""
     return []
+
+
+_VEHICLE_LABELS = frozenset({"car", "truck", "bus", "motorcycle", "bicycle"})
+_BOAT_LABELS = frozenset({"boat", "ship"})
+_LEFT_OBJECT_LABELS = frozenset({"suitcase", "backpack", "handbag", "bag"})
+
+_POLYGON_PROP = {
+    "type": "array",
+    "items": {
+        "type": "array",
+        "items": {"type": "number"},
+        "minItems": 2,
+        "maxItems": 2,
+    },
+    "minItems": 3,
+}
+_LINE_PROP = {
+    "type": "array",
+    "items": {
+        "type": "array",
+        "items": {"type": "number"},
+        "minItems": 2,
+        "maxItems": 2,
+    },
+    "minItems": 2,
+}
+
+
+def _label_set(config: dict[str, Any], default: list[str]) -> set[str]:
+    raw = config.get("labels")
+    values = raw if isinstance(raw, list) and raw else default
+    return {str(item).lower() for item in values}
+
+
+def _distance(a: tuple[float, float], b: tuple[float, float]) -> float:
+    return float(((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2) ** 0.5)
+
+
+def _gray_sample(frame: np.ndarray) -> np.ndarray:
+    if frame.ndim == 3:
+        gray = frame.mean(axis=2)
+    else:
+        gray = frame.astype(np.float32)
+    return gray[::8, ::8].astype(np.float32)
+
+
+def _proximity_alerts(
+    previous: list[dict[str, Any]],
+    config: dict[str, Any],
+    *,
+    algorithm_code: str,
+) -> list[dict[str, Any]]:
+    min_distance = float(config.get("min_distance_pixels", 100))
+    person_labels = _label_set(config, ["person"])
+    vehicle_labels = _label_set(
+        {"labels": config.get("vehicle_labels")},
+        sorted(_VEHICLE_LABELS),
+    )
+    people = [
+        det
+        for det in previous
+        if str(det.get("label", "")).lower() in person_labels
+    ]
+    vehicles = [
+        det
+        for det in previous
+        if str(det.get("label", "")).lower() in vehicle_labels
+    ]
+    triggered: list[dict[str, Any]] = []
+    for person in people:
+        p_center = _bbox_center(person.get("bbox", []))
+        nearest = None
+        nearest_dist = None
+        for vehicle in vehicles:
+            dist = _distance(p_center, _bbox_center(vehicle.get("bbox", [])))
+            if nearest_dist is None or dist < nearest_dist:
+                nearest = vehicle
+                nearest_dist = dist
+        if nearest is None or nearest_dist is None or nearest_dist > min_distance:
+            continue
+        triggered.append(
+            {
+                **person,
+                "label": algorithm_code,
+                "algorithm_code": algorithm_code,
+                "distance_pixels": nearest_dist,
+                "vehicle_label": nearest.get("label"),
+                "vehicle_bbox": nearest.get("bbox"),
+            }
+        )
+    return triggered
+
+
+@register_custom_logic(
+    "absence_from_post",
+    label="Absence from post",
+    description="Trigger when a polygon post stays empty of people for N seconds.",
+    config_schema={
+        "type": "object",
+        "properties": {
+            "polygon": _POLYGON_PROP,
+            "min_seconds": {"type": "number", "minimum": 1, "default": 10},
+            "labels": {
+                "type": "array",
+                "items": {"type": "string"},
+                "default": ["person"],
+            },
+        },
+        "required": ["polygon"],
+    },
+)
+def absence_from_post(
+    frame: np.ndarray,
+    previous: list[dict[str, Any]],
+    state: dict[str, Any],
+    config: dict[str, Any],
+) -> list[dict[str, Any]]:
+    polygon = config.get("polygon") or []
+    if len(polygon) < 3:
+        return []
+    min_seconds = float(config.get("min_seconds", 10))
+    labels = _label_set(config, ["person"])
+    occupied = False
+    for det in previous:
+        if str(det.get("label", "")).lower() not in labels:
+            continue
+        cx, cy = _bbox_center(det.get("bbox", []))
+        if _point_in_polygon(cx, cy, polygon):
+            occupied = True
+            break
+    now = time.monotonic()
+    if occupied:
+        state.pop("absence_since", None)
+        state.pop("absence_alerted", None)
+        return []
+    started = state.get("absence_since")
+    if started is None:
+        state["absence_since"] = now
+        return []
+    if (now - float(started)) < min_seconds or state.get("absence_alerted"):
+        return []
+    state["absence_alerted"] = True
+    return [
+        {
+            "bbox": [0, 0, 1, 1],
+            "confidence": 1.0,
+            "label": "absence_from_post",
+            "algorithm_code": "absence_from_post",
+            "absent_seconds": now - float(started),
+        }
+    ]
+
+
+@register_custom_logic(
+    "prolonged_stillness",
+    label="Prolonged stillness",
+    description="Trigger when a tracked person stays nearly still for N seconds.",
+    requires_tracker=True,
+    config_schema={
+        "type": "object",
+        "properties": {
+            "min_seconds": {"type": "number", "minimum": 1, "default": 10},
+            "max_move_pixels": {"type": "number", "minimum": 1, "default": 12},
+            "labels": {
+                "type": "array",
+                "items": {"type": "string"},
+                "default": ["person"],
+            },
+        },
+    },
+)
+def prolonged_stillness(
+    frame: np.ndarray,
+    previous: list[dict[str, Any]],
+    state: dict[str, Any],
+    config: dict[str, Any],
+) -> list[dict[str, Any]]:
+    min_seconds = float(config.get("min_seconds", config.get("duration_seconds", 10)))
+    max_move = float(config.get("max_move_pixels", 12))
+    labels = _label_set(config, ["person"])
+    anchors: dict[str, tuple[float, float]] = state.setdefault("still_anchor", {})
+    since: dict[str, float] = state.setdefault("still_since", {})
+    alerted: set[str] = state.setdefault("still_alerted", set())
+    now = time.monotonic()
+    seen: set[str] = set()
+    triggered: list[dict[str, Any]] = []
+    for det in previous:
+        if str(det.get("label", "")).lower() not in labels:
+            continue
+        key = _track_key(det)
+        seen.add(key)
+        center = _bbox_center(det.get("bbox", []))
+        anchor = anchors.get(key)
+        if anchor is None or _distance(anchor, center) > max_move:
+            anchors[key] = center
+            since[key] = now
+            alerted.discard(key)
+            continue
+        if (now - since.get(key, now)) >= min_seconds and key not in alerted:
+            alerted.add(key)
+            triggered.append(
+                {
+                    **det,
+                    "label": "prolonged_stillness",
+                    "algorithm_code": "prolonged_stillness",
+                    "still_seconds": now - since[key],
+                }
+            )
+    for stale in list(anchors):
+        if stale not in seen:
+            anchors.pop(stale, None)
+            since.pop(stale, None)
+            alerted.discard(stale)
+    return triggered
+
+
+@register_custom_logic(
+    "escalator_reverse",
+    label="Escalator reverse",
+    description="Trigger when a person crosses a line opposite the expected direction.",
+    requires_tracker=True,
+    config_schema={
+        "type": "object",
+        "properties": {
+            "line": _LINE_PROP,
+            "expected_direction": {
+                "type": "string",
+                "enum": ["in", "out"],
+                "default": "in",
+            },
+            "labels": {
+                "type": "array",
+                "items": {"type": "string"},
+                "default": ["person"],
+            },
+        },
+        "required": ["line"],
+    },
+)
+def escalator_reverse(
+    frame: np.ndarray,
+    previous: list[dict[str, Any]],
+    state: dict[str, Any],
+    config: dict[str, Any],
+) -> list[dict[str, Any]]:
+    line = config.get("line") or []
+    if len(line) < 2:
+        return []
+    expected = str(config.get("expected_direction") or "in").lower()
+    if expected not in {"in", "out"}:
+        expected = "in"
+    labels = _label_set(config, ["person"])
+    last: dict[str, tuple[float, float]] = state.setdefault("escalator_last", {})
+    triggered: list[dict[str, Any]] = []
+    for det in previous:
+        if str(det.get("label", "")).lower() not in labels:
+            continue
+        key = _track_key(det)
+        cur = _bbox_center(det.get("bbox", []))
+        prev = last.get(key)
+        last[key] = cur
+        if prev is None:
+            continue
+        hit = None
+        for i in range(len(line) - 1):
+            a = (float(line[i][0]), float(line[i][1]))
+            b = (float(line[i + 1][0]), float(line[i + 1][1]))
+            if _segments_cross(prev, cur, a, b):
+                hit = (a, b)
+                break
+        if hit is None:
+            continue
+        side_prev = _line_side(prev, hit[0], hit[1])
+        side_cur = _line_side(cur, hit[0], hit[1])
+        direction = "in" if side_cur >= 0 and side_prev < 0 else "out"
+        if direction == expected:
+            continue
+        triggered.append(
+            {
+                **det,
+                "label": "escalator_reverse",
+                "algorithm_code": "escalator_reverse",
+                "direction": direction,
+            }
+        )
+    return triggered
+
+
+@register_custom_logic(
+    "people_count_change",
+    label="People count change",
+    description="Trigger when the person count changes by at least the threshold.",
+    config_schema={
+        "type": "object",
+        "properties": {
+            "threshold": {"type": "integer", "minimum": 1, "default": 5},
+            "labels": {
+                "type": "array",
+                "items": {"type": "string"},
+                "default": ["person"],
+            },
+        },
+    },
+)
+def people_count_change(
+    frame: np.ndarray,
+    previous: list[dict[str, Any]],
+    state: dict[str, Any],
+    config: dict[str, Any],
+) -> list[dict[str, Any]]:
+    threshold = int(config.get("threshold", 5))
+    labels = _label_set(config, ["person"])
+    count = sum(
+        1 for det in previous if str(det.get("label", "")).lower() in labels
+    )
+    previous_count = state.get("people_count")
+    state["people_count"] = count
+    if previous_count is None:
+        return []
+    delta = count - int(previous_count)
+    if abs(delta) < threshold:
+        return []
+    return [
+        {
+            "bbox": [0, 0, 1, 1],
+            "confidence": 1.0,
+            "label": "people_count_change",
+            "algorithm_code": "people_count_change",
+            "count": count,
+            "previous_count": int(previous_count),
+            "delta": delta,
+        }
+    ]
+
+
+@register_custom_logic(
+    "left_object",
+    label="Left object",
+    description="Trigger when an unattended object stays still for N seconds.",
+    requires_tracker=True,
+    config_schema={
+        "type": "object",
+        "properties": {
+            "min_seconds": {"type": "number", "minimum": 1, "default": 15},
+            "max_move_pixels": {"type": "number", "minimum": 1, "default": 16},
+            "labels": {
+                "type": "array",
+                "items": {"type": "string"},
+                "default": sorted(_LEFT_OBJECT_LABELS),
+            },
+        },
+    },
+)
+def left_object(
+    frame: np.ndarray,
+    previous: list[dict[str, Any]],
+    state: dict[str, Any],
+    config: dict[str, Any],
+) -> list[dict[str, Any]]:
+    min_seconds = float(config.get("min_seconds", config.get("duration_seconds", 15)))
+    max_move = float(config.get("max_move_pixels", 16))
+    labels = _label_set(config, sorted(_LEFT_OBJECT_LABELS))
+    anchors: dict[str, tuple[float, float]] = state.setdefault("left_anchor", {})
+    since: dict[str, float] = state.setdefault("left_since", {})
+    alerted: set[str] = state.setdefault("left_alerted", set())
+    now = time.monotonic()
+    seen: set[str] = set()
+    triggered: list[dict[str, Any]] = []
+    for det in previous:
+        if str(det.get("label", "")).lower() not in labels:
+            continue
+        key = _track_key(det)
+        seen.add(key)
+        center = _bbox_center(det.get("bbox", []))
+        anchor = anchors.get(key)
+        if anchor is None or _distance(anchor, center) > max_move:
+            anchors[key] = center
+            since[key] = now
+            alerted.discard(key)
+            continue
+        if (now - since.get(key, now)) >= min_seconds and key not in alerted:
+            alerted.add(key)
+            triggered.append(
+                {
+                    **det,
+                    "label": "left_object",
+                    "algorithm_code": "left_object",
+                    "still_seconds": now - since[key],
+                }
+            )
+    for stale in list(anchors):
+        if stale not in seen:
+            anchors.pop(stale, None)
+            since.pop(stale, None)
+            alerted.discard(stale)
+    return triggered
+
+
+@register_custom_logic(
+    "abnormal_video",
+    label="Abnormal video",
+    description="Trigger when the frame is nearly black or frozen.",
+    config_schema={
+        "type": "object",
+        "properties": {
+            "dark_mean": {"type": "number", "minimum": 0, "default": 12},
+            "freeze_diff": {"type": "number", "minimum": 0, "default": 1.5},
+        },
+    },
+)
+def abnormal_video(
+    frame: np.ndarray,
+    previous: list[dict[str, Any]],
+    state: dict[str, Any],
+    config: dict[str, Any],
+) -> list[dict[str, Any]]:
+    sample = _gray_sample(frame)
+    mean = float(sample.mean()) if sample.size else 0.0
+    dark_mean = float(config.get("dark_mean", 12))
+    freeze_diff = float(config.get("freeze_diff", 1.5))
+    prev = state.get("abnormal_prev")
+    state["abnormal_prev"] = sample
+    reason = None
+    if mean <= dark_mean:
+        reason = "dark"
+    elif prev is not None and prev.shape == sample.shape:
+        if float(np.mean(np.abs(sample - prev))) <= freeze_diff:
+            reason = "frozen"
+    if reason is None:
+        state.pop("abnormal_alerted", None)
+        return []
+    if state.get("abnormal_alerted") == reason:
+        return []
+    state["abnormal_alerted"] = reason
+    height, width = frame.shape[:2]
+    return [
+        {
+            "bbox": [0, 0, int(width), int(height)],
+            "confidence": 1.0,
+            "label": "abnormal_video",
+            "algorithm_code": "abnormal_video",
+            "reason": reason,
+            "frame_mean": mean,
+        }
+    ]
+
+
+@register_custom_logic(
+    "camera_movement",
+    label="Camera movement",
+    description="Trigger when consecutive frames differ enough to suggest the camera moved.",
+    config_schema={
+        "type": "object",
+        "properties": {
+            "diff_threshold": {"type": "number", "minimum": 1, "default": 18},
+        },
+    },
+)
+def camera_movement(
+    frame: np.ndarray,
+    previous: list[dict[str, Any]],
+    state: dict[str, Any],
+    config: dict[str, Any],
+) -> list[dict[str, Any]]:
+    sample = _gray_sample(frame)
+    prev = state.get("camera_prev")
+    state["camera_prev"] = sample
+    if prev is None or prev.shape != sample.shape:
+        return []
+    diff = float(np.mean(np.abs(sample - prev)))
+    threshold = float(
+        config.get("diff_threshold", config.get("threshold_pixels", 18))
+    )
+    if diff < threshold:
+        return []
+    height, width = frame.shape[:2]
+    return [
+        {
+            "bbox": [0, 0, int(width), int(height)],
+            "confidence": 1.0,
+            "label": "camera_movement",
+            "algorithm_code": "camera_movement",
+            "frame_diff": diff,
+        }
+    ]
+
+
+@register_custom_logic(
+    "warehouse_collision",
+    label="Warehouse collision",
+    description="Trigger when a person and a vehicle are closer than the safe distance.",
+    config_schema={
+        "type": "object",
+        "properties": {
+            "min_distance_pixels": {"type": "integer", "minimum": 10, "default": 100},
+            "labels": {
+                "type": "array",
+                "items": {"type": "string"},
+                "default": ["person"],
+            },
+            "vehicle_labels": {
+                "type": "array",
+                "items": {"type": "string"},
+                "default": sorted(_VEHICLE_LABELS),
+            },
+        },
+    },
+)
+def warehouse_collision(
+    frame: np.ndarray,
+    previous: list[dict[str, Any]],
+    state: dict[str, Any],
+    config: dict[str, Any],
+) -> list[dict[str, Any]]:
+    return _proximity_alerts(previous, config, algorithm_code="warehouse_collision")
+
+
+@register_custom_logic(
+    "human_vehicle_anticollision",
+    label="Human vehicle anti-collision",
+    description="Trigger when a person and a vehicle are closer than the safe distance.",
+    config_schema={
+        "type": "object",
+        "properties": {
+            "min_distance_pixels": {"type": "integer", "minimum": 10, "default": 100},
+            "labels": {
+                "type": "array",
+                "items": {"type": "string"},
+                "default": ["person"],
+            },
+            "vehicle_labels": {
+                "type": "array",
+                "items": {"type": "string"},
+                "default": sorted(_VEHICLE_LABELS),
+            },
+        },
+    },
+)
+def human_vehicle_anticollision(
+    frame: np.ndarray,
+    previous: list[dict[str, Any]],
+    state: dict[str, Any],
+    config: dict[str, Any],
+) -> list[dict[str, Any]]:
+    return _proximity_alerts(
+        previous, config, algorithm_code="human_vehicle_anticollision"
+    )
+
+
+@register_custom_logic(
+    "ship_crossing_line",
+    label="Ship crossing line",
+    description="Trigger when a tracked boat crosses a configured line.",
+    requires_tracker=True,
+    config_schema={
+        "type": "object",
+        "properties": {
+            "line": _LINE_PROP,
+            "labels": {
+                "type": "array",
+                "items": {"type": "string"},
+                "default": sorted(_BOAT_LABELS),
+            },
+        },
+        "required": ["line"],
+    },
+)
+def ship_crossing_line(
+    frame: np.ndarray,
+    previous: list[dict[str, Any]],
+    state: dict[str, Any],
+    config: dict[str, Any],
+) -> list[dict[str, Any]]:
+    line = config.get("line") or []
+    if len(line) < 2:
+        return []
+    labels = _label_set(config, sorted(_BOAT_LABELS))
+    last: dict[str, tuple[float, float]] = state.setdefault("ship_last", {})
+    triggered: list[dict[str, Any]] = []
+    for det in previous:
+        if str(det.get("label", "")).lower() not in labels:
+            continue
+        key = _track_key(det)
+        cur = _bbox_center(det.get("bbox", []))
+        prev = last.get(key)
+        last[key] = cur
+        if prev is None:
+            continue
+        for i in range(len(line) - 1):
+            a = (float(line[i][0]), float(line[i][1]))
+            b = (float(line[i + 1][0]), float(line[i + 1][1]))
+            if _segments_cross(prev, cur, a, b):
+                triggered.append(
+                    {
+                        **det,
+                        "label": "ship_crossing_line",
+                        "algorithm_code": "ship_crossing_line",
+                    }
+                )
+                break
+    return triggered
+
+
+@register_custom_logic(
+    "ship_deviation",
+    label="Ship deviation",
+    description="Trigger when a boat center leaves the allowed polygon.",
+    config_schema={
+        "type": "object",
+        "properties": {
+            "polygon": _POLYGON_PROP,
+            "labels": {
+                "type": "array",
+                "items": {"type": "string"},
+                "default": sorted(_BOAT_LABELS),
+            },
+        },
+        "required": ["polygon"],
+    },
+)
+def ship_deviation(
+    frame: np.ndarray,
+    previous: list[dict[str, Any]],
+    state: dict[str, Any],
+    config: dict[str, Any],
+) -> list[dict[str, Any]]:
+    polygon = config.get("polygon") or []
+    if len(polygon) < 3:
+        return []
+    labels = _label_set(config, sorted(_BOAT_LABELS))
+    triggered: list[dict[str, Any]] = []
+    for det in previous:
+        if str(det.get("label", "")).lower() not in labels:
+            continue
+        cx, cy = _bbox_center(det.get("bbox", []))
+        if _point_in_polygon(cx, cy, polygon):
+            continue
+        triggered.append(
+            {
+                **det,
+                "label": "ship_deviation",
+                "algorithm_code": "ship_deviation",
+            }
+        )
+    return triggered
+
+
+@register_custom_logic(
+    "text_recognition",
+    label="Text recognition",
+    description="Read scene text with core OCR and emit the recognized string.",
+    config_schema={
+        "type": "object",
+        "properties": {
+            "check_interval_seconds": {
+                "type": "number",
+                "minimum": 0.5,
+                "default": 2,
+            },
+        },
+    },
+)
+def text_recognition(
+    frame: np.ndarray,
+    previous: list[dict[str, Any]],
+    state: dict[str, Any],
+    config: dict[str, Any],
+) -> list[dict[str, Any]]:
+    from ivap_vision.ai_core_ocr import recognize_frame
+
+    interval = float(config.get("check_interval_seconds", 2))
+    now = time.monotonic()
+    last = float(state.get("ocr_last_at") or 0)
+    if last and (now - last) < interval:
+        return []
+    state["ocr_last_at"] = now
+    text = recognize_frame(frame)
+    if not text:
+        return []
+    height, width = frame.shape[:2]
+    return [
+        {
+            "bbox": [0, 0, int(width), int(height)],
+            "confidence": 1.0,
+            "label": "text_recognition",
+            "algorithm_code": "text_recognition",
+            "text": text,
+            "event_type": "text_recognized",
+        }
+    ]

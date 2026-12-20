@@ -297,8 +297,10 @@ pytest -v
 | `/app/face-monitor`           | auth + tenant      | Face monitor (stream+log)|
 | `/app/ai-studio/playground`   | auth + tenant      | Model Playground (image, video, webcam, or tenant camera preview; API queues inference to **GPU worker**; shared **`playground`** volume) |
 | `/app/ai-studio/datasets`     | auth + tenant      | Dataset Manager          |
+| `/app/ai-studio/datasets/:id` | auth + tenant      | Dataset detail, snapshots, and restore after confirmation |
 | `/app/ai-studio/training`     | auth + tenant      | Training Center          |
 | `/app/ai-studio/compare`      | auth + tenant      | Compare two YOLO models from each model's latest completed evaluation |
+| `/app/ai-models`              | auth + tenant      | Company models, including core compare of two versions of one model key |
 | `/app/settings`               | auth + tenant      | Company settings + API Keys tab |
 | `/app/live/:pipelineId`       | auth + tenant      | Live video stream        |
 
@@ -381,9 +383,13 @@ Full CRUD endpoints -- see `http://localhost:8000/docs` for interactive API docs
 | GET    | `/api/v1/ai-studio/models/compare`        | `ai_studio:read` | Latest completed evaluation for two tenant models (`left_id`, `right_id`); missing evaluation is `null` |
 | POST   | `/api/v1/ai-models/{id}/evaluate`         | `models:write` | Queue evaluation on a dataset; optional `dataset_version_id` reads that snapshot |
 | GET    | `/api/v1/ai-models/{id}/evaluations`      | `models:read` | Evaluation history, including `metrics`, `per_class`, and `class_names` |
+| POST   | `/api/v1/ai-models/{id}/versions/compare` | `models:read` | Compare the newest candidate version with the active version of the same core model key; `available=false` when core is off or fewer than two versions exist |
 | POST   | `/api/v1/ai-studio/datasets`              | Admin+     | Create dataset                |
 | GET    | `/api/v1/ai-studio/datasets`              | Any auth   | List datasets                 |
 | GET    | `/api/v1/ai-studio/datasets/{id}`         | Any auth   | Dataset detail + images       |
+| GET    | `/api/v1/ai-studio/datasets/{id}/versions` | `ai_studio:read` | List immutable dataset snapshots |
+| POST   | `/api/v1/ai-studio/datasets/{id}/versions` | `ai_studio:write` | Snapshot the working copy |
+| POST   | `/api/v1/ai-studio/datasets/{id}/versions/{version_id}/restore` | `ai_studio:write` | Snapshot the current working copy as `pre_restore`, then restore that version and reindex the gallery |
 | POST   | `/api/v1/ai-studio/datasets/{id}/images`  | Admin+     | Upload images to dataset      |
 | DELETE | `/api/v1/ai-studio/datasets/{id}`         | Admin+     | Delete dataset                |
 | POST   | `/api/v1/ai-studio/train`                 | Admin+     | Create training job           |

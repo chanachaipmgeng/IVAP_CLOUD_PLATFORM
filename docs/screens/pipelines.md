@@ -175,3 +175,4 @@ Tenant auth; sidebar highlight Pipelines เมื่ออยู่ `/app/live/
 - Product Hub snapshot อาจ stale จนกว่าจะรัน capture script
 - เอกสาร ROI เต็ม: [ไปป์ไลน์-UX-และ-ROI.md](../ไปป์ไลน์-UX-และ-ROI.md)
 - ขั้น cascade ที่เป็น `custom_logic` แสดงฟอร์มตาม `config_schema` และบันทึก `line` / `polygon` / `min_count` / `labels` รวม `tracker` ของขั้นตรวจจับ
+- อัลกอริทึมที่ `runtime_ready=false` ไม่ถูกเสนอในรายการเลือก รวม `license_plate` ที่ยังไม่มีน้ำหนักตรวจจับป้าย และ `custom_logic` ที่ยังไม่มีปลั๊กอิน

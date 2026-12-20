@@ -123,6 +123,16 @@ export class AIStudioService {
     );
   }
 
+  restoreDatasetVersion(
+    datasetId: string,
+    versionId: string,
+  ): Observable<DatasetVersionResponse> {
+    return this.http.post<DatasetVersionResponse>(
+      `${this.baseUrl}/datasets/${datasetId}/versions/${versionId}/restore`,
+      {},
+    );
+  }
+
   getDatasetClasses(datasetId: string): Observable<DatasetClassesResponse> {
     return this.http.get<DatasetClassesResponse>(
       `${this.baseUrl}/datasets/${datasetId}/classes`,
