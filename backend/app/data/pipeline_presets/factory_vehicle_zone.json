@@ -1,0 +1,39 @@
+{
+  "preset_code": "factory_vehicle_zone",
+  "name": "Factory: No-Vehicle Zone (เขตห้ามรถ)",
+  "description": "Alert when a car, truck, bus or motorcycle is inside the detection zone. Forklifts are not recognised by the base model.",
+  "models_required": [
+    {
+      "catalog_key": "yolov8n",
+      "cascade_role": "person_detection",
+      "algorithm_code": "vehicle_intrusion",
+      "detection_labels": [
+        "car",
+        "truck",
+        "bus",
+        "motorcycle"
+      ]
+    }
+  ],
+  "ai_config": {
+    "ai_fps": 5,
+    "event_threshold": 0.35,
+    "event_label_mode": "include",
+    "event_labels": [
+      "car",
+      "truck",
+      "bus",
+      "motorcycle"
+    ],
+    "cascade": {
+      "enabled": true,
+      "primary": "car",
+      "secondary": [
+        "car",
+        "truck",
+        "bus",
+        "motorcycle"
+      ]
+    }
+  }
+}

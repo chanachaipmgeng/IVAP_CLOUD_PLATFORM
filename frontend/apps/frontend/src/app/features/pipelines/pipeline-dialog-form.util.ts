@@ -358,21 +358,28 @@ export function newCascadeRow(fb: FormBuilder, m?: Record<string, unknown>): For
   });
 }
 
-const PLUGIN_CONFIG_KEYS = [
-  'line',
-  'polygon',
-  'min_count',
-  'min_seconds',
-  'labels',
-] as const;
+/** Model keys with their own form control; everything else travels in ``plugin_config``. */
+const CASCADE_FORM_KEYS = new Set([
+  'algorithm_code',
+  'model_type',
+  'model_path',
+  'confidence',
+  'event_threshold',
+  'interval_frames',
+  'condition',
+  'crop_from_previous',
+  'crop_padding',
+  'crop_target_labels',
+  'crop_source_algorithm_code',
+  'crop_fallback',
+  'tracker',
+]);
 
+/** Settings without a form control (rule options, ``detection_labels``), kept so saving does not drop them. */
 export function pluginConfigFromModel(m?: Record<string, unknown>): Record<string, unknown> {
-  const out: Record<string, unknown> = {};
-  if (!m) return out;
-  for (const key of PLUGIN_CONFIG_KEYS) {
-    if (m[key] !== undefined) out[key] = m[key];
-  }
-  return out;
+  return Object.fromEntries(
+    Object.entries(m ?? {}).filter(([key, value]) => !CASCADE_FORM_KEYS.has(key) && value !== undefined),
+  );
 }
 
 export function newAnnotationRow(

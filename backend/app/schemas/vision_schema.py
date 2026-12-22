@@ -478,7 +478,7 @@ class PipelinePresetResponse(BaseModel):
     preset_code: str
     name: str
     description: str | None = None
-    models_required: list[dict[str, str]]
+    models_required: list[dict[str, Any]]
     ai_config: dict[str, Any]
     # False when any models_required.catalog_key is missing from PLATFORM_MODEL_CATALOG
     # (e.g. th_ppe_plus until weights land). UI disables create-from-preset.

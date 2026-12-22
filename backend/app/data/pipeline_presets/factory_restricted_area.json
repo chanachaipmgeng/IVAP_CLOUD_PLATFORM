@@ -1,0 +1,30 @@
+{
+  "preset_code": "factory_restricted_area",
+  "name": "Factory: Restricted Area (พื้นที่หวงห้าม)",
+  "description": "Alert when a person is inside the detection zone. Draw the zone after creation; without one the whole frame is watched.",
+  "models_required": [
+    {
+      "catalog_key": "yolov8n",
+      "cascade_role": "person_detection",
+      "algorithm_code": "pedestrian_intrusion",
+      "detection_labels": [
+        "person"
+      ]
+    }
+  ],
+  "ai_config": {
+    "ai_fps": 5,
+    "event_threshold": 0.35,
+    "event_label_mode": "include",
+    "event_labels": [
+      "person"
+    ],
+    "cascade": {
+      "enabled": true,
+      "primary": "person",
+      "secondary": [
+        "person"
+      ]
+    }
+  }
+}

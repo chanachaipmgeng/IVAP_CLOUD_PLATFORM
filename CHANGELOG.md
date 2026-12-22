@@ -13,6 +13,8 @@ group history by date range reconstructed from `git log`; starting with
 ## [Unreleased]
 
 ### Added
+- Five factory pipeline presets that need no new training: restricted area,
+  no-vehicle zone, person near vehicle, motionless worker and loading bay.
 - Repository standard files: `LICENSE` (proprietary, all rights reserved;
   third-party components keep their own licenses — Ultralytics AGPL-3.0
   noted), `SECURITY.md`, `CONTRIBUTING.md`, this `CHANGELOG.md`,
@@ -43,6 +45,8 @@ group history by date range reconstructed from `git log`; starting with
   stub `backend/docker-compose.dev.yml`.
 
 ### Fixed
+- Saving the pipeline dialog no longer drops model settings it has no field
+  for, such as `detection_labels` and `min_distance_pixels`.
 - API shutdown no longer hangs when the event dead-letter consumer is cancelled.
 
 ## 2026-08-26 — 2026-11-07 · Enterprise hardening & go-live prep
