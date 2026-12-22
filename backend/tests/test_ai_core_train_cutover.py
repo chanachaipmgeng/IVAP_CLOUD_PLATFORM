@@ -36,7 +36,9 @@ def test_train_opt_out_for_local_dev(monkeypatch: pytest.MonkeyPatch) -> None:
     assert ai_core_train.ai_core_train_enabled() is False
 
 
-def test_stub_completed_job_without_artifact_fails(tmp_path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_stub_completed_job_without_artifact_fails(
+    tmp_path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     monkeypatch.setenv("AI_CORE_REGISTRY_URL", "http://127.0.0.1:8091")
     monkeypatch.setenv("AI_CORE_API_KEY", "dev-key")
     dataset = tmp_path / "ds"

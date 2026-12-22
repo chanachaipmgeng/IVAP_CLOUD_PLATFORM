@@ -212,7 +212,8 @@ jobs:
   # errors. Catches CSS regressions (e.g. inlineCritical breaking @layer, or CSP
   # blocking fonts) that unit tests / helm lint can't see.
   render-smoke:
-    runs-on: ubuntu-latest
+    # Pinned: Playwright 1.60 has no Chromium build for ubuntu-26.04 (now "latest").
+    runs-on: ubuntu-24.04
     defaults:
       run:
         working-directory: frontend
@@ -317,7 +318,8 @@ jobs:
   # Runs against a deployed/staging URL — set the `E2E_BASE_URL` repo variable
   # plus `E2E_EMAIL`/`E2E_PASSWORD` secrets to enable. Non-blocking for now.
   e2e:
-    runs-on: ubuntu-latest
+    # Pinned: Playwright 1.60 has no Chromium build for ubuntu-26.04 (now "latest").
+    runs-on: ubuntu-24.04
     needs: [frontend]
     if: ${{ vars.E2E_BASE_URL != '' }}
     defaults:

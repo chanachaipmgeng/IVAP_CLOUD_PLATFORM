@@ -24,7 +24,7 @@ def reset_ai_core_face_client() -> None:
     if _client is not None:
         try:
             _client.close()
-        except Exception:  # noqa: BLE001
+        except Exception:
             pass
     _client = None
     get_settings.cache_clear()
@@ -62,7 +62,7 @@ def face_embed(image_bytes: bytes, *, max_faces: int = 1) -> dict[str, Any] | No
         )
         resp.raise_for_status()
         return resp.json()
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         logger.warning("ai-core face embed failed: %s", exc)
         return None
 
@@ -78,7 +78,7 @@ def face_detect(image_bytes: bytes) -> dict[str, Any] | None:
         )
         resp.raise_for_status()
         return resp.json()
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         logger.warning("ai-core face detect failed: %s", exc)
         return None
 
@@ -94,6 +94,6 @@ def face_quality(image_bytes: bytes) -> dict[str, Any] | None:
         )
         resp.raise_for_status()
         return resp.json()
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         logger.warning("ai-core face quality failed: %s", exc)
         return None

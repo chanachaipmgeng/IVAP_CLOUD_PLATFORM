@@ -721,7 +721,7 @@ async def promote_training_job_to_ai_model(
                 class_list=class_list,
                 activate=True,
             )
-    except Exception:  # noqa: BLE001
+    except Exception:
         logger.warning(
             "ai-core registry sync after training promote failed", exc_info=True
         )

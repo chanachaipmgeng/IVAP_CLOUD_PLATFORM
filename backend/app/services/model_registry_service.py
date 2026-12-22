@@ -240,7 +240,7 @@ async def register_weight(
                     data.version,
                     remote.get("modelKey"),
                 )
-    except Exception:  # noqa: BLE001
+    except Exception:
         logger.warning("ai-core registry sync after register failed", exc_info=True)
 
     # Reload relationship for response mapping
@@ -296,9 +296,7 @@ async def activate_version(
         from app.services import ai_core_registry
 
         if ai_core_registry.ai_core_registry_enabled() and row.version_label:
-            classes = (
-                list(row.class_list) if isinstance(row.class_list, list) else None
-            )
+            classes = list(row.class_list) if isinstance(row.class_list, list) else None
             await ai_core_registry.sync_activate(
                 company_id=company_id,
                 name=model.name,
@@ -308,7 +306,7 @@ async def activate_version(
                 sha256=row.file_sha256,
                 class_list=classes,
             )
-    except Exception:  # noqa: BLE001
+    except Exception:
         logger.warning("ai-core registry sync after activate failed", exc_info=True)
 
     return _entry_from_row(row, model)

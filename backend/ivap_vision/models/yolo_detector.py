@@ -111,7 +111,7 @@ class YOLODetector:
                 vision_detect,
                 vision_detect_batch,
             )
-        except Exception:  # noqa: BLE001
+        except Exception:
             return None
         if not ai_core_vision_enabled():
             return None
@@ -213,7 +213,7 @@ class YOLODetector:
 
                 if ai_core_vision_enabled() and not ai_core_direct_fallback():
                     return []
-            except Exception:  # noqa: BLE001
+            except Exception:
                 pass
         return self._predict_local(frame, conf=conf, iou=iou)
 
@@ -241,7 +241,7 @@ class YOLODetector:
 
             if ai_core_vision_enabled() and not ai_core_direct_fallback():
                 return [[] for _ in frames]
-        except Exception:  # noqa: BLE001
+        except Exception:
             pass
 
         if self._model is None:

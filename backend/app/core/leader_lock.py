@@ -50,7 +50,7 @@ TaskStarter = Callable[[], Awaitable["asyncio.Task[Any] | None"]]
 class LeaderLock:
     """A single Redis key acting as a renewable leadership lease."""
 
-    def __init__(self, redis: aioredis.Redis, key: str, ttl_ms: int = 30_000):
+    def __init__(self, redis: aioredis.Redis[Any], key: str, ttl_ms: int = 30_000):
         self._redis = redis
         self._key = key
         self._ttl_ms = ttl_ms
@@ -68,7 +68,7 @@ class LeaderLock:
         """Try to take or extend leadership. Returns whether we hold it now."""
         try:
             if self._is_leader:
-                renewed = await self._redis.eval(
+                renewed = await self._redis.eval(  # type: ignore[no-untyped-call]
                     _RENEW_LUA, 1, self._key, self._id, self._ttl_ms
                 )
                 self._is_leader = bool(renewed)
@@ -95,14 +95,16 @@ class LeaderLock:
 
     async def release(self) -> None:
         try:
-            await self._redis.eval(_RELEASE_LUA, 1, self._key, self._id)
+            await self._redis.eval(  # type: ignore[no-untyped-call]
+                _RELEASE_LUA, 1, self._key, self._id
+            )
         except Exception:
             pass
         self._is_leader = False
 
 
 async def run_leader_gated(
-    redis: aioredis.Redis,
+    redis: aioredis.Redis[Any],
     key: str,
     starters: list[TaskStarter],
     *,

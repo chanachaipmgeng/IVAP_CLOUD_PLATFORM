@@ -46,9 +46,12 @@ def reset_ai_core_registry_client() -> None:
 
 def ai_core_model_key(company_id: UUID | str, name: str) -> str:
     """Stable shared-registry key — prefixes tenant id without sending RBAC to core."""
-    safe = "".join(
-        c if (c.isalnum() or c in "-_.") else "_" for c in (name or "").strip()
-    )[:120] or "model"
+    safe = (
+        "".join(
+            c if (c.isalnum() or c in "-_.") else "_" for c in (name or "").strip()
+        )[:120]
+        or "model"
+    )
     return f"ivap_{company_id}_{safe}"
 
 
@@ -101,7 +104,12 @@ def _coerce_local_path(file_path: str | None) -> str | None:
     if raw.startswith("file:"):
         parsed = urlparse(raw)
         path = unquote(parsed.path or "")
-        if os.name == "nt" and path.startswith("/") and len(path) > 2 and path[2] == ":":
+        if (
+            os.name == "nt"
+            and path.startswith("/")
+            and len(path) > 2
+            and path[2] == ":"
+        ):
             path = path[1:]
         return path or None
     return raw
@@ -165,7 +173,7 @@ async def list_models() -> dict[str, Any] | None:
         resp = await client.get("/v1/models")
         resp.raise_for_status()
         return resp.json()
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         logger.warning("ai-core registry list failed: %s", exc)
         return None
 
@@ -183,7 +191,7 @@ async def get_model(model_key: str) -> dict[str, Any] | None:
             return None
         resp.raise_for_status()
         return resp.json()
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         logger.warning("ai-core registry get(%s) failed: %s", safe_key, exc)
         return None
 
@@ -209,12 +217,10 @@ async def register_model(
     try:
         client = await _client_or_raise()
         weight = confined_weight_path(file_path)
-        use_multipart = bool(weight is not None and metrics is None)
 
-        if use_multipart:
+        if weight is not None and metrics is None:
             import json
 
-            assert weight is not None
             data: dict[str, str] = {
                 "modelKey": safe_key,
                 "version": safe_version,
@@ -248,14 +254,14 @@ async def register_model(
             if weight is not None:
                 import base64
 
-                body["artifactBase64"] = base64.b64encode(
-                    weight.read_bytes()
-                ).decode("ascii")
+                body["artifactBase64"] = base64.b64encode(weight.read_bytes()).decode(
+                    "ascii"
+                )
             resp = await client.post("/v1/models/register", json=body)
 
         resp.raise_for_status()
         return resp.json()
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         logger.warning(
             "ai-core registry register(%s@%s) failed; keeping local SoT: %s",
             safe_key,
@@ -281,7 +287,7 @@ async def activate_model_version(model_key: str, version: str) -> dict[str, Any]
             return None
         resp.raise_for_status()
         return resp.json()
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         logger.warning(
             "ai-core registry activate(%s@%s) failed: %s",
             safe_key,
@@ -307,7 +313,7 @@ async def download_artifact(model_key: str, version: str) -> bytes | None:
             return None
         resp.raise_for_status()
         return resp.content
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         logger.warning(
             "ai-core registry artifact(%s@%s) failed: %s",
             safe_key,
@@ -330,7 +336,7 @@ async def stage_dataset_zip(zip_bytes: bytes) -> str | None:
         resp.raise_for_status()
         uri = str((resp.json() or {}).get("datasetUri") or "").strip()
         return uri or None
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         logger.warning("ai-core dataset stage failed: %s", exc)
         return None
 
@@ -378,16 +384,14 @@ async def compare_model_versions(
         deadline = asyncio.get_running_loop().time() + max(1.0, float(poll_seconds))
         while asyncio.get_running_loop().time() < deadline:
             await asyncio.sleep(1.0)
-            polled = await client.get(
-                f"/v1/models/{safe_key}/compare/{compare_id}"
-            )
+            polled = await client.get(f"/v1/models/{safe_key}/compare/{compare_id}")
             polled.raise_for_status()
             row = polled.json() or {}
             if str(row.get("status") or "") in {"completed", "failed"}:
                 return row
         row["status"] = row.get("status") or "running"
         return row
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         logger.warning(
             "ai-core registry compare(%s %s vs %s) failed: %s",
             safe_key,

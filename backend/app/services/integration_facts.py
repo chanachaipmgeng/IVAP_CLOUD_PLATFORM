@@ -28,7 +28,7 @@ def _text(value: object) -> str | None:
     return text or None
 
 
-def _int_or_none(value: object) -> int | None:
+def _int_or_none(value: Any) -> int | None:
     if value is None or value == "":
         return None
     try:
@@ -165,9 +165,10 @@ def facts_match_filter(filter_cfg: dict[str, Any], facts: dict[str, Any]) -> boo
         if person_ids and not person_ok:
             return False
 
-    if "min_box_count" in filter_cfg and filter_cfg.get("min_box_count") is not None:
+    min_box_count = filter_cfg.get("min_box_count")
+    if min_box_count is not None:
         try:
-            minimum = int(filter_cfg.get("min_box_count"))
+            minimum = int(min_box_count)
         except (TypeError, ValueError):
             minimum = 0
         if int(facts.get("box_count") or 0) < minimum:

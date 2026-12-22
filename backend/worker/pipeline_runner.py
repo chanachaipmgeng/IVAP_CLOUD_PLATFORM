@@ -145,9 +145,7 @@ def _sync_open_capture_prime(
     """
     from ivap_vision.hw_video_capture import open_capture_prime
 
-    return open_capture_prime(
-        stream_url, protocol, prime_timeout_sec, stop_requested
-    )
+    return open_capture_prime(stream_url, protocol, prime_timeout_sec, stop_requested)
 
 
 def _release_capture_safely(obj: Any) -> None:
