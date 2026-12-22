@@ -1,0 +1,42 @@
+{
+  "preset_code": "factory_still_worker",
+  "name": "Factory: Motionless Worker (คนอยู่นิ่งผิดปกติ)",
+  "description": "Alert when a person barely moves for 60 seconds. This is not fall detection; avoid seated workstations.",
+  "models_required": [
+    {
+      "catalog_key": "yolov8n",
+      "cascade_role": "person_detection",
+      "detection_labels": [
+        "person"
+      ],
+      "tracker": "bytetrack"
+    }
+  ],
+  "ai_config": {
+    "ai_fps": 5,
+    "event_threshold": 0.35,
+    "event_label_mode": "include",
+    "event_labels": [
+      "prolonged_stillness"
+    ],
+    "cascade": {
+      "enabled": true,
+      "primary": "person",
+      "secondary": [
+        "prolonged_stillness"
+      ]
+    },
+    "extra_models": [
+      {
+        "algorithm_code": "prolonged_stillness",
+        "model_type": "custom_logic",
+        "confidence": 0.5,
+        "min_seconds": 60,
+        "max_move_pixels": 20,
+        "labels": [
+          "person"
+        ]
+      }
+    ]
+  }
+}

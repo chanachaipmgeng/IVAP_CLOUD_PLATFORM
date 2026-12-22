@@ -1,0 +1,50 @@
+{
+  "preset_code": "factory_person_vehicle",
+  "name": "Factory: Person Near Vehicle (คนใกล้รถ)",
+  "description": "Alert when a person is close to a car, truck, bus or motorcycle. Distance is measured in pixels between box centres, so tune it per camera. Forklifts are not recognised by the base model.",
+  "models_required": [
+    {
+      "catalog_key": "yolov8n",
+      "cascade_role": "person_detection",
+      "detection_labels": [
+        "person",
+        "car",
+        "truck",
+        "bus",
+        "motorcycle"
+      ]
+    }
+  ],
+  "ai_config": {
+    "ai_fps": 5,
+    "event_threshold": 0.35,
+    "event_label_mode": "include",
+    "event_labels": [
+      "human_vehicle_anticollision"
+    ],
+    "cascade": {
+      "enabled": true,
+      "primary": "person",
+      "secondary": [
+        "human_vehicle_anticollision"
+      ]
+    },
+    "extra_models": [
+      {
+        "algorithm_code": "human_vehicle_anticollision",
+        "model_type": "custom_logic",
+        "confidence": 0.5,
+        "min_distance_pixels": 200,
+        "labels": [
+          "person"
+        ],
+        "vehicle_labels": [
+          "car",
+          "truck",
+          "bus",
+          "motorcycle"
+        ]
+      }
+    ]
+  }
+}

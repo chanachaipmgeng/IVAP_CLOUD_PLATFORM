@@ -1,0 +1,56 @@
+{
+  "preset_code": "factory_loading_bay",
+  "name": "Factory: Loading Bay (จุดขนถ่าย: หมวกและคนใกล้รถ)",
+  "description": "Missing helmet and person near a vehicle in one pipeline. Requires YOLOv8n and IVAP TH PPE Core models. Forklifts are not recognised by the base model.",
+  "models_required": [
+    {
+      "catalog_key": "yolov8n",
+      "cascade_role": "person_detection",
+      "detection_labels": [
+        "person",
+        "car",
+        "truck",
+        "bus",
+        "motorcycle"
+      ]
+    },
+    {
+      "catalog_key": "th_ppe_core",
+      "cascade_role": "attribute_detection"
+    }
+  ],
+  "ai_config": {
+    "ai_fps": 5,
+    "event_threshold": 0.35,
+    "event_label_mode": "include",
+    "event_labels": [
+      "head",
+      "human_vehicle_anticollision"
+    ],
+    "cascade": {
+      "enabled": true,
+      "primary": "person",
+      "secondary": [
+        "head",
+        "human_vehicle_anticollision"
+      ]
+    },
+    "extra_models": [
+      {
+        "algorithm_code": "human_vehicle_anticollision",
+        "model_type": "custom_logic",
+        "confidence": 0.5,
+        "min_distance_pixels": 200,
+        "labels": [
+          "person"
+        ],
+        "vehicle_labels": [
+          "car",
+          "truck",
+          "bus",
+          "motorcycle"
+        ]
+      }
+    ]
+  }
+}

@@ -1,3 +1,5 @@
+import { FormBuilder } from '@angular/forms';
+import { newCascadeRow } from './pipeline-dialog-form.util';
 import { buildPipelineAiConfig } from './pipeline-dialog-save.mapper';
 
 describe('buildPipelineAiConfig', () => {
@@ -119,6 +121,32 @@ describe('buildPipelineAiConfig', () => {
         labels: ['person'],
       },
     ]);
+  });
+
+  it('keeps model settings that have no form control when an existing pipeline is saved', () => {
+    const models = [
+      {
+        algorithm_code: 'person_detection',
+        model_type: 'yolov8',
+        confidence: 0.45,
+        detection_labels: ['person', 'truck'],
+      },
+      {
+        algorithm_code: 'human_vehicle_anticollision',
+        model_type: 'custom_logic',
+        confidence: 0.5,
+        min_distance_pixels: 120,
+        vehicle_labels: ['truck'],
+      },
+    ];
+    const { aiConfig } = buildPipelineAiConfig({
+      existingCfg: { models },
+      raw: baseRaw,
+      cascadeRows: models.map((m) => newCascadeRow(new FormBuilder(), m).getRawValue()),
+      annotationRows: [],
+      roiPolygonPoints: [],
+    });
+    expect(aiConfig['models']).toEqual(models);
   });
 
   it('returns validation error when polygon ROI has too few points', () => {

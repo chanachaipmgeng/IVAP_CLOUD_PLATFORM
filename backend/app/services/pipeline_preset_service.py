@@ -128,13 +128,14 @@ def build_worker_models_from_cascade(
     for req, tenant_model in resolved:
         role = req.get("cascade_role")
         entry: dict = {
-            "algorithm_code": _algorithm_code_for_cascade_role(role, tenant_model),
+            "algorithm_code": req.get("algorithm_code")
+            or _algorithm_code_for_cascade_role(role, tenant_model),
             "model_type": tenant_model.model_type,
             "model_path": tenant_model.file_path,
         }
         if role == "person_detection":
             entry["confidence"] = 0.45
-            entry["detection_labels"] = ["person"]
+            entry["detection_labels"] = req.get("detection_labels") or ["person"]
             if req.get("tracker"):
                 entry["tracker"] = req.get("tracker")
         if role == "attribute_detection":

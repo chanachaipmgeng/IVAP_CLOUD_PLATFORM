@@ -110,6 +110,15 @@ Pipeline dialog (3 ขั้น) → ตั้ง ROI บน snapshot / เฟ�
 - Dialog: ค้นหากล้อง, แสดง protocol/connectivity, **กล้อง `is_active=false` เลือกไม่ได้**, ชื่อ pipeline optional
 - `GET /pipelines/presets` คืน **`catalog_ready`** — ถ้า `false` (เช่น `th_ppe_plus` จนกว่า weights เข้า `PLATFORM_MODEL_CATALOG`) เมนู disable + tooltip; `POST /from-preset` ตอบ 400
 - Preset `people_counting` สร้างขั้น person พร้อม `tracker: bytetrack` และกฎนับคน เส้นนับตั้งใน dialog หลังสร้าง
+- Preset โรงงานใช้โมเดลพื้นฐาน `yolov8n` ไม่ต้องเทรนเพิ่ม (โมเดลพื้นฐาน**ไม่รู้จักรถโฟล์คลิฟต์**):
+
+  | `preset_code` | แจ้งเตือนเมื่อ | ต้องปรับหลังสร้าง |
+  |---|---|---|
+  | `factory_restricted_area` | มีคนในโซน (`pedestrian_intrusion`) | วาด ROI — ถ้าไม่วาดจะเฝ้าทั้งภาพ |
+  | `factory_vehicle_zone` | มีรถในโซน (`vehicle_intrusion`) | วาด ROI — ถ้าไม่วาดจะเฝ้าทั้งภาพ |
+  | `factory_person_vehicle` | คนอยู่ใกล้รถ (`human_vehicle_anticollision`) | `min_distance_pixels` (200) ตามมุมกล้อง เพราะวัดเป็นพิกเซลระหว่างกึ่งกลางกรอบ รถคันใหญ่ในภาพต้องเพิ่มค่า |
+  | `factory_still_worker` | คนแทบไม่ขยับ 60 วินาที (`prolonged_stillness`) — ไม่ใช่การตรวจจับการล้ม | `min_seconds`, `max_move_pixels`; เลี่ยงจุดที่นั่งทำงาน |
+  | `factory_loading_bay` | ไม่สวมหมวก (`safety_helmet`) หรือคนใกล้รถ | ใช้ `th_ppe_core` เพิ่ม; ปรับระยะเหมือนข้างบน |
 - Preset `smoking_identity` สร้างขั้น person, smoking, face และกฎระบุคนที่สูบบุหรี่
 - หลัง **`POST /from-preset`** → toast → **`openDialog(created, { focusRoi: true })`** เปิดขั้น ROI ทันที
 - **ไม่ใช้** `prompt()` เลือก camera อีกต่อไป
