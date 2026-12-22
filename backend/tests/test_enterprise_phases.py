@@ -511,7 +511,10 @@ def test_people_counting_counts_once_per_crossing():
 
 
 def test_smoking_identity_attaches_nearest_face_or_unknown():
-    from worker.event_rules import associate_smoking_identity, resolve_pipeline_event_type
+    from worker.event_rules import (
+        associate_smoking_identity,
+        resolve_pipeline_event_type,
+    )
     from worker.utils import derive_non_face_event_type
 
     matched = associate_smoking_identity(

@@ -38,6 +38,9 @@ group history by date range reconstructed from `git log`; starting with
   `models/_train_runs/78bd320e…`, `.claude/settings.local.json`, and the
   stub `backend/docker-compose.dev.yml`.
 
+### Fixed
+- API shutdown no longer hangs when the event dead-letter consumer is cancelled.
+
 ## 2026-08-26 — 2026-11-07 · Enterprise hardening & go-live prep
 
 ### Added

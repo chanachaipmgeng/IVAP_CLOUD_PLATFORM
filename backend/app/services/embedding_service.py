@@ -8,6 +8,7 @@ is not installed on the API, callers queue the image for the worker.
 import io
 import logging
 from collections.abc import Callable
+from typing import cast
 
 import numpy as np
 from PIL import Image
@@ -71,7 +72,9 @@ def extract_embedding(image_bytes: bytes) -> list[float] | None:
                     return None
                 emb = faces[0].get("embedding") or []
                 if len(emb) != 512:
-                    logger.warning("ai-core face embed dim %s != 512; ignoring", len(emb))
+                    logger.warning(
+                        "ai-core face embed dim %s != 512; ignoring", len(emb)
+                    )
                 else:
                     return [float(v) for v in emb]
             from ivap_vision.ai_core_cutover import ai_core_direct_fallback
@@ -96,13 +99,17 @@ def extract_embedding(image_bytes: bytes) -> list[float] | None:
     embedding = recognizer.get_embedding(_bgr_frame(image_bytes))
     if embedding is None:
         return None
-    return np.asarray(embedding, dtype=np.float32).tolist()
+    return cast("list[float]", np.asarray(embedding, dtype=np.float32).tolist())
 
 
 def validate_face_image(image_bytes: bytes) -> dict:
     """Check image quality for face enrollment without storing an embedding."""
     try:
-        from app.services.ai_core_face import ai_core_face_enabled, face_detect, face_quality
+        from app.services.ai_core_face import (
+            ai_core_face_enabled,
+            face_detect,
+            face_quality,
+        )
 
         if ai_core_face_enabled():
             q = face_quality(image_bytes)
@@ -110,7 +117,11 @@ def validate_face_image(image_bytes: bytes) -> dict:
             if q is not None and det is not None:
                 faces = det.get("faces") or []
                 if not faces:
-                    return {"valid": False, "error": "No face detected", "face_count": 0}
+                    return {
+                        "valid": False,
+                        "error": "No face detected",
+                        "face_count": 0,
+                    }
                 best = max(faces, key=lambda f: float(f.get("score") or 0.0))
                 face_w = float(best.get("width") or 0.0)
                 face_h = float(best.get("height") or 0.0)

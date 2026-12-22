@@ -20,8 +20,8 @@ from app.services.ai_core.flags import (
     ai_core_registry_enabled,
     ai_core_vision_enabled,
 )
-from ivap_vision.ai_core_urls import resolve_ai_core_process_url
 from ivap_vision import ai_core_vision
+from ivap_vision.ai_core_urls import resolve_ai_core_process_url
 
 
 @pytest.fixture(autouse=True)

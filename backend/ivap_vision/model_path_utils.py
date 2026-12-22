@@ -7,12 +7,18 @@ import os
 
 def models_dir() -> str:
     """Weight root. Matches ``WorkerSettings.MODELS_DIR`` (env ``MODELS_DIR``)."""
-    return os.environ.get("MODELS_DIR", "/app/models_store").rstrip("/") or "/app/models_store"
+    return (
+        os.environ.get("MODELS_DIR", "/app/models_store").rstrip("/")
+        or "/app/models_store"
+    )
 
 
 def yolo_cache_dir() -> str:
     """Stable YOLO download dir. Matches ``WorkerSettings.YOLO_CACHE_DIR``."""
-    return os.environ.get("YOLO_CACHE_DIR", "/app/.cache/yolo").rstrip("/") or "/app/.cache/yolo"
+    return (
+        os.environ.get("YOLO_CACHE_DIR", "/app/.cache/yolo").rstrip("/")
+        or "/app/.cache/yolo"
+    )
 
 
 def resolve_model_path(model_path: str | None) -> str | None:

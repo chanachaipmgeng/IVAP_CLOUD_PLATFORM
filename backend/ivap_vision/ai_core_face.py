@@ -19,14 +19,14 @@ def _timeout() -> float:
 
         s = get_worker_settings()
         return float(getattr(s, "AI_CORE_FACE_TIMEOUT_SECONDS", 30.0) or 30.0)
-    except Exception:  # noqa: BLE001
+    except Exception:
         pass
     try:
         from app.core.config import get_settings
 
         s = get_settings()
         return float(getattr(s, "AI_CORE_FACE_TIMEOUT_SECONDS", 30.0) or 30.0)
-    except Exception:  # noqa: BLE001
+    except Exception:
         pass
     try:
         return float(os.environ.get("AI_CORE_FACE_TIMEOUT_SECONDS") or 30.0)
@@ -45,7 +45,7 @@ def reset_ai_core_face_client() -> None:
     if _client is not None:
         try:
             _client.close()
-        except Exception:  # noqa: BLE001
+        except Exception:
             pass
     _client = None
 
@@ -82,7 +82,7 @@ def face_embed(image_bytes: bytes, *, max_faces: int = 1) -> dict[str, Any] | No
         )
         resp.raise_for_status()
         return resp.json()
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         logger.warning("ai-core face embed failed: %s", exc)
         return None
 

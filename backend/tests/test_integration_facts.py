@@ -189,7 +189,13 @@ def test_each_template_maps_sample_payload():
         ),
     }
     expected_keys = {
-        "attendance": {"employee_id", "employee_name", "camera_id", "occurred_at", "snapshot_url"},
+        "attendance": {
+            "employee_id",
+            "employee_name",
+            "camera_id",
+            "occurred_at",
+            "snapshot_url",
+        },
         "blacklist": {
             "employee_id",
             "employee_name",
@@ -199,7 +205,13 @@ def test_each_template_maps_sample_payload():
             "snapshot_url",
         },
         "gate_open": {"plate", "camera_id", "occurred_at", "snapshot_url"},
-        "people_count": {"count_in", "count_out", "count_total", "camera_id", "occurred_at"},
+        "people_count": {
+            "count_in",
+            "count_out",
+            "count_total",
+            "camera_id",
+            "occurred_at",
+        },
         "box_count": {"box_count", "camera_id", "occurred_at", "snapshot_url"},
     }
 
@@ -210,7 +222,9 @@ def test_each_template_maps_sample_payload():
             mapping_profile=template["mapping_profile"],
             contract_version="1",
         )
-        canonical, outbound = integration_service.build_outbound_payload(event, endpoint)
+        canonical, outbound = integration_service.build_outbound_payload(
+            event, endpoint
+        )
         assert "facts" in canonical
         assert expected_keys[code] <= set(outbound)
         if code == "attendance":

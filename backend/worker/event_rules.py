@@ -37,7 +37,9 @@ def cascade_has_algorithm(ai_config: dict[str, Any] | None, code: str) -> bool:
     )
 
 
-def associate_smoking_identity(detections: list[dict[str, Any]]) -> list[dict[str, Any]]:
+def associate_smoking_identity(
+    detections: list[dict[str, Any]],
+) -> list[dict[str, Any]]:
     """Attach the nearest matched face in the same frame to each smoking detection."""
     faces = [d for d in detections if is_face_detection(d)]
     for det in detections:
@@ -51,7 +53,9 @@ def associate_smoking_identity(detections: list[dict[str, Any]]) -> list[dict[st
                 face_center = _bbox_center(face.get("bbox"))
                 if face_center is None:
                     continue
-                dist = (center[0] - face_center[0]) ** 2 + (center[1] - face_center[1]) ** 2
+                dist = (center[0] - face_center[0]) ** 2 + (
+                    center[1] - face_center[1]
+                ) ** 2
                 if dist < best_dist:
                     best_dist = dist
                     best = face

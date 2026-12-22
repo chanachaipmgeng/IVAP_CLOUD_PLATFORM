@@ -14,8 +14,7 @@ os.environ.setdefault("SECRET_KEY", "test-secret-key-for-unit-tests-32chars")
 os.environ.setdefault("RATELIMIT_STORAGE_URI", "memory://")
 
 from app.core.config import get_settings
-from app.services import ai_core_face
-from app.services import embedding_service
+from app.services import ai_core_face, embedding_service
 
 
 @pytest.fixture(autouse=True)
@@ -60,7 +59,9 @@ def test_extract_embedding_via_ai_core(monkeypatch: pytest.MonkeyPatch):
         ai_core_face,
         "face_embed",
         return_value={
-            "faces": [{"embedding": emb, "bbox": {"x": 0, "y": 0, "width": 10, "height": 10}}]
+            "faces": [
+                {"embedding": emb, "bbox": {"x": 0, "y": 0, "width": 10, "height": 10}}
+            ]
         },
     ):
         # embedding_service imports helpers by name inside the function
@@ -68,11 +69,16 @@ def test_extract_embedding_via_ai_core(monkeypatch: pytest.MonkeyPatch):
             "app.services.ai_core_face.face_embed",
             return_value={
                 "faces": [
-                    {"embedding": emb, "bbox": {"x": 0, "y": 0, "width": 10, "height": 10}}
+                    {
+                        "embedding": emb,
+                        "bbox": {"x": 0, "y": 0, "width": 10, "height": 10},
+                    }
                 ]
             },
         ):
-            with patch("app.services.ai_core_face.ai_core_face_enabled", return_value=True):
+            with patch(
+                "app.services.ai_core_face.ai_core_face_enabled", return_value=True
+            ):
                 out = embedding_service.extract_embedding(b"\xff\xd8fake")
     assert out is not None
     assert len(out) == 512
@@ -95,7 +101,9 @@ def test_extract_fails_closed_when_remote_none(monkeypatch: pytest.MonkeyPatch):
     fake_rec.get_embedding.assert_not_called()
 
 
-def test_extract_falls_back_when_direct_fallback_opted_in(monkeypatch: pytest.MonkeyPatch):
+def test_extract_falls_back_when_direct_fallback_opted_in(
+    monkeypatch: pytest.MonkeyPatch,
+):
     monkeypatch.setenv("AI_CORE_FACE_URL", "http://127.0.0.1:8089")
     monkeypatch.setenv("AI_CORE_API_KEY", "dev-key")
     monkeypatch.setenv("AI_CORE_DIRECT_FALLBACK", "true")

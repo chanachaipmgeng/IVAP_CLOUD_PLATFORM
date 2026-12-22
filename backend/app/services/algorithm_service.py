@@ -3,7 +3,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import ConflictException, NotFoundException
 from app.models.algorithm import AlgorithmDefinition
-from app.schemas.algorithm_schema import AlgorithmCreate, AlgorithmResponse, AlgorithmUpdate
+from app.schemas.algorithm_schema import (
+    AlgorithmCreate,
+    AlgorithmResponse,
+    AlgorithmUpdate,
+)
 
 # Used when the API process cannot import the worker plug-in registry.
 _FALLBACK_CUSTOM_LOGIC = frozenset(
@@ -64,9 +68,7 @@ def _plugin_config_schema(code: str) -> dict | None:
 
 def algorithm_to_response(row: AlgorithmDefinition) -> AlgorithmResponse:
     data = AlgorithmResponse.model_validate(row)
-    updates: dict = {
-        "runtime_ready": algorithm_runtime_ready(row.model_type, row.code)
-    }
+    updates: dict = {"runtime_ready": algorithm_runtime_ready(row.model_type, row.code)}
     schema = _plugin_config_schema(row.code)
     if schema:
         updates["config_schema"] = schema

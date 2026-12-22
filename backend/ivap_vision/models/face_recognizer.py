@@ -103,14 +103,16 @@ class FaceRecognizer:
             return None
         return buf.tobytes()
 
-    def _try_core(self, frame: np.ndarray, *, max_faces: int = 16) -> list[dict[str, Any]] | None:
+    def _try_core(
+        self, frame: np.ndarray, *, max_faces: int = 16
+    ) -> list[dict[str, Any]] | None:
         try:
             from ivap_vision.ai_core_face import (
                 ai_core_face_enabled,
                 face_embed,
                 map_embed_faces,
             )
-        except Exception:  # noqa: BLE001
+        except Exception:
             return None
         if not ai_core_face_enabled():
             return None
@@ -129,7 +131,7 @@ class FaceRecognizer:
 
             if ai_core_face_enabled() and not ai_core_direct_fallback():
                 return False
-        except Exception:  # noqa: BLE001
+        except Exception:
             pass
         return True
 
