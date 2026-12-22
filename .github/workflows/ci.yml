@@ -361,6 +361,43 @@ jobs:
       - name: Render templates (catches template/values errors)
         run: helm template ivap deploy/helm/ivap > /dev/null
 
+  # ── CPU worker image (pull requests) ──
+  # The `docker` job below only runs on main, so a dependency pin that cannot be
+  # installed would otherwise reach DEV unnoticed. Builds the image when backend/
+  # changed and checks that it can import the worker and write its model caches.
+  worker-image:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2 # PR merge commit + its base parent, for the diff below
+
+      - name: Check for backend changes
+        id: changes
+        run: |
+          if git diff --quiet HEAD^1 HEAD -- backend .github/workflows/ci.yml; then
+            echo "No backend changes, skipping the image build."
+            echo "build=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "build=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build Worker CPU image
+        if: steps.changes.outputs.build == 'true'
+        run: docker build -t ivap-worker-cpu -f ./backend/Dockerfile.worker.cpu ./backend
+
+      - name: Smoke-check the image
+        if: steps.changes.outputs.build == 'true'
+        run: >
+          docker run --rm --network none
+          -e WORKER_DEVICE=cpu
+          -e SECRET_KEY=test-secret-key
+          -e DATABASE_URL=postgresql+asyncpg://user:pass@localhost:5432/db
+          -e REDIS_URL=redis://localhost:6379/0
+          ivap-worker-cpu python -m scripts.smoke_worker_image
+
   # ── Docker Build Verification ──
   docker:
     runs-on: ubuntu-latest

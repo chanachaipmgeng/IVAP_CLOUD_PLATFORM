@@ -34,7 +34,8 @@ RUN apt-get update && \
         ffmpeg \
     && rm -rf /var/lib/apt/lists/* && \
     addgroup --system --gid 10001 appgroup && \
-    adduser --system --ingroup appgroup --uid 10001 appuser
+    # home = /app (เหมือน Dockerfile.worker) — gosu ตั้ง HOME จาก passwd และ InsightFace แคชที่ ~/.insightface
+    adduser --system --ingroup appgroup --uid 10001 --home /app --no-create-home appuser
 
 COPY --from=base /usr/local/lib/python3.12/site-packages /usr/local/lib/python3.12/site-packages
 COPY --from=base /usr/local/bin /usr/local/bin
@@ -44,8 +45,8 @@ COPY . .
 RUN cat <<'EOT' > /docker-entrypoint-worker.sh
 #!/bin/sh
 set -e
-mkdir -p /app/snapshots/face_enroll_pending /app/clips /app/models_store /app/datasets /app/model_artifacts
-chown -R appuser:appgroup /app/snapshots /app/clips /app/models_store /app/datasets /app/model_artifacts 2>/dev/null || true
+mkdir -p /app/snapshots/face_enroll_pending /app/clips /app/models_store /app/playground/pending /app/.insightface /app/.cache/yolo /app/datasets /app/model_artifacts
+chown -R appuser:appgroup /app/snapshots /app/clips /app/models_store /app/playground /app/.cache /app/.insightface /app/datasets /app/model_artifacts 2>/dev/null || true
 exec gosu appuser "$@"
 EOT
 RUN sed -i 's/\r$//' /docker-entrypoint-worker.sh && chmod +x /docker-entrypoint-worker.sh
