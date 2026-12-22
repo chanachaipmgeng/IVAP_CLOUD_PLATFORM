@@ -34,7 +34,7 @@ search field (ivapField toolbar)
 category chips (toggle filter)
 algorithm cards grid:
   name, category, ready model count badge
-  runtime badge ตาม `runtime_ready` — `custom_logic` พร้อมเมื่อมีปลั๊กอิน; `license_plate` ยังไม่พร้อมเพราะไม่มีน้ำหนักตรวจจับป้าย
+  runtime badge ตาม `runtime_ready` — `custom_logic` พร้อมเมื่อมีปลั๊กอิน; YOLO พร้อมเมื่อบริษัทมีโมเดลที่เปิดใช้และมีไฟล์น้ำหนักจริง (ผูก `algorithm_code` หรือใช้โมเดลฐานได้)
   actions: detail dialog, apply to pipeline (ปิดเมื่อ `runtime_ready=false`)
 ```
 
@@ -73,7 +73,7 @@ Search input only
 | การกระทำ | Endpoint | Service |
 |----------|----------|---------|
 | Categories | GET `/algorithms/categories` | `AlgorithmService.getCategories` |
-| List | GET `/algorithms` | `AlgorithmService.list` — แต่ละแถวมี `runtime_ready`. `custom_logic` เป็นจริงเมื่อมีปลั๊กอิน เช่น `people_counting`, `absence_from_post`, `text_recognition`. ยังเป็นเท็จสำหรับ `water_level_warning`, `conveyor_start_stop`, `conveyor_deviation`, `mining_equipment_status`, `red_light_running`, `power_grid_nameplate`, `ship_name` และ `license_plate` จนกว่าจะมีน้ำหนักตรวจจับป้าย |
+| List | GET `/algorithms` | `AlgorithmService.list` — แต่ละแถวมี `runtime_ready`. `custom_logic` เป็นจริงเมื่อมีปลั๊กอิน เช่น `people_counting`, `absence_from_post`, `text_recognition`. YOLO เป็นจริงเมื่อบริษัทของผู้เรียกมีโมเดลที่เปิดใช้ ผูก `algorithm_code` นั้น และมีไฟล์น้ำหนัก หรือเป็นรายการที่โมเดลฐาน (คน รถ สัตว์ เรือ) ตรวจได้ เช่น `pedestrian_intrusion`. ปลั๊กอินที่ยังไม่มีและยังเป็นเท็จ: `water_level_warning`, `conveyor_start_stop`, `conveyor_deviation`, `mining_equipment_status`, `red_light_running`, `power_grid_nameplate`, `ship_name` และ `license_plate` จนกว่าจะมีน้ำหนักตรวจจับป้าย |
 | Tenant models | GET company models | `AIModelService.listForCompany` (ready count) |
 
 Superadmin: `?company_id=` สำหรับ model scope

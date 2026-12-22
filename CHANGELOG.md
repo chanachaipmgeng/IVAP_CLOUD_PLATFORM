@@ -21,6 +21,10 @@ group history by date range reconstructed from `git log`; starting with
   `frontend/.nvmrc` (20) and `engines` in `frontend/package.json`.
 
 ### Changed
+- `GET /algorithms`: `runtime_ready` is now true for a YOLO algorithm only
+  when a weight that covers it exists on disk and is available to the
+  caller's company. The list is no longer cached for an hour. A custom model
+  needs its algorithm code set to make that algorithm selectable.
 - Root `.gitignore` now ignores `*.log`, `*.dump`, `*.backup`, `*.sql.gz`,
   `coverage.xml`, `.hypothesis/`, `.ruff_cache/`, `scratch/`,
   `.claude/settings.local.json` and `.claude/worktrees/`.

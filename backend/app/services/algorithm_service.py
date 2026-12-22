@@ -1,13 +1,20 @@
+from dataclasses import dataclass
+from pathlib import Path
+from uuid import UUID
+
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import ConflictException, NotFoundException
+from app.core.platform_models import YOLOV8N_PATH
 from app.models.algorithm import AlgorithmDefinition
+from app.models.vision import AIModel
 from app.schemas.algorithm_schema import (
     AlgorithmCreate,
     AlgorithmResponse,
     AlgorithmUpdate,
 )
+from app.utils.model_files import ai_model_file_exists, is_face_like_model_type
 
 # Used when the API process cannot import the worker plug-in registry.
 _FALLBACK_CUSTOM_LOGIC = frozenset(
@@ -45,13 +52,74 @@ def custom_logic_plugin_codes() -> frozenset[str]:
     return frozenset(codes)
 
 
-def algorithm_runtime_ready(model_type: str, code: str) -> bool:
-    # Plate OCR needs a detector weight that is not shipped with this repo.
-    if code == "license_plate":
-        return False
-    if (model_type or "").strip() != "custom_logic":
+# YOLO algorithms that need no weight of their own: the base person/vehicle/animal/boat
+# model (COCO classes) already detects their target, and the pipeline zone does the rest.
+_BASE_DETECTOR_ALGORITHMS = frozenset(
+    {
+        "area_vehicle_counting",
+        "crane_load_intrusion",
+        "crowd_density",
+        "crowd_gathering",
+        "fence_crossing",
+        "illegal_parking",
+        "livestock_intrusion",
+        "luggage_detection",
+        "non_motor_parking",
+        "parking_space",
+        "pedestrian_intrusion",
+        "road_objects",
+        "ship_count",
+        "ship_traffic",
+        "training_gathering",
+        "vehicle_intrusion",
+    }
+)
+
+
+@dataclass(frozen=True)
+class AvailableWeights:
+    """Weights that exist on disk for the caller's active models."""
+
+    algorithm_codes: frozenset[str]
+    base_detector: bool
+
+
+async def available_weights(
+    db: AsyncSession, company_id: UUID | None
+) -> AvailableWeights:
+    """Weights usable by ``company_id``. ``None`` (superadmin) looks at every company."""
+    query = select(AIModel).where(AIModel.is_active.is_(True))
+    if company_id is not None:
+        query = query.where(AIModel.company_id == company_id)
+
+    codes: set[str] = set()
+    base_detector = False
+    base_file = Path(YOLOV8N_PATH).name
+    for model in (await db.execute(query)).scalars():
+        if not ai_model_file_exists(model.file_path):
+            continue
+        config = model.config if isinstance(model.config, dict) else {}
+        code = model.algorithm_code or config.get("algorithm_code")
+        if isinstance(code, str) and code:
+            codes.add(code)
+        file_name = str(model.file_path).replace("\\", "/").rsplit("/", 1)[-1]
+        if file_name == base_file or config.get("cascade_role") == "person_detection":
+            base_detector = True
+    return AvailableWeights(frozenset(codes), base_detector)
+
+
+def algorithm_runtime_ready(
+    model_type: str, code: str, weights: AvailableWeights
+) -> bool:
+    kind = (model_type or "").strip()
+    if kind == "custom_logic":
+        return code in custom_logic_plugin_codes()
+    if is_face_like_model_type(kind):
+        # InsightFace downloads its own bundle; there is no weight file to look for.
         return True
-    return code in custom_logic_plugin_codes()
+    if code in weights.algorithm_codes:
+        return True
+    return weights.base_detector and code in _BASE_DETECTOR_ALGORITHMS
 
 
 def _plugin_config_schema(code: str) -> dict | None:
@@ -66,9 +134,13 @@ def _plugin_config_schema(code: str) -> dict | None:
     return None
 
 
-def algorithm_to_response(row: AlgorithmDefinition) -> AlgorithmResponse:
+def algorithm_to_response(
+    row: AlgorithmDefinition, weights: AvailableWeights
+) -> AlgorithmResponse:
     data = AlgorithmResponse.model_validate(row)
-    updates: dict = {"runtime_ready": algorithm_runtime_ready(row.model_type, row.code)}
+    updates: dict = {
+        "runtime_ready": algorithm_runtime_ready(row.model_type, row.code, weights)
+    }
     schema = _plugin_config_schema(row.code)
     if schema:
         updates["config_schema"] = schema

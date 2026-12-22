@@ -157,7 +157,7 @@
 
 | Method | Path |
 |--------|------|
-| GET | `/algorithms` | รายการ — มักมี cache. แต่ละแถวมี **`runtime_ready`**: ชนิด YOLO/ใบหน้าเป็นจริง ยกเว้น `license_plate` ที่ยังไม่มีน้ำหนักตรวจจับป้าย; `custom_logic` เป็นจริงเฉพาะรหัสที่มีปลั๊กอินใน worker รวม `text_recognition` ที่อ่านข้อความผ่าน core OCR |
+| GET | `/algorithms` | รายการ — ไม่ cache เพราะผลต่างกันตามบริษัท. แต่ละแถวมี **`runtime_ready`**: ชนิดใบหน้าเป็นจริง; YOLO เป็นจริงเมื่อบริษัทมีโมเดลที่เปิดใช้และมีไฟล์น้ำหนักสำหรับรหัสนั้น หรือโมเดลฐานตรวจได้; `custom_logic` เป็นจริงเฉพาะรหัสที่มีปลั๊กอินใน worker รวม `text_recognition` ที่อ่านข้อความผ่าน core OCR |
 | GET | `/algorithms/categories` |
 | GET | `/algorithms/{code}` | รวม `runtime_ready` และ `config_schema` |
 | POST | `/algorithms` | มักจำกัด superadmin (ดู OpenAPI) |
