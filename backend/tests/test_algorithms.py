@@ -128,6 +128,89 @@ async def test_license_plate_is_not_runtime_ready(
 
 
 @pytest.mark.asyncio
+async def test_yolo_runtime_ready_follows_weights_on_disk(
+    client: AsyncClient,
+    company_admin_user: User,
+    db_session,
+    tmp_path,
+    monkeypatch,
+):
+    from app.models.algorithm import AlgorithmDefinition
+    from app.models.tenant import Company
+    from app.models.vision import AIModel
+
+    monkeypatch.setenv("MODELS_STORE_DIR", str(tmp_path))
+    headers = get_auth_headers(company_admin_user)
+    codes = {
+        "safety_helmet": "yolov8",
+        "fire_alarm": "yolov8",
+        "license_plate": "yolov8",
+        "pedestrian_intrusion": "yolov8",
+        "fall_detection": "yolov8_pose",
+        "face_capture": "insightface",
+    }
+    db_session.add_all(
+        AlgorithmDefinition(
+            code=code,
+            name=code,
+            category="safety_ppe",
+            description="",
+            model_type=model_type,
+            is_builtin=True,
+            is_active=True,
+        )
+        for code, model_type in codes.items()
+    )
+    other = Company(name="Other Co", slug="other-co")
+    db_session.add(other)
+    await db_session.flush()
+
+    def model(company_id, file_name, code, **kwargs):
+        return AIModel(
+            company_id=company_id,
+            name=file_name,
+            model_type="yolov8",
+            file_path=f"/app/models_store/{file_name}",
+            algorithm_code=code,
+            **kwargs,
+        )
+
+    mine = company_admin_user.company_id
+    db_session.add_all(
+        [
+            model(
+                mine, "test_base.pt", None, config={"cascade_role": "person_detection"}
+            ),
+            model(mine, "test_ppe.pt", "safety_helmet"),
+            model(mine, "test_inactive.pt", "license_plate", is_active=False),
+            model(other.id, "test_fire.pt", "fire_alarm"),
+        ]
+    )
+    await db_session.commit()
+
+    async def ready() -> set[str]:
+        response = await client.get("/api/v1/algorithms", headers=headers)
+        assert response.status_code == 200
+        return {row["code"] for row in response.json() if row["runtime_ready"]}
+
+    # Rows alone are not enough: no weight file exists yet.
+    assert await ready() == {"face_capture"}
+
+    for name in ("test_base.pt", "test_ppe.pt", "test_inactive.pt", "test_fire.pt"):
+        (tmp_path / name).write_bytes(b"weights")
+    # Another company's fire model and an inactive plate model do not count.
+    assert await ready() == {"face_capture", "pedestrian_intrusion", "safety_helmet"}
+
+
+def test_base_detector_algorithms_are_seeded_yolo_entries():
+    from app.services.algorithm_service import _BASE_DETECTOR_ALGORITHMS
+    from scripts.seed_algorithms import ALGORITHMS
+
+    yolo = {a["code"] for a in ALGORITHMS if a["model_type"] == "yolov8"}
+    assert yolo >= _BASE_DETECTOR_ALGORITHMS
+
+
+@pytest.mark.asyncio
 async def test_get_algorithm_by_code(client: AsyncClient, superadmin_user: User):
     headers = get_auth_headers(superadmin_user)
     await client.post("/api/v1/algorithms", headers=headers, json=ALGO_PAYLOAD)
