@@ -21,7 +21,14 @@ logger = logging.getLogger(__name__)
 
 PACKAGES = ("worker", "ivap_vision")
 # Imported lazily by the worker, so walking its modules does not cover them.
-LAZY_DEPENDENCIES = ("cv2", "av", "ultralytics", "insightface.app", "tritonclient.grpc", "psycopg2")
+LAZY_DEPENDENCIES = (
+    "cv2",
+    "av",
+    "ultralytics",
+    "insightface.app",
+    "tritonclient.grpc",
+    "psycopg2",
+)
 
 
 def _module_names() -> list[str]:
@@ -29,7 +36,9 @@ def _module_names() -> list[str]:
     for package_name in PACKAGES:
         package = importlib.import_module(package_name)
         names.append(package_name)
-        names.extend(m.name for m in pkgutil.walk_packages(package.__path__, f"{package_name}."))
+        names.extend(
+            m.name for m in pkgutil.walk_packages(package.__path__, f"{package_name}.")
+        )
     return [n for n in names if not n.endswith(".__main__")]
 
 
