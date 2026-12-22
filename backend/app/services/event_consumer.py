@@ -233,12 +233,13 @@ async def _prepare_ingest_persist(
         if _ingest_status_is_processing(value):
             return False
         if value is None:
-            return await redis_client.set(
+            claimed = await redis_client.set(
                 key,
                 INGEST_STATUS_PROCESSING,
                 nx=True,
                 ex=INGEST_INFLIGHT_TTL_SECONDS,
             )
+            return bool(claimed)
         return not _ingest_status_is_done(value)
     except Exception:
         logger.exception("Ingest dedupe check failed for ingest_id=%s", ingest_id)
@@ -781,6 +782,8 @@ async def consume_events_dlq(redis_client: aioredis.Redis) -> None:
                 await asyncio.sleep(1)
     except asyncio.CancelledError:
         logger.info("Event DLQ processor cancelled")
+        # Swallowing this makes the supervisor restart us, and shutdown never ends.
+        raise
 
 
 async def _wait_for_redis(

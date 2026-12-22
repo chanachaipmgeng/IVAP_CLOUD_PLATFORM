@@ -35,11 +35,15 @@ TRAINING_LOG_CHANNEL = "ai_vision:training_log"
 def training_job_storage_path(job: object) -> str | None:
     """Prefer the pinned dataset version path, then the working dataset root."""
     version = getattr(job, "dataset_version", None)
-    version_path = getattr(version, "storage_path", None) if version is not None else None
+    version_path = (
+        getattr(version, "storage_path", None) if version is not None else None
+    )
     if version_path:
         return str(version_path)
     dataset = getattr(job, "dataset", None)
-    dataset_path = getattr(dataset, "storage_path", None) if dataset is not None else None
+    dataset_path = (
+        getattr(dataset, "storage_path", None) if dataset is not None else None
+    )
     return str(dataset_path) if dataset_path else None
 
 
@@ -202,7 +206,9 @@ async def run_training(task: dict, redis_client: aioredis.Redis) -> None:
         storage = training_job_storage_path(job)
 
     if not storage or not os.path.isdir(os.path.abspath(storage)):
-        err = "Dataset version storage is missing; snapshot the dataset before training."
+        err = (
+            "Dataset version storage is missing; snapshot the dataset before training."
+        )
         await _fail_job(job_uuid, err, redis_client, progress_key)
         return
 
@@ -258,7 +264,9 @@ async def run_training(task: dict, redis_client: aioredis.Redis) -> None:
             return
         result_path = dest if os.path.isfile(dest) else best_src
         async with AsyncSessionLocal() as db:
-            result = await db.execute(select(TrainingJob).where(TrainingJob.id == job_uuid))
+            result = await db.execute(
+                select(TrainingJob).where(TrainingJob.id == job_uuid)
+            )
             job = result.scalar_one_or_none()
             if job:
                 job.status = "completed"

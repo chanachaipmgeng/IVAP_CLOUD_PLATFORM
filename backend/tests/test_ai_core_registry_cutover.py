@@ -95,9 +95,7 @@ def test_confined_weight_path_requires_models_dir(
 
     assert ai_core_registry.confined_weight_path(str(inside)) == inside.resolve()
     assert ai_core_registry.confined_weight_path(str(outside)) is None
-    assert (
-        ai_core_registry.confined_weight_path(f"file://{outside.resolve()}") is None
-    )
+    assert ai_core_registry.confined_weight_path(f"file://{outside.resolve()}") is None
     assert (
         ai_core_registry.confined_weight_path(f"file://{inside.resolve()}")
         == inside.resolve()

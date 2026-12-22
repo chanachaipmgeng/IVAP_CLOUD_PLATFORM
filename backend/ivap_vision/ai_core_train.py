@@ -36,8 +36,10 @@ def _timeout() -> float:
     try:
         from worker.config import get_worker_settings
 
-        raw = str(getattr(get_worker_settings(), "AI_CORE_TRAIN_TIMEOUT_SECONDS", "") or raw)
-    except Exception:  # noqa: BLE001
+        raw = str(
+            getattr(get_worker_settings(), "AI_CORE_TRAIN_TIMEOUT_SECONDS", "") or raw
+        )
+    except Exception:
         pass
     try:
         return float(raw or 7200.0)
@@ -136,7 +138,9 @@ def run_core_training_sync(
                 if status in {"completed", "failed", "cancelled"}:
                     break
                 if time.time() > deadline:
-                    raise CoreTrainError(f"train job {job_id} timed out in status={status}")
+                    raise CoreTrainError(
+                        f"train job {job_id} timed out in status={status}"
+                    )
                 time.sleep(2.0)
 
             if status != "completed":

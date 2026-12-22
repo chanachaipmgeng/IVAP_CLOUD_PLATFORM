@@ -168,7 +168,7 @@ def acquire_face(
             from ivap_vision.ai_core_face import ai_core_face_enabled
 
             skip_local = ai_core_face_enabled() and not ai_core_direct_fallback()
-        except Exception:  # noqa: BLE001
+        except Exception:
             skip_local = False
         if not skip_local:
             fr.load()

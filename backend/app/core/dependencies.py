@@ -34,7 +34,7 @@ async def get_db(conn: HTTPConnection) -> AsyncGenerator[AsyncSession, None]:
             raise
 
 
-async def get_redis(request: Request) -> AsyncGenerator[aioredis.Redis, None]:
+async def get_redis(request: Request) -> AsyncGenerator[aioredis.Redis, None]:  # type: ignore[type-arg]
     """Yield the shared Redis pool from ``app.state`` (created in lifespan).
     Reuses the long-lived connection pool — no per-request overhead."""
     yield request.app.state.redis
@@ -96,7 +96,7 @@ async def get_current_user(
     conn: HTTPConnection,
     authorization: Annotated[str | None, Header()] = None,
     db: AsyncSession = Depends(get_db),
-    redis: aioredis.Redis = Depends(get_redis),
+    redis: aioredis.Redis = Depends(get_redis),  # type: ignore[type-arg]
 ) -> User:
     if not authorization or not authorization.startswith("Bearer "):
         raise UnauthorizedException()
@@ -146,7 +146,7 @@ async def get_current_user_optional(
     conn: HTTPConnection,
     authorization: Annotated[str | None, Header()] = None,
     db: AsyncSession = Depends(get_db),
-    redis: aioredis.Redis = Depends(get_redis),
+    redis: aioredis.Redis = Depends(get_redis),  # type: ignore[type-arg]
 ) -> User | None:
     """Like :func:`get_current_user` but returns ``None`` instead of raising
     when no/invalid credentials are supplied.

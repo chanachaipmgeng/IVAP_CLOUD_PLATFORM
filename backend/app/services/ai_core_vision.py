@@ -1,6 +1,6 @@
 """Re-export vision cutover helpers for API-layer imports."""
 
-from ivap_vision.ai_core_vision import (  # noqa: F401
+from ivap_vision.ai_core_vision import (
     ai_core_vision_enabled,
     model_id_from_path,
     reset_ai_core_vision_client,

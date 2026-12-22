@@ -72,8 +72,8 @@ async def list_ai_models_for_api(
                 created_at=m.created_at,
                 updated_at=m.updated_at,
                 class_list=(
-                    [str(c) for c in cfg.get("classes")]
-                    if isinstance(cfg.get("classes"), list)
+                    [str(c) for c in classes]
+                    if isinstance(classes := cfg.get("classes"), list)
                     else None
                 ),
                 pipelines_count=pipe_counts.get(m.id, 0),

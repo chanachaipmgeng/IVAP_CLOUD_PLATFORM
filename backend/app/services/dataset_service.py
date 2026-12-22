@@ -580,7 +580,9 @@ def _refresh_root_from_version(
     except OSError as exc:
         logger.exception("Failed to refresh dataset root from version %s", version_root)
         if strict:
-            raise BadRequestException(detail="Failed to restore dataset version") from exc
+            raise BadRequestException(
+                detail="Failed to restore dataset version"
+            ) from exc
 
 
 async def list_dataset_versions(
@@ -628,11 +630,19 @@ def write_dataset_class_names(root: str, names: list[str]) -> list[str]:
             text = fh.read()
     names_line = "names: [" + ", ".join(json.dumps(n) for n in cleaned) + "]"
     if re.search(r"^nc:\s*", text, re.MULTILINE):
-        text = re.sub(r"^nc:\s*.*$", f"nc: {len(cleaned)}", text, count=1, flags=re.MULTILINE)
+        text = re.sub(
+            r"^nc:\s*.*$", f"nc: {len(cleaned)}", text, count=1, flags=re.MULTILINE
+        )
     else:
         text = text.rstrip() + f"\nnc: {len(cleaned)}\n"
     if re.search(r"^names:\s*\[", text, re.MULTILINE):
-        text = re.sub(r"^names:\s*\[.*?\]", names_line, text, count=1, flags=re.MULTILINE | re.DOTALL)
+        text = re.sub(
+            r"^names:\s*\[.*?\]",
+            names_line,
+            text,
+            count=1,
+            flags=re.MULTILINE | re.DOTALL,
+        )
     elif re.search(r"^names:\s*$", text, re.MULTILINE):
         text = re.sub(
             r"^names:\s*\n(?:[ \t]+- .+\n?)+",
@@ -710,7 +720,9 @@ def _label_path_for_image(image_path: str) -> str:
     return direct
 
 
-def _annotations_from_yolo_txt(image_path: str, names: list[str]) -> dict[str, Any] | None:
+def _annotations_from_yolo_txt(
+    image_path: str, names: list[str]
+) -> dict[str, Any] | None:
     txt_path = _label_path_for_image(image_path)
     if not os.path.isfile(txt_path):
         return None
@@ -742,7 +754,9 @@ def _annotations_from_yolo_txt(image_path: str, names: list[str]) -> dict[str, A
         return None
     return {
         "manual": False,
-        "labels": [{"class_id": b["class_id"], "class_name": b["class_name"]} for b in bboxes],
+        "labels": [
+            {"class_id": b["class_id"], "class_name": b["class_name"]} for b in bboxes
+        ],
         "bboxes": bboxes,
     }
 
@@ -751,7 +765,9 @@ async def reindex_dataset_images_from_disk(db: AsyncSession, dataset: Dataset) -
     """Replace ``dataset_images`` rows from the working copy on disk."""
     root = dataset.storage_path
     if not root or not os.path.isdir(root):
-        await db.execute(delete(DatasetImage).where(DatasetImage.dataset_id == dataset.id))
+        await db.execute(
+            delete(DatasetImage).where(DatasetImage.dataset_id == dataset.id)
+        )
         return 0
     names = _read_class_names(root)
     images = _iter_working_images(root)
@@ -802,7 +818,9 @@ def ensure_yolo_layout(root: str, names: list[str] | None = None) -> str:
         if os.path.abspath(src) != os.path.abspath(dest_img):
             shutil.copy2(src, dest_img)
         src_txt = _label_path_for_image(src)
-        dest_txt = os.path.join(dest_lbl_dir, os.path.splitext(os.path.basename(src))[0] + ".txt")
+        dest_txt = os.path.join(
+            dest_lbl_dir, os.path.splitext(os.path.basename(src))[0] + ".txt"
+        )
         if os.path.isfile(src_txt):
             shutil.copy2(src_txt, dest_txt)
         elif not os.path.isfile(dest_txt):

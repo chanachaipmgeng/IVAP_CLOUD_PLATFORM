@@ -58,7 +58,12 @@ def test_predict_uses_remote_when_flagged(monkeypatch: pytest.MonkeyPatch):
     with patch.object(
         ai_core_vision,
         "vision_detect",
-        return_value={"width": 10, "height": 10, "modelId": "yolov8n", "detections": remote_dets},
+        return_value={
+            "width": 10,
+            "height": 10,
+            "modelId": "yolov8n",
+            "detections": remote_dets,
+        },
     ):
         with patch.object(ai_core_vision, "ai_core_vision_enabled", return_value=True):
             with patch.object(det, "_encode_jpeg", return_value=b"jpeg"):
@@ -113,7 +118,9 @@ def test_tracking_skips_remote(monkeypatch: pytest.MonkeyPatch):
 
     remote = MagicMock(return_value={"detections": []})
     with patch("ivap_vision.ai_core_vision.vision_detect", remote):
-        with patch("ivap_vision.ai_core_vision.ai_core_vision_enabled", return_value=True):
+        with patch(
+            "ivap_vision.ai_core_vision.ai_core_vision_enabled", return_value=True
+        ):
             frame = np.zeros((16, 16, 3), dtype=np.uint8)
             out = det.predict(frame)
 
@@ -142,7 +149,9 @@ def test_predict_fails_closed_when_remote_none(monkeypatch: pytest.MonkeyPatch):
     model.predict.assert_not_called()
 
 
-def test_predict_falls_back_when_direct_fallback_opted_in(monkeypatch: pytest.MonkeyPatch):
+def test_predict_falls_back_when_direct_fallback_opted_in(
+    monkeypatch: pytest.MonkeyPatch,
+):
     monkeypatch.setenv("AI_CORE_VISION_URL", "http://127.0.0.1:8090")
     monkeypatch.setenv("AI_CORE_API_KEY", "dev-key")
     monkeypatch.setenv("AI_CORE_DIRECT_FALLBACK", "true")
@@ -151,7 +160,9 @@ def test_predict_falls_back_when_direct_fallback_opted_in(monkeypatch: pytest.Mo
 
     boxes = MagicMock()
     boxes.__len__ = lambda self: 1
-    boxes.xyxy = [MagicMock(cpu=lambda: MagicMock(numpy=lambda: np.array([1, 1, 8, 8])))]
+    boxes.xyxy = [
+        MagicMock(cpu=lambda: MagicMock(numpy=lambda: np.array([1, 1, 8, 8])))
+    ]
     boxes.conf = [MagicMock(cpu=lambda: MagicMock(numpy=lambda: np.array(0.77)))]
     boxes.cls = [MagicMock(cpu=lambda: MagicMock(numpy=lambda: np.array(2)))]
     boxes.id = None
