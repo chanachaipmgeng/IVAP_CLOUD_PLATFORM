@@ -23,7 +23,7 @@ def _mgmt_url() -> str:
         value = (get_worker_settings().AI_CORE_MGMT_URL or "").strip()
         if value:
             return value.rstrip("/")
-    except Exception:  # noqa: BLE001
+    except Exception:
         pass
     try:
         from app.core.config import get_settings
@@ -31,7 +31,7 @@ def _mgmt_url() -> str:
         value = (get_settings().AI_CORE_MGMT_URL or "").strip()
         if value:
             return value.rstrip("/")
-    except Exception:  # noqa: BLE001
+    except Exception:
         pass
     return (os.environ.get("AI_CORE_MGMT_URL") or "").strip().rstrip("/")
 
@@ -49,7 +49,7 @@ def ocr_configured() -> bool:
 def _jpeg_base64(frame: np.ndarray) -> str | None:
     try:
         import cv2
-    except Exception:  # noqa: BLE001
+    except Exception:
         return None
     ok, encoded = cv2.imencode(".jpg", frame)
     if not ok:
@@ -66,7 +66,7 @@ def recognize_frame(frame: np.ndarray, *, timeout: float = 15.0) -> str:
         return ""
     try:
         import httpx
-    except Exception:  # noqa: BLE001
+    except Exception:
         return ""
     url = f"{_mgmt_url()}/v1/core/ocr"
     try:
@@ -84,7 +84,7 @@ def recognize_frame(frame: np.ndarray, *, timeout: float = 15.0) -> str:
             logger.info("core OCR returned %s", response.status_code)
             return ""
         body: dict[str, Any] = response.json() if response.content else {}
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         logger.info("core OCR unavailable: %s", exc)
         return ""
     pages = body.get("pages")

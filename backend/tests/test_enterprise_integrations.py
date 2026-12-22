@@ -215,7 +215,9 @@ async def test_list_integration_templates(
     await rbac_service.ensure_system_roles(db_session, test_company.id)
     await db_session.commit()
     headers = get_auth_headers(company_admin_user)
-    resp = await client.get("/api/v1/enterprise/integrations/templates", headers=headers)
+    resp = await client.get(
+        "/api/v1/enterprise/integrations/templates", headers=headers
+    )
     assert resp.status_code == 200
     codes = {row["code"] for row in resp.json()}
     assert codes == {
@@ -227,7 +229,9 @@ async def test_list_integration_templates(
     }
     attendance = next(row for row in resp.json() if row["code"] == "attendance")
     assert attendance["payload_mode"] == "mapped_v1"
-    assert attendance["mapping_profile"]["field_map"]["employee_id"] == "facts.person_id"
+    assert (
+        attendance["mapping_profile"]["field_map"]["employee_id"] == "facts.person_id"
+    )
 
 
 @pytest.mark.asyncio

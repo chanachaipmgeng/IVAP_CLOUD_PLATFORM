@@ -24,7 +24,7 @@ def _attr_or_env(name: str) -> str:
         val = getattr(s, name, None)
         if val is not None and str(val).strip() != "":
             return str(val).strip()
-    except Exception:  # noqa: BLE001
+    except Exception:
         pass
     try:
         from app.core.config import get_settings
@@ -33,7 +33,7 @@ def _attr_or_env(name: str) -> str:
         val = getattr(s, name, None)
         if val is not None and str(val).strip() != "":
             return str(val).strip()
-    except Exception:  # noqa: BLE001
+    except Exception:
         pass
     return (os.environ.get(name) or "").strip()
 

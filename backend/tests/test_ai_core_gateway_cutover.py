@@ -67,7 +67,9 @@ async def test_generate_posts_llm(monkeypatch: pytest.MonkeyPatch):
     mock_resp.json.return_value = {"text": "ok", "model": "mock"}
 
     client = AsyncAiCoreClient("http://127.0.0.1:8088", "dev-key")
-    with patch.object(client._client, "post", new=AsyncMock(return_value=mock_resp)) as post:
+    with patch.object(
+        client._client, "post", new=AsyncMock(return_value=mock_resp)
+    ) as post:
         out = await client.generate([{"role": "user", "content": "hi"}])
     assert out["text"] == "ok"
     post.assert_awaited_once()
@@ -104,7 +106,9 @@ async def test_stream_parses_sse(monkeypatch: pytest.MonkeyPatch):
 
     client = AsyncAiCoreClient("http://127.0.0.1:8088", "dev-key")
     with patch.object(client._client, "stream", return_value=_Stream()):
-        events = [evt async for evt in client.stream([{"role": "user", "content": "hi"}])]
+        events = [
+            evt async for evt in client.stream([{"role": "user", "content": "hi"}])
+        ]
     assert events[0] == {"event": "token", "data": {"text": "Hel"}}
     assert events[1] == {"event": "done", "data": {"ok": True}}
     await client.aclose()

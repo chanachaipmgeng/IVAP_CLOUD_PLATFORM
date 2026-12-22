@@ -25,7 +25,13 @@ def test_map_embed_faces_converts_xywh_to_xyxy() -> None:
         {
             "faces": [
                 {
-                    "bbox": {"x": 10, "y": 20, "width": 30, "height": 40, "score": 0.91},
+                    "bbox": {
+                        "x": 10,
+                        "y": 20,
+                        "width": 30,
+                        "height": 40,
+                        "score": 0.91,
+                    },
                     "embedding": _unit512(),
                     "score": 0.91,
                 }
@@ -54,7 +60,9 @@ def test_predict_uses_core_embed_without_local_model(monkeypatch) -> None:
     }
     with patch.object(rec, "_encode_jpeg", return_value=b"jpeg"):
         with patch("ivap_vision.ai_core_face.face_embed", return_value=payload):
-            with patch("ivap_vision.ai_core_face.ai_core_face_enabled", return_value=True):
+            with patch(
+                "ivap_vision.ai_core_face.ai_core_face_enabled", return_value=True
+            ):
                 out = rec.predict(frame)
     assert len(out) == 1
     assert out[0]["bbox"] == [1.0, 2.0, 9.0, 11.0]
@@ -70,6 +78,8 @@ def test_predict_fails_closed_when_core_embed_misses(monkeypatch) -> None:
     frame = np.zeros((16, 16, 3), dtype=np.uint8)
     with patch.object(rec, "_encode_jpeg", return_value=b"jpeg"):
         with patch("ivap_vision.ai_core_face.face_embed", return_value=None):
-            with patch("ivap_vision.ai_core_face.ai_core_face_enabled", return_value=True):
+            with patch(
+                "ivap_vision.ai_core_face.ai_core_face_enabled", return_value=True
+            ):
                 out = rec.predict(frame)
     assert out == []

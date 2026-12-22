@@ -314,7 +314,9 @@ def crowd_count_zone(
     ]
 
 
-def _line_side(point: tuple[float, float], a: tuple[float, float], b: tuple[float, float]) -> float:
+def _line_side(
+    point: tuple[float, float], a: tuple[float, float], b: tuple[float, float]
+) -> float:
     """Signed side of ``point`` relative to segment A→B. Positive is left of travel."""
     return (b[0] - a[0]) * (point[1] - a[1]) - (b[1] - a[1]) * (point[0] - a[0])
 
@@ -481,14 +483,10 @@ def _proximity_alerts(
         sorted(_VEHICLE_LABELS),
     )
     people = [
-        det
-        for det in previous
-        if str(det.get("label", "")).lower() in person_labels
+        det for det in previous if str(det.get("label", "")).lower() in person_labels
     ]
     vehicles = [
-        det
-        for det in previous
-        if str(det.get("label", "")).lower() in vehicle_labels
+        det for det in previous if str(det.get("label", "")).lower() in vehicle_labels
     ]
     triggered: list[dict[str, Any]] = []
     for person in people:
@@ -734,9 +732,7 @@ def people_count_change(
 ) -> list[dict[str, Any]]:
     threshold = int(config.get("threshold", 5))
     labels = _label_set(config, ["person"])
-    count = sum(
-        1 for det in previous if str(det.get("label", "")).lower() in labels
-    )
+    count = sum(1 for det in previous if str(det.get("label", "")).lower() in labels)
     previous_count = state.get("people_count")
     state["people_count"] = count
     if previous_count is None:
@@ -892,9 +888,7 @@ def camera_movement(
     if prev is None or prev.shape != sample.shape:
         return []
     diff = float(np.mean(np.abs(sample - prev)))
-    threshold = float(
-        config.get("diff_threshold", config.get("threshold_pixels", 18))
-    )
+    threshold = float(config.get("diff_threshold", config.get("threshold_pixels", 18)))
     if diff < threshold:
         return []
     height, width = frame.shape[:2]

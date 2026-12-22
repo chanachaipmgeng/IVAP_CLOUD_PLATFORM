@@ -23,14 +23,14 @@ def _timeout() -> float:
 
         s = get_worker_settings()
         return float(getattr(s, "AI_CORE_VISION_TIMEOUT_SECONDS", 30.0) or 30.0)
-    except Exception:  # noqa: BLE001
+    except Exception:
         pass
     try:
         from app.core.config import get_settings
 
         s = get_settings()
         return float(getattr(s, "AI_CORE_VISION_TIMEOUT_SECONDS", 30.0) or 30.0)
-    except Exception:  # noqa: BLE001
+    except Exception:
         pass
     try:
         return float(os.environ.get("AI_CORE_VISION_TIMEOUT_SECONDS") or 30.0)
@@ -57,7 +57,7 @@ def reset_ai_core_vision_client() -> None:
     if _client is not None:
         try:
             _client.close()
-        except Exception:  # noqa: BLE001
+        except Exception:
             pass
     _client = None
 
@@ -135,7 +135,7 @@ def vision_detect(
             "modelId": str(payload.get("modelId") or model_id or ""),
             "detections": _map_detections(payload.get("detections")),
         }
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         logger.warning("ai-core vision detect failed: %s", exc)
         return None
 
@@ -167,13 +167,15 @@ def vision_detect_batch(
             data["imgsz"] = str(imgsz)
         if classes:
             data["classes"] = classes
-        files = [("files", (f"f{i}.jpg", img, "image/jpeg")) for i, img in enumerate(images)]
+        files = [
+            ("files", (f"f{i}.jpg", img, "image/jpeg")) for i, img in enumerate(images)
+        ]
         resp = client.post("/v1/vision/detect/batch", data=data or None, files=files)
         resp.raise_for_status()
         payload = resp.json()
         results = payload.get("results") or []
         return [_map_detections(r.get("detections")) for r in results]
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         logger.warning("ai-core vision detect/batch failed: %s", exc)
         return None
 

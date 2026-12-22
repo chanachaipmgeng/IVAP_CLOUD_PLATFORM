@@ -153,9 +153,13 @@ def _yolo_zip_named(stem: str, class_name: str) -> bytes:
             "data.yaml",
             f"train: train/images\nval: valid/images\nnc: 1\nnames: ['{class_name}']\n",
         )
-        zf.writestr(f"train/images/{stem}.jpg", b"\xff\xd8\xff" + stem.encode() + b"\x00" * 16)
+        zf.writestr(
+            f"train/images/{stem}.jpg", b"\xff\xd8\xff" + stem.encode() + b"\x00" * 16
+        )
         zf.writestr(f"train/labels/{stem}.txt", "0 0.5 0.5 0.2 0.2\n")
-        zf.writestr(f"valid/images/{stem}.jpg", b"\xff\xd8\xff" + stem.encode() + b"\x00" * 16)
+        zf.writestr(
+            f"valid/images/{stem}.jpg", b"\xff\xd8\xff" + stem.encode() + b"\x00" * 16
+        )
         zf.writestr(f"valid/labels/{stem}.txt", "0 0.5 0.5 0.2 0.2\n")
     return buf.getvalue()
 
@@ -179,7 +183,9 @@ async def test_restore_dataset_version_replaces_working_copy(
     uploaded = await client.post(
         f"/api/v1/ai-studio/datasets/{ds_id}/yolo-zip",
         headers=headers,
-        files={"file": ("first.zip", _yolo_zip_named("keep", "fire"), "application/zip")},
+        files={
+            "file": ("first.zip", _yolo_zip_named("keep", "fire"), "application/zip")
+        },
     )
     assert uploaded.status_code == 201
 
@@ -195,7 +201,9 @@ async def test_restore_dataset_version_replaces_working_copy(
     changed = await client.post(
         f"/api/v1/ai-studio/datasets/{ds_id}/yolo-zip",
         headers=headers,
-        files={"file": ("second.zip", _yolo_zip_named("later", "smoke"), "application/zip")},
+        files={
+            "file": ("second.zip", _yolo_zip_named("later", "smoke"), "application/zip")
+        },
     )
     assert changed.status_code == 201
 
@@ -228,9 +236,7 @@ async def test_restore_dataset_version_replaces_working_copy(
         f"/api/v1/ai-studio/datasets/{ds_id}/versions", headers=headers
     )
     assert versions.status_code == 200
-    sources = [
-        (row.get("manifest") or {}).get("source") for row in versions.json()
-    ]
+    sources = [(row.get("manifest") or {}).get("source") for row in versions.json()]
     assert "pre_restore" in sources
     assert version_path.is_dir()
     assert (version_path / "train" / "images" / "keep.jpg").is_file()
