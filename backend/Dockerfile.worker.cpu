@@ -28,6 +28,8 @@ WORKDIR /app
 RUN apt-get update && \
     apt-get install -y --no-install-recommends \
         libpq5 libglib2.0-0 libgomp1 gosu \
+        # ultralytics/insightface ดึง opencv-python (ไม่ใช่ headless) มาด้วย — import cv2 ต้องใช้ libGL
+        libgl1 \
         # ffmpeg runtime (PyAV ใช้ shared libs จาก /usr/lib/x86_64-linux-gnu)
         ffmpeg \
     && rm -rf /var/lib/apt/lists/* && \
