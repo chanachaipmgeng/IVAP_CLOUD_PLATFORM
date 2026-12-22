@@ -231,11 +231,15 @@ services:
   mlflow:
     image: ghcr.io/mlflow/mlflow:v2.18.0
     profiles: ["mlflow"]
-    command: >
-      mlflow server
-      --host 0.0.0.0 --port 5000
-      --backend-store-uri postgresql+psycopg://${POSTGRES_USER:-ai_vision_user}:${POSTGRES_PASSWORD:-ai_vision_pass}@postgres:5432/${POSTGRES_DB:-ai_vision_db}?options=-csearch_path%3Dmlflow
-      --default-artifact-root /mlflow/artifacts
+    # Official image lacks psycopg; install before server start (postgresql+psycopg URI).
+    entrypoint: ["/bin/bash", "-c"]
+    command:
+      - >
+        pip install --no-cache-dir 'psycopg[binary]' &&
+        mlflow server
+        --host 0.0.0.0 --port 5000
+        --backend-store-uri postgresql+psycopg://${POSTGRES_USER:-ai_vision_user}:${POSTGRES_PASSWORD:-ai_vision_pass}@postgres:5432/${POSTGRES_DB:-ai_vision_db}?options=-csearch_path%3Dmlflow
+        --default-artifact-root /mlflow/artifacts
     environment:
       MLFLOW_BACKEND_STORE_URI: postgresql+psycopg://${POSTGRES_USER:-ai_vision_user}:${POSTGRES_PASSWORD:-ai_vision_pass}@postgres:5432/${POSTGRES_DB:-ai_vision_db}?options=-csearch_path%3Dmlflow
     ports:
@@ -427,7 +431,9 @@ services:
       MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
       MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin}
     ports:
-      - "9000:9000"   # S3 API
+      # Host 9010 avoids clash with ClickHouse native TCP on host :9000 when both profiles are enabled.
+      # Container-internal remains :9000 (MEDIA_S3_ENDPOINT=http://minio:9000).
+      - "9010:9000"   # S3 API (host)
       - "9001:9001"   # web console
     volumes:
       - miniodata:/data
